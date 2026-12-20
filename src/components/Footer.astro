@@ -1,0 +1,16 @@
+---
+import { CONTENT, type Lang } from '../i18n/content';
+import { APP_URL, AUTHOR, GUIDE_URL, INTEREST_EMAIL } from '../config';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = CONTENT[lang];
+---
+<footer class="footer">
+  <div class="wrap footer-row">
+    <span>© {AUTHOR}</span>
+    <a href={`mailto:${INTEREST_EMAIL}`}>{INTEREST_EMAIL}</a>
+    <a href={`${APP_URL}/`}>{t.footer.app}</a>
+    <a href={GUIDE_URL[lang]}>{t.footer.guide}</a>
+  </div>
+</footer>
