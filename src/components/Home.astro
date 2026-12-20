@@ -3,10 +3,14 @@ import Base from '../layouts/Base.astro';
 import Header from './Header.astro';
 import Footer from './Footer.astro';
 import Nyquist from './Nyquist.astro';
+import Wave from './Wave.astro';
+import Sub from './Sub.astro';
 import { CONTENT, type Lang } from '../i18n/content';
 import { APP_URL, DEMO_URL, INTEREST_EMAIL, KIT, PRICE, STATUS } from '../config';
 import { OURS, COMPETITORS, ROWS, CHECKED } from '../data/comparison';
 import { productJsonLd } from '../seo';
+import { EDITION } from '../edition';
+import { impedance, F_PEAK } from '../data/randles';
 
 interface Props { lang: Lang }
 const { lang } = Astro.props;
@@ -15,103 +19,179 @@ const path = lang === 'pl' ? '/' : '/en/';
 const status = STATUS[lang];
 const devices = [OURS, ...COMPETITORS];
 const mailto = `mailto:${INTEREST_EMAIL}?subject=${encodeURIComponent(t.price.listSubject)}`;
+const no = (id: string) => String(t.nav.items.findIndex((it) => it.id === id) + 1).padStart(2, '0');
+const label = (id: string) => t.nav.items.find((it) => it.id === id)!.label;
+const sup = ['¹', '²', '³', '⁴', '⁵'];
+// Numery przypisów źródeł w porównaniu: kolejno po producentach.
+let n = 0;
+const srcNo = new Map(COMPETITORS.map((d) => [d.id, d.sources.map(() => ++n)]));
+
+// Tab. 1: punkty z tego samego modelu co Rys. 1
+const MINUS = '\u2212';
+const fmt = (v: number, digits: number) =>
+  new Intl.NumberFormat(t.dateLocale, { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: true })
+    .format(v).replace(/[\s\u00a0]/g, '\u202f').replace('-', MINUS);
+const points = [100_000, 1000, F_PEAK, 10, 1].map((f) => {
+  const z = impedance(f);
+  const mag = Math.hypot(z.re, z.im);
+  const phi = -Math.atan2(z.im, z.re) * 180 / Math.PI;
+  return {
+    f: f === F_PEAK ? fmt(f, 1) : fmt(f, 0),
+    re: fmt(z.re, z.re < 1000 ? 1 : 0),
+    im: fmt(z.im, z.im < 1000 ? 1 : 0),
+    mag: fmt(mag, mag < 1000 ? 1 : 0),
+    phi: fmt(phi, 1),
+  };
+});
 ---
 <Base lang={lang} title={t.meta.title} description={t.meta.description} path={path} jsonLd={productJsonLd(lang, path)}>
-  <Header lang={lang} />
-  <main id="main">
-    <section class="wrap hero">
+  <Header lang={lang} edition={EDITION} />
+  <main id="main" class="wrap">
+
+    <section class="hero">
       <div class="hero-text">
-        <p class="eyebrow mono">{t.hero.eyebrow}</p>
+        <p class="kicker mono">{t.hero.label}</p>
         <h1>{t.hero.h1}</h1>
-        <p class="lead">{t.hero.lead}</p>
-        <div class="actions">
-          <a class="btn btn-primary" href={DEMO_URL}>{t.hero.demo}</a>
-          <a class="btn" href={`${APP_URL}/`}>{t.hero.app}</a>
+        <p class="hero-lead">{t.hero.lead}</p>
+        <dl class="keyspec" aria-label={t.hero.keyTitle}>
+          {t.hero.key.map((k) => <div><dt>{k.k}</dt><dd class="mono">{k.v}</dd></div>)}
+        </dl>
+        <div class="buy">
+          <p class="buy-price"><span class="price-amount">{PRICE.label[lang]}</span><span class="buy-note">{PRICE.note[lang]}</span></p>
+          <p class="buy-actions">
+            <a class="btn" href={DEMO_URL}>{t.hero.demo}<span aria-hidden="true">→</span></a>
+            <a class="link-arrow" href={`${APP_URL}/`}>{t.hero.app}<span aria-hidden="true"> ↗</span></a>
+          </p>
+          <p class="fine">{t.hero.demoNote}</p>
         </div>
-        <p class="small muted"><strong class="ink">{PRICE.label[lang]}</strong> · {PRICE.note[lang]} · {t.hero.priceNote}</p>
       </div>
-      <figure class="card plot-card">
-        <Nyquist alt={t.hero.plotAlt} locale={lang} />
-        <figcaption class="small muted">{t.hero.plotCaption}</figcaption>
-      </figure>
+      <div class="hero-fig">
+        <figure class="fig">
+          <div class="fig-plot">
+            <Nyquist variant="full" axisX={t.hero.axisX} axisY={t.hero.axisY} alt={t.hero.figAlt} />
+            <Nyquist variant="compact" axisX={t.hero.axisX} axisY={t.hero.axisY} alt={t.hero.figAlt} />
+          </div>
+          <figcaption><span class="fig-no mono">{t.hero.fig}</span> {t.hero.figTitle}. <Sub text={t.hero.figCaption} /></figcaption>
+        </figure>
+        <table class="dt pts">
+          <caption><span class="fig-no mono">{t.hero.tab}</span> {t.hero.tabTitle}</caption>
+          <thead>
+            <tr>
+              <th scope="col" class="num"><i>f</i> / Hz</th>
+              <th scope="col" class="num">Z′ / Ω</th>
+              <th scope="col" class="num">{MINUS}Z″ / Ω</th>
+              <th scope="col" class="num">|Z| / Ω</th>
+              <th scope="col" class="num">φ / °</th>
+            </tr>
+          </thead>
+          <tbody>
+            {points.map((p) => <tr><th scope="row" class="num mono">{p.f}</th><td class="num mono">{p.re}</td><td class="num mono">{p.im}</td><td class="num mono">{p.mag}</td><td class="num mono">{p.phi}</td></tr>)}
+          </tbody>
+        </table>
+      </div>
     </section>
 
-    <section class="wrap">
-      <div class="status" role="note">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v6M12 16.5v.5" /></svg>
-        <p><strong>{status.title}</strong> {status.text}</p>
-      </div>
-    </section>
+    <aside class="sec sec-status" aria-label={t.statusLabel}>
+      <p class="sec-margin mono">{t.statusLabel}</p>
+      <div class="sec-body"><p class="status-text"><strong>{status.title}</strong> {status.text}</p></div>
+    </aside>
 
-    <section class="wrap section" aria-labelledby="about-h">
-      <h2 id="about-h">{t.about.h2}</h2>
-      <p class="section-lead">{t.about.lead}</p>
-      <div class="grid grid-3">
-        {t.about.items.map((it) => (
-          <div class="card"><h3>{it.title}</h3><p class="muted">{it.text}</p></div>
-        ))}
-      </div>
-    </section>
-
-    <section id="tech" class="band" aria-labelledby="tech-h">
-      <div class="wrap">
-        <h2 id="tech-h">{t.tech.h2}</h2>
-        <p class="section-lead">{t.tech.lead}</p>
-        <div class="grid grid-4">
-          {t.tech.items.map((it) => (
-            <div class="card tech">
-              <p class="tech-code mono">{it.code}</p>
-              <h3>{it.name}</h3>
-              <ul class="tech-params mono">{it.params.map((p) => <li>{p}</li>)}</ul>
-            </div>
+    <section id="about" class="sec" aria-labelledby="about-h">
+      <p class="sec-margin mono" aria-hidden="true"><span class="sec-no">{no('about')}</span>{label('about')}</p>
+      <div class="sec-body">
+        <h2 id="about-h">{t.about.h2}</h2>
+        <p class="lead">{t.about.lead}</p>
+        <ol class="uses">
+          {t.about.items.map((it, i) => (
+            <li><span class="uses-no mono">{no('about').replace(/^0/, '')}.{i + 1}</span><h3>{it.title}</h3><p>{it.text}</p></li>
           ))}
-          <div class="card card-dashed">
-            <h3>{t.tech.scripts.title}</h3>
-            <p class="small muted">{t.tech.scripts.text}</p>
-          </div>
+        </ol>
+      </div>
+    </section>
+
+    <section id="tech" class="sec" aria-labelledby="tech-h">
+      <p class="sec-margin mono" aria-hidden="true"><span class="sec-no">{no('tech')}</span>{label('tech')}</p>
+      <div class="sec-body">
+        <h2 id="tech-h">{t.tech.h2}</h2>
+        <p class="lead">{t.tech.lead}</p>
+        <table class="dt tech-table">
+          <thead>
+            <tr><th scope="col" class="c-wave">{t.tech.colWave}</th><th scope="col">{t.tech.colTech}</th><th scope="col">{t.tech.colParams}</th></tr>
+          </thead>
+          <tbody>
+            {t.tech.items.map((it) => (
+              <tr>
+                <td class="c-wave"><Wave wave={it.wave} /></td>
+                <th scope="row"><span class="code mono">{it.code}</span>{it.name}</th>
+                <td class="mono params">{it.params.map((p) => <span>{p}</span>)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p class="note">{t.tech.scripts}</p>
+      </div>
+    </section>
+
+    <section id="specs" class="sec" aria-labelledby="specs-h">
+      <p class="sec-margin mono" aria-hidden="true"><span class="sec-no">{no('specs')}</span>{label('specs')}</p>
+      <div class="sec-body">
+        <h2 id="specs-h">{t.specs.h2}</h2>
+        <p class="lead">{t.specs.lead}</p>
+        <table class="dt spec">
+          <thead>
+            <tr><th scope="col">{t.specs.colParam}</th><th scope="col">{t.specs.colCond}</th><th scope="col" class="num">{t.specs.colValue}</th><th scope="col">{t.specs.colUnit}</th></tr>
+          </thead>
+          {t.specs.groups.map((g) => (
+            <tbody>
+              <tr class="grp"><th scope="colgroup" colspan="4">{g.title}</th></tr>
+              {g.rows.map((r) => (
+                <tr>
+                  <th scope="row">{r.name}{r.note && <sup class="fn"><a href={`#spec-note-${r.note}`} aria-label={`${lang === 'pl' ? 'przypis' : 'note'} ${r.note}`}>{r.note}</a></sup>}</th>
+                  <td class="cond">{r.cond ?? ''}</td>
+                  <td class="num mono">{r.value}</td>
+                  <td class="unit mono">{r.unit && r.unit !== '—' ? r.unit : ''}</td>
+                </tr>
+              ))}
+            </tbody>
+          ))}
+        </table>
+        <ol class="notes">
+          {t.specs.notes.map((note, i) => <li id={`spec-note-${i + 1}`}><span class="mono">{i + 1}</span><span>{note}</span></li>)}
+        </ol>
+      </div>
+    </section>
+
+    <section id="figures" class="sec" aria-labelledby="figures-h">
+      <p class="sec-margin mono" aria-hidden="true"><span class="sec-no">{no('figures')}</span>{label('figures')}</p>
+      <div class="sec-body">
+        <h2 id="figures-h">{t.figures.h2}</h2>
+        <p class="lead">{t.figures.lead}</p>
+        <div class="plates">
+          {t.figures.items.map((f) => (
+            <figure class="fig plate">
+              <div class="plate-frame"><svg class="cross" width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 0V22M0 11H22" /></svg><span class="mono">{t.figures.pending}</span></div>
+              <figcaption><span class="fig-no mono">{f.title}</span> {f.caption}</figcaption>
+            </figure>
+          ))}
         </div>
       </div>
     </section>
 
-    <section class="wrap section" aria-labelledby="photos-h">
-      <h2 id="photos-h">{t.photos.h2}</h2>
-      <p class="section-lead">{t.photos.lead}</p>
-      <div class="grid grid-3">
-        {t.photos.slots.map((s) => <div class="photo-slot">{s}</div>)}
-      </div>
-    </section>
-
-    <section id="specs" class="wrap section" aria-labelledby="specs-h">
-      <h2 id="specs-h">{t.specs.h2}</h2>
-      <p class="section-lead">{t.specs.lead}</p>
-      <div class="grid grid-2 align-start">
-        {[{ title: t.specs.measureTitle, rows: t.specs.measure }, { title: t.specs.hwTitle, rows: t.specs.hw }].map((g) => (
-          <div>
-            <h3>{g.title}</h3>
-            <table class="t">
-              <thead><tr><th scope="col">{t.specs.colParam}</th><th scope="col">{t.specs.colValue}</th></tr></thead>
-              <tbody>
-                {g.rows.map((r) => <tr><th scope="row">{r.name}</th><td class:list={{ mono: r.mono }}>{r.value}</td></tr>)}
-              </tbody>
-            </table>
-          </div>
-        ))}
-      </div>
-    </section>
-
-    <section id="compare" class="band" aria-labelledby="compare-h">
-      <div class="wrap">
+    <section id="compare" class="sec" aria-labelledby="compare-h">
+      <p class="sec-margin mono" aria-hidden="true"><span class="sec-no">{no('compare')}</span>{label('compare')}</p>
+      <div class="sec-body">
         <h2 id="compare-h">{t.compare.h2}</h2>
-        <p class="section-lead">{t.compare.lead}</p>
-        <div class="scroll-x" tabindex="0" role="region" aria-labelledby="compare-h">
-          <table class="t t-compare">
+        <p class="lead">{t.compare.lead}</p>
+        <div class="scroll" tabindex="0" role="region" aria-labelledby="compare-h">
+          <table class="dt cmp">
             <caption class="sr-only">{t.compare.caption}</caption>
             <thead>
               <tr>
                 <td></td>
                 {devices.map((d) => (
                   <th scope="col" class:list={{ ours: d.ours }}>
-                    {d.ours ? t.compare.oursName : <a href={d.url} rel="noopener">{d.name}</a>}
+                    {d.ours ? t.compare.oursName : d.name}
+                    {!d.ours && srcNo.get(d.id)!.map((k) => <sup class="fn"><a href={`#src-${k}`} aria-label={`${t.compare.sourcesTitle} ${k}`}>{k}</a></sup>)}
                   </th>
                 ))}
               </tr>
@@ -120,46 +200,69 @@ const mailto = `mailto:${INTEREST_EMAIL}?subject=${encodeURIComponent(t.price.li
               {ROWS.map((r) => (
                 <tr>
                   <th scope="row">{r.label[lang]}</th>
-                  {devices.map((d) => <td class:list={{ ours: d.ours, warn: d.ours && r.key === 'maturity' }}>{d[r.key][lang]}</td>)}
+                  {devices.map((d) => <td class:list={{ ours: d.ours, mono: ['price', 'eis', 'potential', 'current'].includes(r.key) }}>{d[r.key][lang]}</td>)}
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <p class="small muted note">{t.compare.pricesNote} {t.compare.checked} {CHECKED[lang]}.</p>
-        <div class="grid grid-3 picks">
-          {t.compare.picks.map((p) => <p><strong>{p.strong}</strong>, {p.text}</p>)}
+        <p class="scroll-hint mono" aria-hidden="true">{t.compare.scrollHint}</p>
+        <p class="note">{t.compare.pricesNote}</p>
+        <ol class="sources">
+          {COMPETITORS.flatMap((d) => d.sources.map((s, i) => (
+            <li id={`src-${srcNo.get(d.id)![i]}`}><span class="mono">{srcNo.get(d.id)![i]}</span><span>{d.name}: <a href={s.url} rel="noopener">{s.label}</a>, {t.compare.checked} <span class="mono">{CHECKED[lang]}</span></span></li>
+          )))}
+        </ol>
+        <dl class="picks">
+          {t.compare.picks.map((p) => <div><dt>{p.strong}</dt><dd>{p.text}</dd></div>)}
+        </dl>
+      </div>
+    </section>
+
+    <section id="price" class="sec" aria-labelledby="price-h">
+      <p class="sec-margin mono" aria-hidden="true"><span class="sec-no">{no('price')}</span>{label('price')}</p>
+      <div class="sec-body">
+        <h2 id="price-h">{t.price.h2}</h2>
+        <div class="order">
+          <div class="order-main">
+            <p class="order-price"><span class="price-amount">{PRICE.label[lang]}</span></p>
+            <p class="order-note">{PRICE.note[lang]}</p>
+            <h3 class="h-small mono">{t.price.kitTitle}</h3>
+            <table class="dt kit">
+              <thead><tr><th scope="col" class="num">{t.price.colPos}</th><th scope="col">{t.price.colItem}</th><th scope="col" class="num">{t.price.colQty}</th></tr></thead>
+              <tbody>
+                {KIT[lang].map((k, i) => <tr><td class="num mono">{i + 1}</td><td>{k}</td><td class="num mono">1</td></tr>)}
+              </tbody>
+            </table>
+            <p class="note">{t.price.noElectrodes}</p>
+          </div>
+          <div class="order-list">
+            <h3>{t.price.listH3}</h3>
+            <p>{t.price.listLead}</p>
+            <p><a class="btn" href={mailto}>{t.price.listButton}<span aria-hidden="true">→</span></a></p>
+            <p class="fine">{t.price.listNote} <a class="mono" href={`mailto:${INTEREST_EMAIL}`}>{INTEREST_EMAIL}</a></p>
+          </div>
         </div>
       </div>
     </section>
 
-    <section id="price" class="wrap section price" aria-labelledby="price-h">
-      <div class="card price-card">
-        <p class="eyebrow mono muted" id="price-h">{t.price.eyebrow}</p>
-        <p class="price-amount">{PRICE.label[lang]}</p>
-        <p class="muted">{PRICE.note[lang]}</p>
-        <p class="kit-title">{t.price.kitTitle}</p>
-        <ul class="kit muted">{KIT[lang].map((k) => <li>{k}</li>)}</ul>
-        <p class="small muted">{t.price.noElectrodes}</p>
+    <section id="faq" class="sec" aria-labelledby="faq-h">
+      <p class="sec-margin mono" aria-hidden="true"><span class="sec-no">{no('faq')}</span>{label('faq')}</p>
+      <div class="sec-body">
+        <h2 id="faq-h">{t.faq.h2}</h2>
+        <div class="faq">
+          {t.faq.items.map((f, i) => (
+            <details open={i === 0}>
+              <summary><span class="faq-no mono">{no('faq').replace(/^0/, '')}.{i + 1}</span><span class="faq-q">{f.q}</span></summary>
+              <div class="faq-a">
+                <p>{f.a}</p>
+                {f.list && <ul>{f.list.map((l) => <li><strong>{l.strong}</strong> – {l.text}</li>)}</ul>}
+              </div>
+            </details>
+          ))}
+        </div>
       </div>
-      <div class="card price-card card-accent">
-        <h2>{t.price.listH2}</h2>
-        <p class="muted">{t.price.listLead}</p>
-        <a class="btn btn-primary" href={mailto}>{t.price.listButton}</a>
-        <p class="small muted">{t.price.listNote} <a class="mono" href={`mailto:${INTEREST_EMAIL}`}>{INTEREST_EMAIL}</a></p>
-      </div>
-    </section>
-
-    <section id="faq" class="wrap wrap-narrow section" aria-labelledby="faq-h">
-      <h2 id="faq-h">{t.faq.h2}</h2>
-      {t.faq.items.map((f, i) => (
-        <details open={i === 0}>
-          <summary>{f.q}</summary>
-          <p class="muted">{f.a}</p>
-          {f.list && <ul class="muted">{f.list.map((l) => <li><strong class="ink">{l.strong}</strong> – {l.text}</li>)}</ul>}
-        </details>
-      ))}
     </section>
   </main>
-  <Footer lang={lang} />
+  <Footer lang={lang} edition={EDITION} />
 </Base>

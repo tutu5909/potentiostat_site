@@ -12,8 +12,9 @@ Strona jest statyczna, zbudowana w [Astro](https://astro.build). Wynik to zwykł
 | Cena, dopisek „Cena końcowa – sprzedawca zwolniony z VAT”, skład zestawu, adresy, stan projektu, dostępność w schema.org | `src/config.ts` |
 | Teksty PL i EN (nagłówki, FAQ, opisy, meta title/description) | `src/i18n/content.ts` |
 | Porównanie z Rodeostat / Ossila / Sensit Smart | `src/data/comparison.ts` |
-| Wygląd, kolory jasne i ciemne | `src/styles/site.css` |
+| Wygląd, kolory jasne i ciemne, fonty | `src/styles/site.css` |
 | Układ sekcji | `src/components/Home.astro` |
+| Model celki Randlesa (Rys. 1 i Tab. 1) | `src/data/randles.ts` |
 | schema.org/Product | `src/seo.ts` |
 
 **Cena** jest w jednej stałej `PRICE`. Strona, schema.org i obrazek podglądu linku biorą ją stamtąd. Sprzedawca jest zwolniony z VAT, więc nigdzie nie ma „netto” ani „net” (pilnuje tego test).
@@ -31,7 +32,21 @@ NODE_PATH=$(npm root -g) node scripts/make-og.mjs
 npm run build
 ```
 
-**Zdjęcia:** na razie są miejsca na zdjęcia (`photo-slot` w `Home.astro`). Gdy będą zdjęcia płytki, wrzuć je do `src/assets/` i podmień te `<div>` na komponent `<Image>` z Astro. Astro samo zmniejszy pliki i zrobi wersje WebP.
+**Zdjęcia:** na razie są ramki rycin z podpisami (Rys. 2–4, `plate-frame` w `Home.astro`). Gdy będą zdjęcia płytki, wrzuć je do `src/assets/` i podmień `<div class="plate-frame">` na komponent `<Image>` z Astro. Astro samo zmniejszy pliki i zrobi wersje WebP. Podpisy są w `content.ts` (`figures.items`).
+
+## Wygląd: karta katalogowa
+
+Strona udaje kartę katalogową przyrządu pomiarowego. Kilka zasad, których warto się trzymać przy zmianach:
+
+- **Siatka:** 12 kolumn. Lewe 3 to margines z numerem sekcji (01–07), reszta to treść. Podziały to linie włosowe 1 px; zaokrąglenia 0–2 px. Nie ma cieni, gradientów ani kart.
+- **Fonty:** Karta Sans i Karta Mono, czyli IBM Plex Sans i Plex Mono (licencja SIL OFL 1.1) przycięte do łaciny, łaciny rozszerzonej (polskie znaki) i symboli jednostek (Ω, µ, ≤, →…). Nazwa jest zmieniona, bo licencja OFL zabrania używać nazwy „Plex” w zmodyfikowanej wersji. Pliki leżą w `public/fonts/` razem z `OFL.txt`. Żeby dodać znak, dopisz go w `scripts/subset-fonts.py` i uruchom skrypt (potrzebne `pip install fonttools brotli` i paczki npm `@ibm/plex-sans-variable` i `@ibm/plex-mono` rozpakowane do jednego katalogu):
+  ```bash
+  python3 scripts/subset-fonts.py /ścieżka/do/rozpakowanych/paczek
+  ```
+- **Liczby i jednostki:** wartości są w monospace, cyfry mają stałą szerokość, więc kolumny liczb się wyrównują. Między liczbą a jednostką jest wąska twarda spacja (U+202F, stała `N` w plikach z danymi), a minus to prawdziwy minus (−). Indeks dolny zapisujesz jako `R_ct` (zamienia go `Sub.astro`).
+- **Polskie „sierotki”:** pojedyncze litery (a, i, o, u, w, z) łączą się z następnym słowem twardą spacją automatycznie (`fixOrphans` w `content.ts`).
+- **Kolor:** jeden akcent, zielony sygnałowy (`#00704a` na papierze, `#3ee08f` na ciemnym tle, jak ślad oscyloskopu). Używaj go tylko do przebiegów na wykresach, linków i głównego przycisku. Wszystkie pary kolorów spełniają WCAG AA.
+- **Ruch:** jedyna animacja to jednorazowe rysowanie wykresu na Rys. 1. Wyłącza ją systemowe ustawienie „ogranicz ruch”.
 
 ## Uruchomienie
 Potrzebny Node.js 22 (co najmniej 22.23.4, tego wymaga Astro 7).
@@ -94,12 +109,16 @@ src/data/comparison.ts     porównanie z konkurencją (źródła i daty w koment
 src/seo.ts                 schema.org/Product
 src/scripts/app-redirect.js  przekierowanie starych linków do aplikacji
 src/layouts/Base.astro     <head>: SEO, Open Graph, hreflang, skrypty
-src/components/            nagłówek, stopka, strona główna, wykres Nyquista
+src/data/randles.ts        model celki Randlesa (wykres i tabela punktów)
+src/components/            nagłówek, kolofon, strona główna, wykres Nyquista, piktogramy przebiegów
+public/fonts/              Karta Sans / Karta Mono (IBM Plex, OFL) + tekst licencji
 src/pages/                 /, /en/, 404, sitemap.xml
 public/                    CNAME, robots.txt, favicon, og.png
 scripts/make-og.mjs        generator obrazka podglądu linku
+scripts/subset-fonts.py    przycinanie fontów do potrzebnych znaków
+docs/screenshots/          zrzuty ekranu przed i po przeprojektowaniu
 tests/                     testy (node --test)
 ```
 
 ## Licencja
-© Miłosz Krzyżewski. Wszystkie prawa zastrzeżone.
+© Miłosz Krzyżewski. Wszystkie prawa zastrzeżone. Fonty w `public/fonts/`: SIL Open Font License 1.1 (`public/fonts/OFL.txt`).

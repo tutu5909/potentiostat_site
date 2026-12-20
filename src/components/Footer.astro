@@ -1,16 +1,22 @@
 ---
+// Stopka jak kolofon: autor, kontakt, licencje, wydanie.
 import { CONTENT, type Lang } from '../i18n/content';
 import { APP_URL, AUTHOR, GUIDE_URL, INTEREST_EMAIL } from '../config';
 
-interface Props { lang: Lang }
-const { lang } = Astro.props;
+interface Props { lang: Lang; edition: string }
+const { lang, edition } = Astro.props;
 const t = CONTENT[lang];
+const c = t.colophon;
 ---
-<footer class="footer">
-  <div class="wrap footer-row">
-    <span>© {AUTHOR}</span>
-    <a href={`mailto:${INTEREST_EMAIL}`}>{INTEREST_EMAIL}</a>
-    <a href={`${APP_URL}/`}>{t.footer.app}</a>
-    <a href={GUIDE_URL[lang]}>{t.footer.guide}</a>
+<footer class="colophon">
+  <div class="wrap">
+    <h2 class="colophon-title mono">{c.title}</h2>
+    <dl class="colophon-grid">
+      <div><dt>{c.author}</dt><dd>© {AUTHOR}</dd></div>
+      <div><dt>{c.contact}</dt><dd><a href={`mailto:${INTEREST_EMAIL}`}>{INTEREST_EMAIL}</a></dd></div>
+      <div><dt>{c.app}</dt><dd><a href={`${APP_URL}/`}>{APP_URL.replace('https://', '')}</a><br /><a href={GUIDE_URL[lang]}>{c.guide}</a></dd></div>
+      <div><dt>{c.licences}</dt><dd>{c.licencesText} <a href="/fonts/OFL.txt">{c.fontLicence}</a></dd></div>
+      <div><dt>{c.edition}</dt><dd><time class="mono" datetime={edition}>{edition}</time>, {c.editionText}</dd></div>
+    </dl>
   </div>
 </footer>

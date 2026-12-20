@@ -21,7 +21,8 @@ export const PRICE = {
   amount: 350,
   currency: 'EUR',
   from: true,
-  label: { pl: 'od 350 €', en: 'from €350' },
+  // \u202f = wąska twarda spacja: kwota i € nie rozdzielą się na końcu linii.
+  label: { pl: 'od 350\u202f€', en: 'from €350' },
   note: {
     pl: 'Cena końcowa – sprzedawca zwolniony z VAT',
     en: 'Final price – seller is VAT-exempt',
@@ -33,13 +34,13 @@ export const KIT = {
   pl: [
     'płytka potencjostatu w obudowie',
     'kabel USB-C',
-    'sztuczna celka (rezystor 10 kΩ i obwód Randlesa)',
+    'sztuczna celka (rezystor 10\u202fkΩ i obwód Randlesa)',
     'kabel do elektrod: WE, RE, CE, GND',
   ],
   en: [
     'potentiostat board in an enclosure',
     'USB-C cable',
-    'dummy cell (10 kΩ resistor and Randles circuit)',
+    'dummy cell (10\u202fkΩ resistor and Randles circuit)',
     'electrode cable: WE, RE, CE, GND',
   ],
 } as const;
@@ -50,6 +51,9 @@ export const KIT = {
  * Po otwarciu sprzedaży zmień na 'https://schema.org/InStock'.
  */
 export const AVAILABILITY = 'https://schema.org/OutOfStock';
+
+/** Wersja firmware, z której pochodzą granice w specyfikacji. */
+export const FIRMWARE_VERSION = '0.1.0';
 
 /** Stan projektu w ramce pod nagłówkiem. */
 export const STATUS = {
