@@ -7,20 +7,26 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import { CONTENT } from '../i18n/content';
 import { APP_URL } from '../config';
+import { EDITION } from '../edition';
 const pl = CONTENT.pl.notFound;
 const en = CONTENT.en.notFound;
 ---
 <Base lang="pl" title={pl.title} description={pl.text} noindex>
-  <Header lang="pl" minimal />
-  <main id="main" class="wrap wrap-narrow section notfound">
-    <h1>{pl.h1}</h1>
-    <p class="lead">{pl.text}</p>
-    <p lang="en" class="muted">{en.h1}. {en.text}</p>
-    <div class="actions">
-      <a class="btn btn-primary" href="/">{pl.home}</a>
-      <a class="btn" href="/en/" lang="en">{en.home}</a>
-      <a class="btn" href={`${APP_URL}/`}>{CONTENT.pl.nav.app}</a>
-    </div>
+  <Header lang="pl" minimal edition={EDITION} />
+  <main id="main" class="wrap">
+    <section class="sec notfound" aria-labelledby="nf-h">
+      <p class="sec-margin mono"><span class="sec-no">404</span>{CONTENT.pl.statusLabel}</p>
+      <div class="sec-body">
+        <h1 id="nf-h">{pl.h1}</h1>
+        <p class="lead">{pl.text}</p>
+        <p lang="en" class="note">{en.h1}. {en.text}</p>
+        <p class="buy-actions">
+          <a class="btn" href="/">{pl.home}<span aria-hidden="true">→</span></a>
+          <a class="link-arrow" href="/en/" lang="en">{en.home}</a>
+          <a class="link-arrow" href={`${APP_URL}/`}>{CONTENT.pl.nav.app}<span aria-hidden="true"> ↗</span></a>
+        </p>
+      </div>
+    </section>
   </main>
-  <Footer lang="pl" />
+  <Footer lang="pl" edition={EDITION} />
 </Base>

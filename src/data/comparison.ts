@@ -9,11 +9,17 @@ import { PRICE } from '../config';
 
 type L = { pl: string; en: string };
 const same = (s: string): L => ({ pl: s, en: s });
+/** Wąska twarda spacja przed jednostką. */
+const N = '\u202f';
+
+export interface Source { label: string; url: string }
 
 export interface Device {
   id: string;
   name: string;
   url: string;
+  /** Strony, z których pochodzą wartości (przypisy pod tabelą). */
+  sources: Source[];
   price: L;
   eis: L;
   potential: L;
@@ -29,14 +35,15 @@ export const OURS: Device = {
   id: 'ours',
   name: 'AD5941 + RP2040',
   url: '',
+  sources: [],
   ours: true,
   price: { pl: `${PRICE.label.pl} (cena końcowa)`, en: `${PRICE.label.en} (final price)` },
   // Granice z firmware 0.1.0: ad5940_firmware/docs/PROTOCOL.md (EIS: f_start_Hz, f_end_Hz 0,1–200 000)
-  eis: { pl: 'tak, 0,1 Hz – 200 kHz', en: 'yes, 0.1 Hz – 200 kHz' },
+  eis: { pl: `tak, 0,1${N}Hz – 200${N}kHz`, en: `yes, 0.1${N}Hz – 200${N}kHz` },
   // PROTOCOL.md: |E| ≤ 1000 mV
-  potential: same('±1 V'),
+  potential: same(`±1${N}V`),
   // PROTOCOL.md: I_max_nA do 3 000 000
-  current: same('±3 mA'),
+  current: same(`±3${N}mA`),
   techniques: same('CV, LSV, DPV, SWV, CA, OCP, EIS'),
   software: {
     pl: 'aplikacja w przeglądarce, bez instalacji; Python (potctl)',
@@ -51,14 +58,15 @@ export const COMPETITORS: Device[] = [
     id: 'rodeostat',
     name: 'IO Rodeo Rodeostat',
     url: 'https://iorodeo.com/products/rodeostat',
+    sources: [{ label: 'iorodeo.com/products/rodeostat', url: 'https://iorodeo.com/products/rodeostat' }],
     // https://iorodeo.com/products/rodeostat – "Regular price $240.00 USD", sklep pokazuje "Sold out" – sprawdzone 2026-12-20
-    price: { pl: '240 USD (wyprzedany)', en: '$240 (sold out)' },
+    price: { pl: `240${N}USD (wyprzedany)`, en: '$240 (sold out)' },
     // https://iorodeo.com/products/rodeostat – lista technik bez EIS – sprawdzone 2026-12-20
     eis: { pl: 'nie', en: 'no' },
     // https://iorodeo.com/products/rodeostat – "Output voltage ranges: +/- 1, 2, 5, 10V" – sprawdzone 2026-12-20
-    potential: same('±1 / 2 / 5 / 10 V'),
+    potential: same(`±1 / 2 / 5 / 10${N}V`),
     // https://iorodeo.com/products/rodeostat – "Current measurement ranges: +/- 1, 10, 100, 1000uA" – sprawdzone 2026-12-20
-    current: same('±1 mA'),
+    current: same(`±1${N}mA`),
     // https://iorodeo.com/products/rodeostat – "chronoamperometry, linear sweep, cyclic and constant voltage voltammetry" – sprawdzone 2026-12-20
     techniques: { pl: 'CV, LSV, CA, stały potencjał', en: 'CV, LSV, CA, constant voltage' },
     // https://iorodeo.com/products/rodeostat – "web-based application", biblioteka Python – sprawdzone 2026-12-20
@@ -72,14 +80,15 @@ export const COMPETITORS: Device[] = [
     id: 'ossila',
     name: 'Ossila Potentiostat',
     url: 'https://www.ossila.com/products/potentiostat',
+    sources: [{ label: 'ossila.com/products/potentiostat', url: 'https://www.ossila.com/products/potentiostat' }],
     // https://www.ossila.com/products/potentiostat – T2006A1 (sam przyrząd) $2,100, T2006B1/C1 (zestaw z elektrodą odniesienia) $2,700, "Excluding VAT" – sprawdzone 2026-12-20
-    price: { pl: '2100 USD (zestaw: 2700 USD), bez VAT', en: '$2,100 (kit: $2,700), excl. VAT' },
+    price: { pl: `2100${N}USD (zestaw: 2700${N}USD), bez VAT`, en: '$2,100 (kit: $2,700), excl. VAT' },
     // https://www.ossila.com/products/potentiostat – techniki: CV, LSV, OCP, elektroliza; EIS nie wymieniona – sprawdzone 2026-12-20
     eis: { pl: 'nie', en: 'no' },
     // https://www.ossila.com/products/potentiostat – "Potential Range ±7.5 V" – sprawdzone 2026-12-20
-    potential: { pl: '±7,5 V', en: '±7.5 V' },
+    potential: { pl: `±7,5${N}V`, en: `±7.5${N}V` },
     // https://www.ossila.com/products/potentiostat – "Maximum Current ±200 mA", "±20 μA to ±200 mA (5 ranges)" – sprawdzone 2026-12-20
-    current: same('±200 mA'),
+    current: same(`±200${N}mA`),
     // https://www.ossila.com/products/potentiostat – "linear sweep voltammetry, cyclic voltammetry, open circuit potential, and controlled potential electrolysis" – sprawdzone 2026-12-20
     techniques: { pl: 'CV, LSV, OCP, elektroliza', en: 'CV, LSV, OCP, electrolysis' },
     // https://www.ossila.com/products/potentiostat – "easy-to-use PC software", "Communication USB-B" – sprawdzone 2026-12-20
@@ -93,14 +102,19 @@ export const COMPETITORS: Device[] = [
     id: 'sensit',
     name: 'PalmSens Sensit Smart',
     url: 'https://www.palmsens.com/product/sensit-smart/',
+    sources: [
+      { label: 'palmsens.com – economical potentiostat (cena)', url: 'https://www.palmsens.com/potentiostat/economical-potentiostat/' },
+      { label: 'Sensit Smart Brochure (PDF)', url: 'https://assets.palmsens.com/app/uploads/2025/08/Sensit-Smart-Brochure.pdf' },
+      { label: 'basinc.com/products/palmsens/sensitsmart', url: 'https://www.basinc.com/products/palmsens/sensitsmart' },
+    ],
     // https://www.palmsens.com/potentiostat/economical-potentiostat/ – "priced at €890 (excluding VAT and import duties)" – sprawdzone 2026-12-20
-    price: { pl: '890 €, bez VAT i ceł', en: '€890, excl. VAT and import duties' },
+    price: { pl: `890${N}€, bez VAT i ceł`, en: '€890, excl. VAT and import duties' },
     // https://assets.palmsens.com/app/uploads/2025/08/Sensit-Smart-Brochure.pdf – "EIS frequency range 0.016 Hz to 200 kHz" – sprawdzone 2026-12-20
-    eis: { pl: 'tak, 0,016 Hz – 200 kHz', en: 'yes, 0.016 Hz – 200 kHz' },
+    eis: { pl: `tak, 0,016${N}Hz – 200${N}kHz`, en: `yes, 0.016${N}Hz – 200${N}kHz` },
     // https://assets.palmsens.com/app/uploads/2025/08/Sensit-Smart-Brochure.pdf – "full dc-potential range -1.7 V to +2 V" – sprawdzone 2026-12-20
-    potential: { pl: '−1,7 … +2 V', en: '−1.7 … +2 V' },
+    potential: { pl: `−1,7 … +2${N}V`, en: `−1.7 … +2${N}V` },
     // https://assets.palmsens.com/app/uploads/2025/08/Sensit-Smart-Brochure.pdf – "current ranges 100 nA to 5 mA (max ±3 mA)" – sprawdzone 2026-12-20
-    current: same('±3 mA'),
+    current: same(`±3${N}mA`),
     // https://www.basinc.com/products/palmsens/sensitsmart – LSV, CV, SWV, DPV, NPV, CA, PAD, OCP, MA, EIS – sprawdzone 2026-12-20
     techniques: {
       pl: 'CV, LSV, DPV, SWV, NPV, CA, OCP, EIS i inne',
@@ -115,7 +129,7 @@ export const COMPETITORS: Device[] = [
   },
 ];
 
-export const ROWS: { key: keyof Omit<Device, 'id' | 'name' | 'url' | 'ours'>; label: L }[] = [
+export const ROWS: { key: keyof Omit<Device, 'id' | 'name' | 'url' | 'ours' | 'sources'>; label: L }[] = [
   { key: 'price', label: { pl: 'Cena', en: 'Price' } },
   { key: 'eis', label: { pl: 'EIS', en: 'EIS' } },
   { key: 'potential', label: { pl: 'Potencjał', en: 'Potential' } },
@@ -127,4 +141,4 @@ export const ROWS: { key: keyof Omit<Device, 'id' | 'name' | 'url' | 'ours'>; la
 ];
 
 /** Data ostatniego sprawdzenia danych konkurencji (pokazywana pod tabelą). */
-export const CHECKED = { pl: '20 grudnia 2026', en: '20 December 2026' } as const;
+export const CHECKED = { pl: '20.12.2026', en: '2026-12-20' } as const;

@@ -1,0 +1,40 @@
+---
+// Piktogram przebiegu potencjału E(t) dla techniki pomiarowej.
+// Rysowany liniowo w polu 64 × 24, w kolorze akcentu (to przebieg sygnału).
+import type { Wave } from '../i18n/content';
+
+interface Props { wave: Wave }
+const { wave } = Astro.props;
+
+const steps = (n: number, w: number, rise: number, y0: number, pulse?: (x: number, y: number) => string) => {
+  let d = `M2 ${y0}`;
+  let y = y0;
+  for (let i = 0; i < n; i++) {
+    const x = 2 + i * w;
+    d += pulse ? pulse(x, y) : ` H${x + w}`;
+    if (i < n - 1) { y -= rise; d += ` V${y}`; }
+  }
+  return d;
+};
+
+const paths: Record<Wave, string> = {
+  // sinus: mała amplituda AC przy kolejnych częstotliwościach
+  eis: 'M2 12 C6 4 10 4 14 12 S22 20 26 12 S34 4 38 12 S46 20 50 12 S58 4 62 12',
+  // trójkąt: E_start → V1 → V2 → E_end
+  cv: 'M2 12 L17 3 L47 21 L62 12',
+  // rampa
+  lsv: 'M2 20 L62 4',
+  // schodki z impulsem na końcu każdego schodka
+  dpv: steps(6, 10, 2.2, 20, (x, y) => ` H${x + 6} V${(y - 6).toFixed(1)} H${x + 9} V${y} H${x + 10}`),
+  // schodki z falą prostokątną: półokres w przód, półokres w tył
+  swv: steps(6, 10, 2.2, 18, (x, y) => ` V${(y - 5).toFixed(1)} H${x + 5} V${(y + 3).toFixed(1)} H${x + 10} V${y}`),
+  // kroki potencjału
+  ca: 'M2 18 H20 V6 H42 V14 H62',
+  // potencjał obwodu otwartego: powolny dryf, bez wymuszenia
+  ocp: 'M2 15 C12 14 18 12.5 26 12.6 S40 11.2 48 11.4 S58 10.6 62 10.5',
+};
+---
+<svg class="wave" viewBox="0 0 64 24" width="64" height="24" aria-hidden="true" focusable="false">
+  <line class="wave-base" x1="2" y1="23" x2="62" y2="23" />
+  <path d={paths[wave]} />
+</svg>

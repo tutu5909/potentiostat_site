@@ -1,55 +1,123 @@
 ---
-// Wykres Nyquista obwodu Randlesa liczony przy budowaniu strony z tego samego
-// modelu co tryb demo aplikacji i sztuczna celka (HARDWARE.md, sekcja 5):
-// Z(f) = Rs + Rct / (1 + j·2π·f·Rct·C), Rs = 100 Ω, Rct = 10 kΩ, C = 100 nF.
-interface Props { alt: string; locale: 'pl' | 'en' }
-const { alt, locale } = Astro.props;
+// Rys. 1: wykres Nyquista celki Randlesa liczony przy budowaniu strony z tego
+// samego modelu co tryb demo aplikacji i sztuczna celka (HARDWARE.md, sekcja 5):
+//   Z(f) = Rs + Rct / (1 + j·2π·f·Rct·C),  Rs = 100 Ω, Rct = 10 kΩ, C = 100 nF.
+// Obie osie w tej samej skali (kΩ na piksel), jak przystało na wykres Nyquista.
+// Dwa warianty: "full" (tablet, desktop) i "compact" (telefon, większe opisy).
 
-const RS = 100, RCT = 10_000, C = 100e-9;
-const X0 = 48, Y0 = 250, SCALE = 0.042; // px na Ω
-const z = (f: number) => {
-  const w = 2 * Math.PI * f * RCT * C;
-  const d = 1 + w * w;
-  return { re: RS + RCT / d, im: (-RCT * w) / d };
-};
-const px = (f: number) => {
-  const p = z(f);
-  return { x: X0 + p.re * SCALE, y: Y0 + p.im * SCALE };
-};
-// 100 kHz → 1 Hz, 16 punktów na dekadę (gładka linia)
-const freqs = Array.from({ length: 81 }, (_, i) => 10 ** (5 - i / 16));
-const points = freqs.map((f) => { const p = px(f); return `${p.x.toFixed(1)},${p.y.toFixed(1)}`; }).join(' ');
-const fPeak = 1 / (2 * Math.PI * RCT * C); // ≈ 159 Hz
-const marks = [
-  { f: 1000, label: '1 kHz', dx: 8, dy: 4 },
-  { f: fPeak, label: '159 Hz', dx: 8, dy: -8, big: true },
-  { f: 10, label: '10 Hz', dx: -42, dy: 4 },
-].map((m) => ({ ...m, ...px(m.f) }));
-const dec = locale === 'pl' ? '2,5k' : '2.5k';
+import { RANDLES, impedance, F_PEAK } from '../data/randles';
+
+interface Props { variant: 'full' | 'compact'; axisX: string; axisY: string; alt: string }
+const { variant, axisX, axisY, alt } = Astro.props;
+
+
+// wykres w kΩ
+const RS = RANDLES.rs / 1000, RCT = RANDLES.rct / 1000;
+const z = (f: number) => { const p = impedance(f); return { re: p.re / 1000, im: p.im / 1000 }; };
+
+const full = variant === 'full';
+const W = full ? 760 : 360;
+const ML = full ? 60 : 40, MR = full ? 20 : 12, MT = full ? 18 : 14;
+const XMAX = 11, YMAX = 5.5; // kΩ
+const S = (W - ML - MR) / XMAX; // px na kΩ (ta sama skala na obu osiach)
+const PH = YMAX * S;
+const MB = full ? 92 : 74;
+const H = Math.round(MT + PH + MB);
+const X = (re: number) => ML + re * S;
+const Y = (im: number) => MT + PH - im * S;
+const r1 = (n: number) => Math.round(n * 10) / 10;
+
+// linia modelu: 40 punktów na dekadę, 100 kHz → 1 Hz
+const line = Array.from({ length: 201 }, (_, i) => z(10 ** (5 - i / 40)))
+  .map((p) => `${r1(X(p.re))},${r1(Y(p.im))}`).join(' ');
+// „punkty pomiarowe”: 10 na dekadę, jak domyślne ustawienie aplikacji
+const pts = Array.from({ length: 51 }, (_, i) => z(10 ** (5 - i / 10)));
+
+// podziałki
+const xMajor = Array.from({ length: XMAX + 1 }, (_, i) => i);
+const xMinor = Array.from({ length: XMAX * 2 + 1 }, (_, i) => i / 2).filter((v) => v % 1 !== 0);
+const yMajor = Array.from({ length: Math.floor(YMAX) + 1 }, (_, i) => i);
+const yMinor = Array.from({ length: YMAX * 2 + 1 }, (_, i) => i / 2).filter((v) => v % 1 !== 0);
+const xLabelEvery = full ? 1 : 2;
+
+// opisane częstotliwości: etykieta odsunięta od środka półokręgu wzdłuż promienia
+const fPeak = F_PEAK;
+const CX = RS + RCT / 2;
+const labelled = (full
+  ? [{ f: 1000, t: '1 kHz' }, { f: fPeak, t: '159 Hz', peak: true }, { f: 100, t: '100 Hz' }, { f: 10, t: '10 Hz' }, { f: 1, t: '1 Hz' }]
+  : [{ f: 1000, t: '1 kHz' }, { f: fPeak, t: '159 Hz', peak: true }, { f: 10, t: '10 Hz' }]
+).map((m) => {
+  const p = z(m.f);
+  const dx = p.re - CX, dy = p.im;
+  const len = Math.hypot(dx, dy) || 1;
+  const off = full ? 30 : 20;
+  // na telefonie etykiety (poza szczytem) idą do środka półokręgu, żeby nie wychodziły poza rysunek
+  const dir = !full && !m.peak ? -1 : 1;
+  const ux = (dir * dx) / len, uy = (dir * dy) / len;
+  const px = X(p.re), py = Y(p.im);
+  const lx = px + ux * off, ly = py - uy * off;
+  const anchor = Math.abs(ux) < 0.25 ? 'middle' : ux > 0 ? 'start' : 'end';
+  return {
+    ...m, px: r1(px), py: r1(py), lx: r1(lx), ly: r1(ly),
+    tx: r1(lx + (anchor === 'start' ? 4 : anchor === 'end' ? -4 : 0)),
+    ty: r1(ly + (uy > 0.5 ? -5 : 4)),
+    anchor, label: m.t.replace(' ', '\u202f'),
+  };
+});
+
+// linia wymiarowa Rct pod osią X (od Rs do Rs + Rct)
+const axisY0 = MT + PH;
+const dimY = axisY0 + (full ? 56 : 44);
+const d1 = X(RS), d2 = X(RS + RCT);
+const fs = full ? 12 : 10.5;
 ---
-<svg viewBox="0 0 520 290" class="plot" role="img" aria-label={alt}>
-  <g class="plot-grid">
-    <line x1="48" y1="250" x2="500" y2="250" />
-    <line x1="48" y1="20" x2="48" y2="250" />
-    <line x1="258" y1="20" x2="258" y2="250" stroke-dasharray="3 4" />
-    <line x1="468" y1="20" x2="468" y2="250" stroke-dasharray="3 4" />
-    <line x1="48" y1="145" x2="500" y2="145" stroke-dasharray="3 4" />
-    <line x1="48" y1="40" x2="500" y2="40" stroke-dasharray="3 4" />
+<svg class:list={['nyq', `nyq-${variant}`]} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={alt} style={`--fs:${fs}px`}>
+  <g class="nyq-grid" aria-hidden="true">
+    {xMajor.slice(1).map((v) => <line x1={r1(X(v))} y1={MT} x2={r1(X(v))} y2={r1(axisY0)} />)}
+    {yMajor.slice(1).map((v) => <line x1={ML} y1={r1(Y(v))} x2={r1(X(XMAX))} y2={r1(Y(v))} />)}
   </g>
-  <g class="plot-axis">
-    <text x="48" y="267" text-anchor="middle">0</text>
-    <text x="258" y="267" text-anchor="middle">5k</text>
-    <text x="468" y="267" text-anchor="middle">10k</text>
-    <text x="40" y="149" text-anchor="end">{dec}</text>
-    <text x="40" y="44" text-anchor="end">5k</text>
-    <text x="500" y="285" text-anchor="end">Z′ / Ω</text>
-    <text x="54" y="15">−Z″ / Ω</text>
+  <g class="nyq-axis" aria-hidden="true">
+    <line x1={ML} y1={MT} x2={ML} y2={r1(axisY0)} />
+    <line x1={ML} y1={r1(axisY0)} x2={r1(X(XMAX))} y2={r1(axisY0)} />
+    {xMajor.map((v) => <line x1={r1(X(v))} y1={r1(axisY0)} x2={r1(X(v))} y2={r1(axisY0 + 6)} />)}
+    {xMinor.map((v) => <line x1={r1(X(v))} y1={r1(axisY0)} x2={r1(X(v))} y2={r1(axisY0 + 3)} />)}
+    {yMajor.map((v) => <line x1={ML - 6} y1={r1(Y(v))} x2={ML} y2={r1(Y(v))} />)}
+    {yMinor.map((v) => <line x1={ML - 3} y1={r1(Y(v))} x2={ML} y2={r1(Y(v))} />)}
   </g>
-  <polyline class="plot-line" points={points} />
-  {marks.map((m) => (
-    <g>
-      <circle class="plot-dot" cx={m.x.toFixed(1)} cy={m.y.toFixed(1)} r={m.big ? 4.5 : 3.5} />
-      <text class="plot-label" x={(m.x + m.dx).toFixed(1)} y={(m.y + m.dy).toFixed(1)}>{m.label}</text>
+  <g class="nyq-num" aria-hidden="true">
+    {xMajor.filter((v) => v % xLabelEvery === 0).map((v) => <text x={r1(X(v))} y={r1(axisY0 + 20)} text-anchor="middle">{v}</text>)}
+    {yMajor.map((v) => <text x={ML - 10} y={r1(Y(v) + 4)} text-anchor="end">{v}</text>)}
+    <text x={r1(X(XMAX))} y={r1(full ? axisY0 + 38 : dimY + 22)} text-anchor="end" class="nyq-unit">{axisX}</text>
+    <text x={ML} y={MT - 4} dx="6" dy="10" class="nyq-unit">{axisY}</text>
+  </g>
+  <g class="nyq-dim" aria-hidden="true">
+    <line x1={r1(d1)} y1={r1(axisY0 + 8)} x2={r1(d1)} y2={r1(dimY + 6)} />
+    <line x1={r1(d2)} y1={r1(axisY0 + 8)} x2={r1(d2)} y2={r1(dimY + 6)} />
+    <line x1={r1(d1)} y1={r1(dimY)} x2={r1(d2)} y2={r1(dimY)} />
+    <path d={`M${r1(d1 + 7)} ${r1(dimY - 3)} L${r1(d1)} ${r1(dimY)} L${r1(d1 + 7)} ${r1(dimY + 3)}`} />
+    <path d={`M${r1(d2 - 7)} ${r1(dimY - 3)} L${r1(d2)} ${r1(dimY)} L${r1(d2 - 7)} ${r1(dimY + 3)}`} />
+    <text x={r1((d1 + d2) / 2)} y={r1(dimY - 5)} text-anchor="middle">R<tspan class="sub" dy="3">ct</tspan><tspan dy="-3">{'\u202f'}= 10{'\u202f'}kΩ</tspan></text>
+  </g>
+  <g class="nyq-data">
+    <polyline class="nyq-trace" points={line} pathLength="1" />
+    <g class="nyq-pts" aria-hidden="true">
+      {pts.map((p) => <circle cx={r1(X(p.re))} cy={r1(Y(p.im))} r={full ? 2.6 : 2} />)}
     </g>
-  ))}
+  </g>
+  <g class="nyq-ann" aria-hidden="true">
+    {labelled.map((m) => (
+      <g>
+        <line x1={m.px} y1={m.py} x2={m.lx} y2={m.ly} />
+        <circle class:list={['nyq-mark', { 'nyq-peak': m.peak }]} cx={m.px} cy={m.py} r={m.peak ? 4 : 3.2} />
+        <text x={m.tx} y={m.ty} text-anchor={m.anchor}>{m.label}</text>
+      </g>
+    ))}
+    {full && (
+      <g>
+        <line x1={r1(X(RS))} y1={r1(axisY0)} x2={r1(X(RS) + 26)} y2={r1(axisY0 - 34)} />
+        <text x={r1(X(RS) + 30)} y={r1(axisY0 - 34)} dy="4">R<tspan class="sub" dy="3">s</tspan><tspan dy="-3">{'\u202f'}= 100{'\u202f'}Ω, f{'\u202f'}→{'\u202f'}∞</tspan></text>
+        <text x={r1(X(RS + RCT))} y={r1(axisY0 - 10)} dx="-6" text-anchor="end">f{'\u202f'}→{'\u202f'}0</text>
+      </g>
+    )}
+  </g>
 </svg>

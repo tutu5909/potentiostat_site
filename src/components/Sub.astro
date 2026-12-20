@@ -1,0 +1,6 @@
+---
+// Tekst z indeksami dolnymi: „R_ct = 10 kΩ” → R<sub>ct</sub> = 10 kΩ.
+interface Props { text: string }
+const parts = Astro.props.text.split(/([A-Za-z])_([A-Za-z0-9]+)/);
+---
+{parts.map((p, i) => (i % 3 === 2 ? <sub>{p}</sub> : p))}
