@@ -1,0 +1,16 @@
+---
+// Linia sygnału: jedyny element czysto dekoracyjny. Wychodzi ze złącza DE-9
+// na ilustracji płytki w hero, biegnie marginesem siatki i zmienia kształt
+// w sekcjach z atrybutem data-signal; kończy się pod przyciskiem z
+// data-signal-end. Ścieżkę liczy i rysuje src/scripts/signal.ts.
+// Bez JS (i przy „ogranicz ruch”) linia jest pełna albo jej nie ma: nic nie zasłania treści.
+---
+<svg class="signal" data-signal-svg aria-hidden="true" focusable="false">
+  <path class="signal-ghost" data-signal-ghost d="" />
+  <path class="signal-path" data-signal-path d="" />
+  <circle class="signal-head" data-signal-head r="3" cx="-10" cy="-10" />
+</svg>
+<script>
+  import { initSignal } from '../scripts/signal';
+  initSignal();
+</script>

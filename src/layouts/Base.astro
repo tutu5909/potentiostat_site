@@ -33,7 +33,7 @@ const redirectFn = redirectCode
   .replace(/\n\s*\n+/g, '\n')
   .trim();
 const redirectScript = `${redirectFn}\n(function(){var t=appRedirectTarget(window.location,${JSON.stringify(APP_URL)});if(t)window.location.replace(t);})();`;
-const themeScript = `(function(){var t;try{t=localStorage.getItem('theme')}catch(e){}if(t!=='light'&&t!=='dark'){t=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}document.documentElement.setAttribute('data-theme',t)})();`;
+const themeScript = `document.documentElement.classList.add('js');(function(){var t;try{t=localStorage.getItem('theme')}catch(e){}if(t!=='light'&&t!=='dark'){t=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}document.documentElement.setAttribute('data-theme',t)})();`;
 ---
 <!doctype html>
 <html lang={t.htmlLang}>

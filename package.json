@@ -13,9 +13,13 @@
     "test": "node --test \"tests/*.test.mjs\""
   },
   "dependencies": {
-    "astro": "7.5.2"
+    "astro": "7.5.2",
+    "motion": "^15.0.3",
+    "three": "^0.187.0"
   },
   "devDependencies": {
-    "@lhci/cli": "0.18.0"
+    "@lhci/cli": "0.18.0",
+    "@types/three": "^0.187.0",
+    "axe-core": "^4.14.1"
   }
 }
