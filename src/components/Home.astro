@@ -1,0 +1,165 @@
+---
+import Base from '../layouts/Base.astro';
+import Header from './Header.astro';
+import Footer from './Footer.astro';
+import Nyquist from './Nyquist.astro';
+import { CONTENT, type Lang } from '../i18n/content';
+import { APP_URL, DEMO_URL, INTEREST_EMAIL, KIT, PRICE, STATUS } from '../config';
+import { OURS, COMPETITORS, ROWS, CHECKED } from '../data/comparison';
+import { productJsonLd } from '../seo';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = CONTENT[lang];
+const path = lang === 'pl' ? '/' : '/en/';
+const status = STATUS[lang];
+const devices = [OURS, ...COMPETITORS];
+const mailto = `mailto:${INTEREST_EMAIL}?subject=${encodeURIComponent(t.price.listSubject)}`;
+---
+<Base lang={lang} title={t.meta.title} description={t.meta.description} path={path} jsonLd={productJsonLd(lang, path)}>
+  <Header lang={lang} />
+  <main id="main">
+    <section class="wrap hero">
+      <div class="hero-text">
+        <p class="eyebrow mono">{t.hero.eyebrow}</p>
+        <h1>{t.hero.h1}</h1>
+        <p class="lead">{t.hero.lead}</p>
+        <div class="actions">
+          <a class="btn btn-primary" href={DEMO_URL}>{t.hero.demo}</a>
+          <a class="btn" href={`${APP_URL}/`}>{t.hero.app}</a>
+        </div>
+        <p class="small muted"><strong class="ink">{PRICE.label[lang]}</strong> · {PRICE.note[lang]} · {t.hero.priceNote}</p>
+      </div>
+      <figure class="card plot-card">
+        <Nyquist alt={t.hero.plotAlt} locale={lang} />
+        <figcaption class="small muted">{t.hero.plotCaption}</figcaption>
+      </figure>
+    </section>
+
+    <section class="wrap">
+      <div class="status" role="note">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v6M12 16.5v.5" /></svg>
+        <p><strong>{status.title}</strong> {status.text}</p>
+      </div>
+    </section>
+
+    <section class="wrap section" aria-labelledby="about-h">
+      <h2 id="about-h">{t.about.h2}</h2>
+      <p class="section-lead">{t.about.lead}</p>
+      <div class="grid grid-3">
+        {t.about.items.map((it) => (
+          <div class="card"><h3>{it.title}</h3><p class="muted">{it.text}</p></div>
+        ))}
+      </div>
+    </section>
+
+    <section id="tech" class="band" aria-labelledby="tech-h">
+      <div class="wrap">
+        <h2 id="tech-h">{t.tech.h2}</h2>
+        <p class="section-lead">{t.tech.lead}</p>
+        <div class="grid grid-4">
+          {t.tech.items.map((it) => (
+            <div class="card tech">
+              <p class="tech-code mono">{it.code}</p>
+              <h3>{it.name}</h3>
+              <ul class="tech-params mono">{it.params.map((p) => <li>{p}</li>)}</ul>
+            </div>
+          ))}
+          <div class="card card-dashed">
+            <h3>{t.tech.scripts.title}</h3>
+            <p class="small muted">{t.tech.scripts.text}</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap section" aria-labelledby="photos-h">
+      <h2 id="photos-h">{t.photos.h2}</h2>
+      <p class="section-lead">{t.photos.lead}</p>
+      <div class="grid grid-3">
+        {t.photos.slots.map((s) => <div class="photo-slot">{s}</div>)}
+      </div>
+    </section>
+
+    <section id="specs" class="wrap section" aria-labelledby="specs-h">
+      <h2 id="specs-h">{t.specs.h2}</h2>
+      <p class="section-lead">{t.specs.lead}</p>
+      <div class="grid grid-2 align-start">
+        {[{ title: t.specs.measureTitle, rows: t.specs.measure }, { title: t.specs.hwTitle, rows: t.specs.hw }].map((g) => (
+          <div>
+            <h3>{g.title}</h3>
+            <table class="t">
+              <thead><tr><th scope="col">{t.specs.colParam}</th><th scope="col">{t.specs.colValue}</th></tr></thead>
+              <tbody>
+                {g.rows.map((r) => <tr><th scope="row">{r.name}</th><td class:list={{ mono: r.mono }}>{r.value}</td></tr>)}
+              </tbody>
+            </table>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section id="compare" class="band" aria-labelledby="compare-h">
+      <div class="wrap">
+        <h2 id="compare-h">{t.compare.h2}</h2>
+        <p class="section-lead">{t.compare.lead}</p>
+        <div class="scroll-x" tabindex="0" role="region" aria-labelledby="compare-h">
+          <table class="t t-compare">
+            <caption class="sr-only">{t.compare.caption}</caption>
+            <thead>
+              <tr>
+                <td></td>
+                {devices.map((d) => (
+                  <th scope="col" class:list={{ ours: d.ours }}>
+                    {d.ours ? t.compare.oursName : <a href={d.url} rel="noopener">{d.name}</a>}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {ROWS.map((r) => (
+                <tr>
+                  <th scope="row">{r.label[lang]}</th>
+                  {devices.map((d) => <td class:list={{ ours: d.ours, warn: d.ours && r.key === 'maturity' }}>{d[r.key][lang]}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p class="small muted note">{t.compare.pricesNote} {t.compare.checked} {CHECKED[lang]}.</p>
+        <div class="grid grid-3 picks">
+          {t.compare.picks.map((p) => <p><strong>{p.strong}</strong>, {p.text}</p>)}
+        </div>
+      </div>
+    </section>
+
+    <section id="price" class="wrap section price" aria-labelledby="price-h">
+      <div class="card price-card">
+        <p class="eyebrow mono muted" id="price-h">{t.price.eyebrow}</p>
+        <p class="price-amount">{PRICE.label[lang]}</p>
+        <p class="muted">{PRICE.note[lang]}</p>
+        <p class="kit-title">{t.price.kitTitle}</p>
+        <ul class="kit muted">{KIT[lang].map((k) => <li>{k}</li>)}</ul>
+        <p class="small muted">{t.price.noElectrodes}</p>
+      </div>
+      <div class="card price-card card-accent">
+        <h2>{t.price.listH2}</h2>
+        <p class="muted">{t.price.listLead}</p>
+        <a class="btn btn-primary" href={mailto}>{t.price.listButton}</a>
+        <p class="small muted">{t.price.listNote} <a class="mono" href={`mailto:${INTEREST_EMAIL}`}>{INTEREST_EMAIL}</a></p>
+      </div>
+    </section>
+
+    <section id="faq" class="wrap wrap-narrow section" aria-labelledby="faq-h">
+      <h2 id="faq-h">{t.faq.h2}</h2>
+      {t.faq.items.map((f, i) => (
+        <details open={i === 0}>
+          <summary>{f.q}</summary>
+          <p class="muted">{f.a}</p>
+          {f.list && <ul class="muted">{f.list.map((l) => <li><strong class="ink">{l.strong}</strong> – {l.text}</li>)}</ul>}
+        </details>
+      ))}
+    </section>
+  </main>
+  <Footer lang={lang} />
+</Base>
