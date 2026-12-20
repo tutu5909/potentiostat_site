@@ -1,91 +1,78 @@
-// Linia sygnału: ścieżka liczona z położenia sekcji, rysowana postępem scrolla.
-// Zasady: biegnie po lewej stronie treści (w marginesie siatki), w sekcjach
-// z data-signal przybiera kształt przebiegu, nigdy nie wchodzi na tekst.
-// Rysowanie: stroke-dasharray/offset ustawiane w requestAnimationFrame
-// (scroll natywny, bez wygładzania). Przy „ogranicz ruch” linia jest od razu cała.
+// Linia sygnału: jedyny element czysto dekoracyjny.
+//
+// Główna linia (pień) wychodzi ze złącza DE-9 na płytce w hero, schodzi po
+// dolnej krawędzi hero do lewego marginesu strony i biegnie nim pionowo aż do
+// przycisku „Wypróbuj demo” w sekcji zestawu, który podkreśla.
+// Przy numerze każdej sekcji od pnia odchodzi poziome odgałęzienie do małego
+// „ekranu” (.scope) z przebiegiem pasującym do treści sekcji. Ekran leży
+// w kolumnie marginesu, więc linia nigdy nie wchodzi na treść.
+//
+// Rysowanie: scroll natywny, bez wygładzania. Końcówka pnia jest na 72 %
+// wysokości okna; ekran rysuje się, gdy jego linia bazowa mija tę wysokość
+// (odgałęzienie, potem przebieg od lewej do prawej, na ~220 px przewinięcia).
+// Animowane tylko stroke-dashoffset, transform i clip-path.
+// Przy „ogranicz ruch” wszystko jest od razu narysowane.
 
-type Shape = 'sine' | 'triangle' | 'steps' | 'axis' | 'square' | 'flat';
+import { scopeU, SCOPE, type ScopeShape } from '../data/waves';
+
 type Pt = [number, number];
 
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp = (v: number) => Math.min(1, Math.max(0, v));
+const TIP = 0.72;
+const SWEEP = 220;
 
-/** u(t): wychylenie 0…1 w prawo od linii bazowej, t: 0…1 w dół sekcji */
-function shapePoints(shape: Shape, x0: number, y0: number, a: number, h: number): Pt[] {
-  const pts: Pt[] = [];
-  const n = Math.max(24, Math.round(h / 2));
-  const add = (u: number, t: number) => pts.push([x0 + a * u, y0 + h * t]);
-  switch (shape) {
-    case 'sine':
-      for (let i = 0; i <= n; i++) { const t = i / n; add(0.5 - 0.5 * Math.cos(2 * Math.PI * 3 * t), t); }
-      break;
-    case 'triangle': {
-      // CV: start → V1 → V2 → koniec
-      const k = [[0, 0], [0.08, 0.35], [0.33, 1], [0.83, 0], [1, 0.35]] as const;
-      for (const [t, u] of k) add(u, t);
-      add(0, 1);
-      break;
-    }
-    case 'steps': {
-      // DPV: schodki z impulsem na końcu każdego
-      const s = 6;
-      let u = 0;
-      for (let i = 0; i < s; i++) {
-        const t0 = i / s, t1 = (i + 1) / s;
-        add(u, t0); add(u, t0 + (t1 - t0) * 0.62);
-        add(u + 0.22, t0 + (t1 - t0) * 0.62); add(u + 0.22, t0 + (t1 - t0) * 0.86);
-        add(u, t0 + (t1 - t0) * 0.86); add(u, t1);
-        if (i < s - 1) { u += 0.13; add(u, t1); }
-      }
-      add(0, 1);
-      break;
-    }
-    case 'square':
-      for (let i = 0; i < 8; i++) { const t0 = i / 8, t1 = (i + 1) / 8, u = i % 2 ? 0.15 : 0.85; add(u, t0); add(u, t1); }
-      add(0, 1);
-      break;
-    case 'axis': {
-      // oś logarytmiczna: podziałki 1…10 w trzech dekadach
-      const dec = 3;
-      for (let d = 0; d < dec; d++) {
-        for (let m = 1; m <= 9; m++) {
-          const t = (d + Math.log10(m)) / dec;
-          const len = m === 1 ? 1 : m === 5 ? 0.5 : 0.28;
-          add(0, t); add(len, t); add(0, t);
-        }
-      }
-      add(1, 1); add(0, 1);
-      break;
-    }
-    default:
-      add(0, 0); add(0, 1);
-  }
-  return pts;
+interface Scope {
+  el: HTMLElement;
+  shape: ScopeShape;
+  wave: SVGSVGElement;
+  tap: HTMLElement;
+  dot: HTMLElement;
+  cap: HTMLElement | null;
+  dx: number;
+  w: number;
+  h: number;
+  last: number;
 }
 
 export function initSignal() {
   const svg = document.querySelector<SVGSVGElement>('[data-signal-svg]');
   const path = svg?.querySelector<SVGPathElement>('[data-signal-path]');
+  const dark = svg?.querySelector<SVGPathElement>('[data-signal-dark]');
+  const clip = svg?.querySelector<SVGClipPathElement>('[data-signal-clip]');
   const head = svg?.querySelector<SVGCircleElement>('[data-signal-head]');
+  const start = svg?.querySelector<SVGTextElement>('[data-signal-start]');
   const host = svg?.parentElement;
-  if (!svg || !path || !head || !host) return;
+  if (!svg || !path || !dark || !clip || !head || !start || !host) return;
+
+  const scopes: Scope[] = [...document.querySelectorAll<HTMLElement>('[data-scope]')].map((el) => ({
+    el,
+    shape: el.dataset.scope as ScopeShape,
+    wave: el.querySelector('svg')!,
+    tap: el.querySelector<HTMLElement>('.scope-tap')!,
+    dot: el.querySelector<HTMLElement>('.scope-dot')!,
+    cap: el.querySelector<HTMLElement>('.scope-cap'),
+    dx: 0, w: 0, h: 0, last: -1,
+  }));
 
   let total = 0;
-  let ys: Float32Array = new Float32Array(0); // najniższe y osiągnięte do danej długości
-  let xs: Float32Array = new Float32Array(0);
-  let yv: Float32Array = new Float32Array(0);
+  let ys = new Float32Array(0); // najniższe y osiągnięte do danej długości
+  let xs = new Float32Array(0);
+  let yv = new Float32Array(0);
   const STEP = 6;
 
   function build() {
-    const hostRect = host!.getBoundingClientRect();
-    const ox = hostRect.left, oy = hostRect.top;
-    const style = getComputedStyle(host!);
-    const pad = parseFloat(style.paddingLeft) || 16;
+    const hr = host!.getBoundingClientRect();
+    const ox = hr.left, oy = hr.top;
+    const pad = parseFloat(getComputedStyle(host!).paddingLeft) || 16;
     const wide = innerWidth > 860;
     const X0 = wide ? pad - 14 : Math.max(5, pad - 10);
-    svg!.setAttribute('width', String(hostRect.width));
-    svg!.setAttribute('height', String(host!.scrollHeight));
-    svg!.setAttribute('viewBox', `0 0 ${hostRect.width} ${host!.scrollHeight}`);
+    const H = host!.scrollHeight;
+    svg!.setAttribute('width', String(hr.width));
+    svg!.setAttribute('height', String(H));
+    svg!.setAttribute('viewBox', `0 0 ${hr.width} ${H}`);
 
+    // pień
     const pts: Pt[] = [];
     const origin = document.querySelector('[data-signal-origin]');
     const hero = document.querySelector('.hero');
@@ -94,45 +81,30 @@ export function initSignal() {
       const hb = hero.getBoundingClientRect().bottom - oy - 0.5;
       const sx = o.left + o.width / 2 - ox, sy = o.top + o.height / 2 - oy;
       pts.push([sx, sy], [sx, hb], [X0, hb]);
+      // podpis startu: obok pionowego odcinka, pod złączem
+      start!.setAttribute('x', (sx + 8).toFixed(1));
+      start!.setAttribute('y', Math.min(hb - 8, sy + 18).toFixed(1));
     } else {
       pts.push([X0, 0]);
     }
-
-    for (const sec of document.querySelectorAll<HTMLElement>('[data-signal]')) {
-      const shape = sec.dataset.signal as Shape | 'end';
-      const r = sec.getBoundingClientRect();
-      const top = r.top - oy, bottom = r.bottom - oy;
-      if (shape === 'end') {
-        const btn = document.querySelector('[data-signal-end]');
-        if (!btn) continue;
-        const b = btn.getBoundingClientRect();
-        const by = b.bottom - oy + 7, bl = b.left - ox, br = b.right - ox;
-        pts.push([X0, by], [bl, by], [br, by]);
-        break;
-      }
-      const label = sec.querySelector('.sec-margin');
-      const sticky = sec.querySelector('.build-sticky');
-      let x = X0, a: number, y0: number, h: number;
-      if (wide && label && !sticky) {
-        // wolne miejsce w kolumnie marginesu pod etykietą sekcji
-        const lr = label.getBoundingClientRect();
-        y0 = lr.bottom - oy + 48;
-        h = Math.min(240, bottom - y0 - 48);
-        a = Math.min(220, lr.right - ox - X0 - 36);
-      } else {
-        // telefon albo scena przypięta: małe wychylenie w lewym marginesie
-        y0 = top + (wide ? 140 : 70);
-        h = Math.min(wide ? 320 : 160, bottom - y0 - 40);
-        a = wide ? 8 : 5;
-        x = X0 - a; // wychylenie w lewo, z dala od etykiet
-      }
-      if (h < 60) continue;
-      pts.push([X0, y0]);
-      for (const p of shapePoints(shape, x, y0, a, h)) pts.push(p);
-      pts.push([X0, y0 + h]);
+    const end = document.querySelector('[data-signal-end]');
+    if (end) {
+      const b = end.getBoundingClientRect();
+      const by = b.bottom - oy + 7;
+      pts.push([X0, by], [b.left - ox, by], [b.right - ox, by]);
+    } else {
+      pts.push([X0, H]);
     }
+    const d = 'M' + pts.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join(' L');
+    path!.setAttribute('d', d);
+    dark!.setAttribute('d', d);
 
-    path!.setAttribute('d', 'M' + pts.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join(' L'));
+    // w ciemnych sekcjach ta sama linia w kolorze akcentu ciemnego motywu
+    clip!.innerHTML = [...document.querySelectorAll('.sec-dark')].map((s) => {
+      const r = s.getBoundingClientRect();
+      return `<rect x="-50" y="${(r.top - oy).toFixed(1)}" width="${hr.width + 100}" height="${r.height.toFixed(1)}"/>`;
+    }).join('');
+
     total = path!.getTotalLength();
     const n = Math.ceil(total / STEP) + 1;
     ys = new Float32Array(n); xs = new Float32Array(n); yv = new Float32Array(n);
@@ -142,7 +114,17 @@ export function initSignal() {
       maxY = Math.max(maxY, p.y);
       ys[i] = maxY; xs[i] = p.x; yv[i] = p.y;
     }
-    path!.style.strokeDasharray = `${total} ${total}`;
+    path!.style.strokeDasharray = dark!.style.strokeDasharray = `${total} ${total}`;
+
+    // odgałęzienia: od pnia (X0) do lewej krawędzi ekranu
+    for (const s of scopes) {
+      const r = s.wave.getBoundingClientRect();
+      s.dx = Math.max(0, r.left - (ox + X0));
+      s.w = r.width; s.h = r.height;
+      s.el.style.setProperty('--dx', `${s.dx.toFixed(1)}px`);
+      s.last = -1;
+    }
+    svg!.classList.add('is-built');
     draw();
   }
 
@@ -150,22 +132,39 @@ export function initSignal() {
   function draw() {
     raf = 0;
     if (!total) return;
-    if (reduced()) {
-      path!.style.strokeDashoffset = '0';
-      head!.style.opacity = '0';
-      return;
+    const still = reduced();
+    const tipY = innerHeight * TIP;
+
+    // pień
+    let len = total;
+    if (!still) {
+      const target = tipY - host!.getBoundingClientRect().top;
+      let lo = 0, hi = ys.length - 1;
+      while (lo < hi) { const m = (lo + hi) >> 1; if (ys[m] >= target) hi = m; else lo = m + 1; }
+      len = Math.min(total, lo * STEP);
+      head!.setAttribute('cx', xs[lo].toFixed(1));
+      head!.setAttribute('cy', yv[lo].toFixed(1));
     }
-    const hostTop = host!.getBoundingClientRect().top;
-    const target = innerHeight * 0.72 - hostTop; // y końcówki w układzie <main>
-    // pierwsza próbka, której najniższe y sięga celu
-    let lo = 0, hi = ys.length - 1;
-    while (lo < hi) { const m = (lo + hi) >> 1; if (ys[m] >= target) hi = m; else lo = m + 1; }
-    const i = lo;
-    const len = Math.min(total, i * STEP);
-    path!.style.strokeDashoffset = String(total - len);
-    head!.setAttribute('cx', xs[i].toFixed(1));
-    head!.setAttribute('cy', yv[i].toFixed(1));
-    head!.style.opacity = len > 1 && len < total - 1 ? '1' : '0';
+    path!.style.strokeDashoffset = dark!.style.strokeDashoffset = String(total - len);
+    head!.style.opacity = !still && len > 1 && len < total - 1 ? '1' : '0';
+
+    // ekrany: najpierw odczyty, potem zapisy
+    const ps = scopes.map((s) => (still ? 1 : clamp((tipY - (s.wave.getBoundingClientRect().top + s.h)) / SWEEP)));
+    scopes.forEach((s, i) => {
+      const p = ps[i];
+      if (p === s.last) return;
+      s.last = p;
+      const all = s.dx + s.w || 1;
+      const a = s.dx ? clamp((p * all) / s.dx) : 1; // odgałęzienie
+      const b = clamp((p * all - s.dx) / (s.w || 1)); // przebieg
+      s.tap.style.transform = `scaleX(${a.toFixed(4)})`;
+      s.wave.style.clipPath = `inset(-4px ${((1 - b) * 100).toFixed(2)}% -4px -4px)`;
+      const amp = s.h * (1 - SCOPE.top / SCOPE.h);
+      const u = scopeU(s.shape, b);
+      s.dot.style.transform = `translate(${(b * s.w).toFixed(1)}px, ${(-u * amp).toFixed(1)}px)`;
+      s.dot.style.opacity = b > 0 && b < 1 ? '1' : '0';
+      s.cap?.classList.toggle('is-on', b >= 1);
+    });
   }
   const schedule = () => { if (!raf) raf = requestAnimationFrame(draw); };
 

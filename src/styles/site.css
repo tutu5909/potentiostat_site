@@ -531,6 +531,7 @@ a:hover { text-decoration-thickness: 2px; }
    ════════════════════════════════════════════════════════════ */
 
 :root {
+  --accent-dark: #3ee08f;
   --dur-1: 150ms;
   --dur-2: 300ms;
   --dur-3: 600ms;
@@ -542,9 +543,30 @@ main { position: relative; }
 
 /* linia sygnału */
 .signal { position: absolute; top: 0; left: 0; pointer-events: none; overflow: visible; z-index: 2; }
-.signal-path { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
-.signal-ghost { display: none; }
+.signal-path { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: square; }
+.signal-on-dark { stroke: var(--accent-dark); }
 .signal-head { fill: var(--accent); opacity: 0; }
+.signal-start { font-family: var(--mono); font-size: 11px; letter-spacing: 0.04em; fill: var(--accent); opacity: 0; transition: opacity var(--dur-2) linear; }
+.signal.is-built .signal-start { opacity: 1; transition-delay: 600ms; }
+
+/* ekran przebiegu przy numerze sekcji */
+.scope { --sh: 40px; position: relative; display: block; width: min(100%, 200px); margin-top: 26px; text-transform: none; letter-spacing: 0.02em; }
+.scope-wave { display: block; width: 100%; height: var(--sh); overflow: visible; }
+.scope-wave path { fill: none; stroke: var(--accent); stroke-width: 1.5; vector-effect: non-scaling-stroke; stroke-linejoin: miter; }
+.scope-tap { position: absolute; top: calc(var(--sh) - 0.75px); left: calc(-1 * var(--dx, 0px)); width: var(--dx, 0px); height: 1.5px; background: var(--accent); transform-origin: left; }
+.scope-dot { position: absolute; left: -2.5px; top: calc(var(--sh) - 2.5px); width: 5px; height: 5px; border-radius: 50%; background: var(--accent); opacity: 0; }
+.scope-cap { display: block; margin-top: 10px; font-size: 11px; color: var(--muted); transition: opacity var(--dur-2) linear; }
+@media (prefers-reduced-motion: no-preference) {
+  .js .scope-tap { transform: scaleX(0); }
+  .js .scope-wave { clip-path: inset(-4px 100% -4px -4px); }
+  .js .scope-cap { opacity: 0; }
+  .js .scope-cap.is-on { opacity: 1; }
+}
+@media (max-width: 860px) {
+  /* telefon: ekran w wierszu etykiety, odgałęzienie biegnie pod numerem i nazwą */
+  .scope { --sh: 18px; flex: 0 1 112px; align-self: flex-end; margin: 0 0 -7px 8px; }
+  .scope-cap { display: none; }
+}
 
 /* ── hero ── */
 .hero {

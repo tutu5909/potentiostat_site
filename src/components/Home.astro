@@ -7,6 +7,7 @@ import Wave from './Wave.astro';
 import Sub from './Sub.astro';
 import BoardTop from './BoardTop.astro';
 import SignalLine from './SignalLine.astro';
+import Scope from './Scope.astro';
 import { PARTS } from '../data/board';
 import { CONTENT, type Lang } from '../i18n/content';
 import { APP_URL, DEMO_URL, INTEREST_EMAIL, KIT, PRICE, STATUS } from '../config';
@@ -51,7 +52,7 @@ const points = [100_000, 1000, F_PEAK, 10, 1].map((f) => {
 <Base lang={lang} title={t.meta.title} description={t.meta.description} path={path} jsonLd={productJsonLd(lang, path)}>
   <Header lang={lang} edition={EDITION} />
   <main id="main" class="wrap">
-    <SignalLine />
+    <SignalLine start={t.signal.start} />
 
     <section class="hero">
       <div class="hero-head">
@@ -90,9 +91,22 @@ const points = [100_000, 1000, F_PEAK, 10, 1].map((f) => {
       <div class="sec-body"><p class="status-text"><strong>{status.title}</strong> {status.text}</p></div>
     </aside>
 
-    <section id="build" class="sec scene-build" aria-labelledby="build-h" data-signal="sine" data-build>
+    <section id="about" class="sec" aria-labelledby="about-h">
+      <p class="sec-margin mono" aria-hidden="true"><span class="sec-no">{no('about')}</span>{label('about')}<Scope shape="pulse" caption={t.signal.scopes.about} /></p>
+      <div class="sec-body">
+        <h2 id="about-h">{t.about.h2}</h2>
+        <p class="lead">{t.about.lead}</p>
+        <ol class="uses">
+          {t.about.items.map((it, i) => (
+            <li><span class="uses-no mono">{no('about').replace(/^0/, '')}.{i + 1}</span><h3>{it.title}</h3><p>{it.text}</p></li>
+          ))}
+        </ol>
+      </div>
+    </section>
+
+    <section id="build" class="sec scene-build" aria-labelledby="build-h" data-build>
       <div class="build-sticky">
-        <div class="sec-margin mono" aria-hidden="true"><span class="sec-no">{no('build')}</span>{label('build')}</div>
+        <div class="sec-margin mono" aria-hidden="true"><span class="sec-no">{no('build')}</span>{label('build')}<Scope shape="sine" caption={t.signal.scopes.build} /></div>
         <div class="build-body">
           <header class="build-head">
             <h2 id="build-h">{t.build.h2}</h2>
@@ -123,21 +137,9 @@ const points = [100_000, 1000, F_PEAK, 10, 1].map((f) => {
       </div>
     </section>
 
-    <section id="about" class="sec" aria-labelledby="about-h">
-      <p class="sec-margin mono" aria-hidden="true"><span class="sec-no">{no('about')}</span>{label('about')}</p>
-      <div class="sec-body">
-        <h2 id="about-h">{t.about.h2}</h2>
-        <p class="lead">{t.about.lead}</p>
-        <ol class="uses">
-          {t.about.items.map((it, i) => (
-            <li><span class="uses-no mono">{no('about').replace(/^0/, '')}.{i + 1}</span><h3>{it.title}</h3><p>{it.text}</p></li>
-          ))}
-        </ol>
-      </div>
-    </section>
 
-    <section id="tech" class="sec" data-signal="triangle" aria-labelledby="tech-h">
-      <p class="sec-margin mono" aria-hidden="true"><span class="sec-no">{no('tech')}</span>{label('tech')}</p>
+    <section id="tech" class="sec" aria-labelledby="tech-h">
+      <p class="sec-margin mono" aria-hidden="true"><span class="sec-no">{no('tech')}</span>{label('tech')}<Scope shape="triangle" caption={t.signal.scopes.tech} /></p>
       <div class="sec-body">
         <h2 id="tech-h">{t.tech.h2}</h2>
         <p class="lead">{t.tech.lead}</p>
@@ -159,8 +161,8 @@ const points = [100_000, 1000, F_PEAK, 10, 1].map((f) => {
       </div>
     </section>
 
-    <section id="specs" class="sec" data-signal="steps" aria-labelledby="specs-h">
-      <p class="sec-margin mono" aria-hidden="true"><span class="sec-no">{no('specs')}</span>{label('specs')}</p>
+    <section id="specs" class="sec" aria-labelledby="specs-h">
+      <p class="sec-margin mono" aria-hidden="true"><span class="sec-no">{no('specs')}</span>{label('specs')}<Scope shape="stairs" caption={t.signal.scopes.specs} /></p>
       <div class="sec-body">
         <h2 id="specs-h">{t.specs.h2}</h2>
         <p class="lead">{t.specs.lead}</p>
@@ -204,8 +206,8 @@ const points = [100_000, 1000, F_PEAK, 10, 1].map((f) => {
       </div>
     </section>
 
-    <section id="compare" class="sec" data-signal="axis" aria-labelledby="compare-h">
-      <p class="sec-margin mono" aria-hidden="true"><span class="sec-no">{no('compare')}</span>{label('compare')}</p>
+    <section id="compare" class="sec" aria-labelledby="compare-h">
+      <p class="sec-margin mono" aria-hidden="true"><span class="sec-no">{no('compare')}</span>{label('compare')}<Scope shape="chirp" caption={t.signal.scopes.compare} /></p>
       <div class="sec-body">
         <h2 id="compare-h">{t.compare.h2}</h2>
         <p class="lead">{t.compare.lead}</p>
@@ -246,7 +248,7 @@ const points = [100_000, 1000, F_PEAK, 10, 1].map((f) => {
       </div>
     </section>
 
-    <section id="price" class="sec" data-signal="end" aria-labelledby="price-h">
+    <section id="price" class="sec" aria-labelledby="price-h">
       <p class="sec-margin mono" aria-hidden="true"><span class="sec-no">{no('price')}</span>{label('price')}</p>
       <div class="sec-body">
         <h2 id="price-h">{t.price.h2}</h2>

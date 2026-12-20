@@ -63,10 +63,38 @@ export function mountScene(sec: HTMLElement) {
     w = Math.max(1, r.width); h = Math.max(1, r.height);
     renderer.setSize(w, h, false);
     leaders.setAttribute('viewBox', `0 0 ${w} ${h}`);
-    const span = 96; // mm widoczne w krótszym wymiarze
-    const k = Math.min(w, h);
-    cam.left = (-span * w) / k / 2; cam.right = (span * w) / k / 2;
-    cam.top = (span * h) / k / 2; cam.bottom = (-span * h) / k / 2;
+  };
+
+  // Kadr: rzut prostopadły dopasowany co klatkę do obrysu płytki i elementów
+  // w pełnym rozstrzeleniu (stała skala w trakcie unoszenia, więc bez „pompowania”),
+  // z marginesem na znaczniki. Na wąskim ekranie płytka nie jest ucinana.
+  const corners: Vector3[] = [];
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) {
+    corners.push(new Vector3((sx * BOARD.w) / 2, (sy * BOARD.t) / 2, (sz * BOARD.h) / 2));
+  }
+  for (const q of PARTS) {
+    const top = BOARD.t / 2 + q.h + q.lift;
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      corners.push(new Vector3(q.x - BOARD.w / 2 + (sx * q.w) / 2, top, q.y - BOARD.h / 2 + (sz * q.d) / 2));
+    }
+  }
+  const tmp = new Vector3();
+  const fit = () => {
+    cam.updateMatrixWorld();
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const c of corners) {
+      tmp.copy(c).applyMatrix4(cam.matrixWorldInverse);
+      x0 = Math.min(x0, tmp.x); x1 = Math.max(x1, tmp.x);
+      y0 = Math.min(y0, tmp.y); y1 = Math.max(y1, tmp.y);
+    }
+    const padPx = 18; // miejsce na kółka z numerami (r = 9 px)
+    const a = w / h;
+    let hw = (x1 - x0) / 2, hh = (y1 - y0) / 2;
+    if (hw / hh > a) hh = hw / a; else hw = hh * a;
+    const k = 1 / (1 - (2 * padPx) / Math.min(w, h));
+    hw *= k; hh *= k;
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    cam.left = cx - hw; cam.right = cx + hw; cam.top = cy + hh; cam.bottom = cy - hh;
     cam.updateProjectionMatrix();
   };
 
@@ -84,6 +112,7 @@ export function mountScene(sec: HTMLElement) {
     cam.position.set(R * Math.sin(polar) * Math.sin(az), R * Math.cos(polar), R * Math.sin(polar) * Math.cos(az));
     cam.up.set(0, 1, 0);
     cam.lookAt(target);
+    fit();
 
     const e = span(p, 0.15, 0.45);
     const order = PARTS.map((q) => q.key);

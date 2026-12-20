@@ -44,6 +44,7 @@ export interface Content {
     readout: { title: string; f: string; re: string; im: string; replay: string };
     figNote: string;
   };
+  signal: { start: string; scopes: Record<'about' | 'build' | 'steps' | 'tech' | 'specs' | 'compare', string> };
   build: { label: string; h2: string; lead: string; counter: string; parts: Record<'afe' | 'mcu' | 'flash' | 'usb' | 'de9' | 'de15', { name: string; text: string }>; boardAlt: string; placeholder: string };
   statusLabel: string;
   about: { label: string; h2: string; lead: string; items: { title: string; text: string }[] };
@@ -84,8 +85,8 @@ const RAW: Record<Lang, Content> = {
     nav: {
       label: 'Spis treści',
       items: [
-        { id: 'build', label: 'Budowa' },
         { id: 'about', label: 'Opis' },
+        { id: 'build', label: 'Budowa' },
         { id: 'tech', label: 'Techniki' },
         { id: 'specs', label: 'Specyfikacja' },
         { id: 'figures', label: 'Ryciny' },
@@ -101,7 +102,7 @@ const RAW: Record<Lang, Content> = {
     },
     hero: {
       label: '01 — Pomiar na żywo',
-      h1: 'Tani potencjostat z EIS',
+      h1: 'Tani potencjostat z EIS. Mierzy w\u00a0przeglądarce.',
       lead: 'Płytka USB-C do woltamperometrii i spektroskopii impedancyjnej. Mierzysz w Chrome, bez instalacji i bez konta.',
       keyTitle: 'Najważniejsze parametry',
       key: [
@@ -124,6 +125,10 @@ const RAW: Record<Lang, Content> = {
       tabTitle: 'Wybrane punkty widma z rys. 1',
       figNote: 'Model z trybu demo aplikacji, nie pomiar z płytki.',
       readout: { title: 'Odczyt', f: 'f', re: 'Z′', im: '−Z″', replay: 'Zmierz jeszcze raz' },
+    },
+    signal: {
+      start: 'sygnał → WE',
+      scopes: { about: 'E(t) · skok potencjału', build: 'AD5941 · sinus EIS', steps: 'USB · dane', tech: 'CV · trójkąt', specs: `DAC · krok 0,54${N}mV`, compare: 'skala log' },
     },
     build: {
       label: '02 — Budowa',
@@ -321,8 +326,8 @@ const RAW: Record<Lang, Content> = {
     nav: {
       label: 'Contents',
       items: [
-        { id: 'build', label: 'Inside' },
         { id: 'about', label: 'Overview' },
+        { id: 'build', label: 'Inside' },
         { id: 'tech', label: 'Techniques' },
         { id: 'specs', label: 'Specifications' },
         { id: 'figures', label: 'Figures' },
@@ -338,7 +343,7 @@ const RAW: Record<Lang, Content> = {
     },
     hero: {
       label: '01 — Live measurement',
-      h1: 'Low-cost potentiostat with EIS',
+      h1: 'Low-cost potentiostat with EIS. Measures in your browser.',
       lead: 'A USB-C board for voltammetry and impedance spectroscopy. You measure in Chrome – nothing to install, no account.',
       keyTitle: 'Key parameters',
       key: [
@@ -361,6 +366,10 @@ const RAW: Record<Lang, Content> = {
       tabTitle: 'Selected points of the spectrum in Fig. 1',
       figNote: 'Model from the app’s demo mode, not a board measurement.',
       readout: { title: 'Reading', f: 'f', re: 'Z′', im: '−Z″', replay: 'Measure again' },
+    },
+    signal: {
+      start: 'signal → WE',
+      scopes: { about: 'E(t) · potential step', build: 'AD5941 · EIS sine', steps: 'USB · data', tech: 'CV · triangle', specs: `DAC · 0.54${N}mV step`, compare: 'log scale' },
     },
     build: {
       label: '02 — Inside',
