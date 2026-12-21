@@ -114,7 +114,7 @@ Gdzie wniosek idzie dalej niż źródło, jest to napisane wprost. Która zasada
 
 **Wniosek**
 - Po zjechaniu z hero na telefonie i tablecie (poniżej 1200 px) pojawia się przyklejony u dołu pasek z ceną i przyciskiem „Wypróbuj demo”.
-- Chowa się, gdy na ekranie jest inny główny przycisk, w sekcji Cena i w stopce (w FAQ wraca, tak jak przycisk w nawigacji na komputerze).
+- Chowa się, gdy na ekranie jest inny główny przycisk, w sekcji Cena i w stopce (w FAQ wraca, tak jak przycisk w nawigacji na komputerze, o ile stopka nie jest jeszcze na ekranie: przy zwiniętych odpowiedziach na telefonie FAQ i stopka mieszczą się razem, więc pasek się wtedy nie pokazuje).
 - Stopka ma zapas na dole, więc pasek nie zasłania końca treści.
 
 **Pilnuje:** test przycisków na telefonie (pasek nie daje drugiego zielonego przycisku na ekranie).

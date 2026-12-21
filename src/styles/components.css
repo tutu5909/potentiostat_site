@@ -336,7 +336,7 @@ html:has(.menu:popover-open) { overflow: hidden; }
   .sticky-cta {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
     display: flex; align-items: center; justify-content: space-between; gap: 16px;
-    min-height: 64px; padding: 8px var(--pad) calc(8px + env(safe-area-inset-bottom));
+    min-height: 64px; padding: 7px var(--pad) calc(8px + env(safe-area-inset-bottom)); /* 1 + 7 + 48 + 8 = 64 px nad safe-area */
     background: var(--bg); border-top: 1px solid var(--line);
     transform: translateY(110%); transition: transform var(--dur-2) var(--ease-out);
   }

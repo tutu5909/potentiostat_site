@@ -247,6 +247,42 @@ for (const [vpName, vp] of [['komputer', DESKTOP], ['komputer 1280', { viewport:
   }
 }
 
+// ── dolny pasek na telefonie ──
+test('telefon: dolny pasek 56–64 px, pojawia się po zjechaniu z hero, chowa się w Cenie i w stopce, wraca w długim FAQ', async () => {
+  const { ctx, page, errors } = await open(PHONE, '/');
+  await page.waitForTimeout(600);
+  const at = async (y) => {
+    await page.evaluate((y) => scrollTo(0, y), y);
+    await page.waitForTimeout(450);
+    return page.evaluate(() => {
+      const b = document.querySelector('[data-sticky-cta]');
+      return { on: b.classList.contains('is-on'), h: Math.round(b.getBoundingClientRect().height) };
+    });
+  };
+  const top = (id) => page.evaluate((id) => document.getElementById(id).getBoundingClientRect().top + scrollY, id);
+  const hero = await at(0);
+  const tech = await at(await top('tech'));
+  const price = await at(await top('price'));
+  // FAQ: zwinięte mieści się na jednym ekranie razem ze stopką, więc pasek słusznie się nie pokazuje;
+  // z rozwiniętą najdłuższą odpowiedzią (akordeon otwiera jedną naraz) pasek wraca, o ile stopka jest jeszcze poza ekranem
+  await page.evaluate(() => {
+    const ds = [...document.querySelectorAll('#faq details')];
+    ds.reduce((a, d) => (d.textContent.length > a.textContent.length ? d : a)).open = true;
+  });
+  await page.waitForTimeout(400);
+  const faq = await at((await top('faq')) + 2);
+  const footFar = await page.evaluate(() => document.querySelector('.colophon').getBoundingClientRect().top > innerHeight + 120);
+  const end = await at(await page.evaluate(() => document.documentElement.scrollHeight));
+  await ctx.close();
+  assert.deepEqual(errors, []);
+  assert.equal(hero.on, false, 'w hero widać przycisk z hero, pasek ukryty');
+  assert.equal(tech.on, true, 'po zjechaniu z hero pasek widoczny');
+  assert.ok(tech.h >= 56 && tech.h <= 64, `wysokość paska ${tech.h} px (56–64 px bez safe-area)`);
+  assert.equal(price.on, false, 'w sekcji Cena pasek ukryty');
+  assert.equal(faq.on, footFar, footFar ? 'w FAQ (stopka poza ekranem) pasek wraca' : 'w FAQ ze stopką na ekranie pasek ukryty');
+  assert.equal(end.on, false, 'w stopce pasek ukryty');
+});
+
 // ── typografia: dwa kroje, Monaspace tylko w odczycie i w kodzie ──
 for (const [lang, path] of Object.entries(PAGES)) {
   test(`${lang}: Fala Mono (Monaspace) tylko w odczytach przy wykresach i w kodzie; cyfry Mona Sans zwykłe; jednostki nie wpadają w wersaliki`, async () => {

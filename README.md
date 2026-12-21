@@ -149,6 +149,7 @@ Sprawdzają:
 - że treść nigdy nie nachodzi na model, kartę w scenie ani dolny pasek (12 pozycji scrolla; 1440 i 1280 px, telefon; WebGL i klatki). Prostokąty, w których płótno narysowało model, `stage.ts` odkłada po każdej klatce w `stageClips` na elemencie `[data-stage-fx]`;
 - że Monaspace jest tylko w odczytach i w kodzie, a cyfry Mona Sans są zwykłe;
 - że efekt „odczytu” w Specyfikacji niczego nie przesuwa;
+- dolny pasek na telefonie: 56–64 px, pojawia się po hero, chowa się w Cenie i w stopce;
 - brak przewijania w poziomie na 360, 390 i 820 px;
 - nawigację: najwyżej 5 pozycji, działający link „Przejdź do treści”, menu na telefonie zamykane Esc z powrotem fokusu;
 - rozmiar JS bez three.js (≤ 120 KB gzip), modelu (≤ 2 MB) i klatek (≤ 1 MB).
