@@ -24,7 +24,8 @@ html:not(.stage-live) .stage-canvas { opacity: 0 !important; }
   font-family: var(--sans); font-size: 11px; font-weight: 600; font-stretch: 125%; letter-spacing: 0.06em;
   fill: var(--accent); paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round;
 }
-.ov-dot circle { fill: var(--bg); stroke: var(--ink); stroke-width: 1; }
+.ov-dot { cursor: pointer; pointer-events: none; } /* stage.ts włącza zdarzenia, gdy numer jest widoczny */
+.ov-dot circle { fill: var(--bg); stroke: var(--ink); stroke-width: 1; transition: fill var(--dur-ui) linear, stroke var(--dur-ui) linear; }
 .ov-dot text { font-family: var(--sans); font-size: 11px; font-weight: 600; text-anchor: middle; fill: var(--ink); }
 .ov-dot.on circle { fill: var(--accent); stroke: var(--accent); }
 .ov-dot.on text { fill: var(--accent-ink); }
@@ -373,6 +374,8 @@ html:not(.stage-live) .stage-canvas { opacity: 0 !important; }
 .spec thead th:nth-child(4) { width: 7em; }
 .spec .cond { color: var(--muted); font-size: var(--fs-fine); }
 .spec .unit { color: var(--muted); }
+/* długa specyfikacja: nagłówek kolumn zostaje pod nawigacją przy przewijaniu */
+.spec thead th { position: sticky; top: var(--head-min); z-index: 1; padding-top: 12px; background: var(--bg); box-shadow: inset 0 -1px 0 var(--line-strong); } /* linia jedzie z nagłówkiem (obramowania tabeli zostają w miejscu) */
 
 .notes, .sources { list-style: none; margin: 0; padding: 0; font-size: var(--fs-note); color: var(--muted); display: flex; flex-direction: column; gap: 2px; max-width: 62em; }
 .notes li, .sources li { display: grid; grid-template-columns: 2.2em 1fr; align-items: baseline; }
@@ -537,8 +540,9 @@ html:not(.stage-live) .stage-canvas { opacity: 0 !important; }
   /* telefon: model pod przyciskiem, na całą szerokość ekranu; kwadratowa klatka przycięta
      z góry i z dołu do płytki (przezroczyste pasy nie zajmują miejsca), DE-9 zostaje na ekranie */
   .hero { display: block; padding-top: calc(var(--head) + 32px); }
-  .hero-model { margin: 8px calc(-1 * var(--pad)) 0; aspect-ratio: 1 / 0.6; }
-  .hero-model .stage-box { height: auto; aspect-ratio: 1; margin-top: -25%; }
+  .hero-model { margin: 8px calc(-1 * var(--pad)) 0; aspect-ratio: 1 / 0.64; }
+  /* klatka poza przepływem: pudełko miejsca to dokładnie pas z płytką (bez zapadania marginesów) */
+  .hero-model .stage-box { position: absolute; left: 0; top: 0; height: auto; aspect-ratio: 1; transform: translateY(-24%); }
   .hero > .screen { margin-top: 0; }
 
   .uses, .picks { grid-template-columns: 1fr; }

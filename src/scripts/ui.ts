@@ -53,11 +53,10 @@ function ctas() {
   const ends = new Set<Element>(); // sekcja Cena i stopka
   let heroGone = false;
   const update = () => {
-    const pastPrice = !!price && price.getBoundingClientRect().top < innerHeight;
     // nawigacja: gdy przycisk z hero zniknął i żaden inny główny przycisk nie jest widoczny
     head?.classList.toggle('cta-on', buttons.size === 0);
-    // dolny pasek: dodatkowo po całym hero, a od sekcji Cena do końca strony już nie wraca
-    const on = heroGone && buttons.size === 0 && ends.size === 0 && !pastPrice;
+    // dolny pasek: dodatkowo po całym hero; chowa się w sekcji Cena i w stopce (w FAQ wraca, jak przycisk w nawigacji)
+    const on = heroGone && buttons.size === 0 && ends.size === 0;
     if (bar) {
       bar.classList.toggle('is-on', on);
       bar.inert = !on;

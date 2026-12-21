@@ -4,7 +4,8 @@
 //  • linia w karcie zmienia się z sekcją (przenikanie, stała wysokość karty);
 //    w Budowie pokazuje aktywną część,
 //  • aktywna część w Budowie: ta z listy, która stoi na środku ekranu, albo ta pod
-//    kursorem / z fokusem (synchronizacja w obie strony: lista → model, scroll → lista),
+//    kursorem / z fokusem – na liście albo na numerze przy modelu (synchronizacja
+//    w obie strony: lista → model, model → lista, scroll → oba),
 //  • nad ciemną sekcją Techniki karta bierze ciemne tokeny,
 //  • scena znika, gdy na ekranie jest szeroki blok (otwarta tabela) albo sekcja Cena
 //    – cena nie może być widoczna dwa razy,
@@ -85,6 +86,8 @@ export function initScene() {
   };
   const kick = () => { if (!raf) raf = requestAnimationFrame(update); };
 
+  // model → lista: najechanie na numer części na modelu (nakładka w stage.ts)
+  document.addEventListener('part-hot', (e) => { userHot = (e as CustomEvent<PartKey | null>).detail; kick(); });
   for (const b of parts) {
     const on = () => { userHot = b.dataset.part as PartKey; kick(); };
     const off = () => { userHot = null; kick(); };

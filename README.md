@@ -144,8 +144,13 @@ Sprawdzają:
 - najwyżej 450 widocznych słów na język;
 - że bez JS i przy „ogranicz ruch” cała treść jest widoczna;
 - axe-core bez błędów w motywie jasnym i ciemnym;
-- CLS < 0,02 przy przewinięciu całej strony;
-- najwyżej jeden zielony przycisk na ekranie;
+- CLS < 0,02 przy przewinięciu całej strony, razem z wczytywaniem fontów;
+- najwyżej jeden zielony przycisk na ekranie (co 1/3 wysokości okna przez całą stronę, komputer i telefon);
+- że treść nigdy nie nachodzi na model, kartę w scenie ani dolny pasek (12 pozycji scrolla; 1440 i 1280 px, telefon; WebGL i klatki). Prostokąty, w których płótno narysowało model, `stage.ts` odkłada po każdej klatce w `stageClips` na elemencie `[data-stage-fx]`;
+- że Monaspace jest tylko w odczytach i w kodzie, a cyfry Mona Sans są zwykłe;
+- że efekt „odczytu” w Specyfikacji niczego nie przesuwa;
+- brak przewijania w poziomie na 360, 390 i 820 px;
+- nawigację: najwyżej 5 pozycji, działający link „Przejdź do treści”, menu na telefonie zamykane Esc z powrotem fokusu;
 - rozmiar JS bez three.js (≤ 120 KB gzip), modelu (≤ 2 MB) i klatek (≤ 1 MB).
 
 Jeśli Chromium z Playwright nie jest zainstalowany: `npx playwright install chromium` albo `CHROMIUM_PATH=/ścieżka/do/chrome`.

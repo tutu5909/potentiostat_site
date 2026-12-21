@@ -98,6 +98,10 @@ export function initStage() {
   const endBtn = document.querySelector<HTMLElement>('[data-signal-end]');
   const parts = [...document.querySelectorAll<HTMLButtonElement>('[data-part]')];
   const wideMq = matchMedia('(min-width: 1200px)');
+  // prostokąty (px okna), w których ostatnia klatka narysowała model; czyta je test
+  // „treść nie nachodzi na model” (tests/browser.test.mjs), bez zapisu do DOM
+  const drawn: Clip[] = [];
+  (fx as HTMLElement & { stageClips?: Clip[] }).stageClips = drawn;
   const iAbout = shotIndex('about'), iBuild = shotIndex('build'), iCompare = shotIndex('compare'), iPrice = shotIndex('price');
   const dockIds = SHOTS.slice(0, iCompare + 1).map((s) => s.id);
   const secs = dockIds.map((id) => document.querySelector<HTMLElement>(`[data-shot="${id}"]`));
@@ -128,6 +132,15 @@ export function initStage() {
     const t = mk('text', '', g);
     t.textContent = String(i + 1);
     t.setAttribute('dy', '0.36em');
+    // synchronizacja model → lista (lista → model robi scene.ts): najechanie podświetla pozycję,
+    // kliknięcie przewija listę do niej; z klawiatury to samo dają przyciski na liście
+    const hot = (key: PartKey | null) => document.dispatchEvent(new CustomEvent('part-hot', { detail: key }));
+    g.addEventListener('pointerenter', () => hot(p.key));
+    g.addEventListener('pointerleave', () => hot(null));
+    g.addEventListener('click', () => {
+      const btn = parts.find((b) => b.dataset.part === p.key);
+      btn?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    });
     return { key: p.key, g };
   });
 
@@ -204,8 +217,9 @@ export function initStage() {
     let hp: Pt | null = null;
     for (const d of dots) {
       const p = a > 0.01 ? project(d.key) : null;
-      if (!p || p[1] - 16 < top + 12) { d.g.style.opacity = '0'; continue; }
+      if (!p || p[1] - 16 < top + 12) { d.g.style.opacity = '0'; d.g.style.pointerEvents = 'none'; continue; }
       d.g.style.opacity = String(a);
+      d.g.style.pointerEvents = a > 0.5 ? 'auto' : 'none';
       d.g.setAttribute('transform', `translate(${p[0].toFixed(1)} ${(p[1] - 16).toFixed(1)})`);
       d.g.classList.toggle('on', d.key === hot);
       if (d.key === hot) hp = [p[0], p[1] - 16];
@@ -226,6 +240,7 @@ export function initStage() {
 
   /** Rysuje ujęcie w ramce `box`, przycięte do `clip`; zwraca rzutowanie kotwic. */
   const drawAt = (v: View, t: number, box: Box, clip: Clip, sway: number, hot: PartKey | null, img: HTMLImageElement | null) => {
+    drawn.push({ ...clip });
     if (mode === 'gl' && gl) {
       const w = Math.max(0, clip.r - clip.l), h = Math.max(0, clip.b - clip.t);
       if (w < 1 || h < 1) return () => null;
@@ -384,6 +399,7 @@ export function initStage() {
     const dt = last ? Math.min(100, now - last) : 16;
     last = now;
     const t = wide ? timeline() : 0;
+    drawn.length = 0;
     ts += (t - ts) * (1 - Math.exp(-dt / TAU));
     if (Math.abs(t - ts) < 0.0005) ts = t;
     const animating = wide ? renderWide(now, dt) : renderNarrow();

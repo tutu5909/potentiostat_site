@@ -16,7 +16,8 @@ interface Tech { code: TechCode; name: string; params: string[] }
 /** Wiersz specyfikacji: parametr, warunki, wartość (monospace), jednostka. */
 interface SpecRow { name: string; cond?: string; value: string; unit?: string; note?: number }
 interface SpecGroup { title: string; rows: SpecRow[] }
-interface Faq { q: string; a: string; list?: { strong: string; text: string }[] }
+/** status: odpowiedź poprzedza pełne zdanie o stanie projektu (STATUS w config.ts) */
+interface Faq { q: string; a: string; list?: { strong: string; text: string }[]; status?: true }
 type Axis = [x: string, y: string];
 
 export interface Content {
@@ -37,7 +38,7 @@ export interface Content {
   /** Karta produktu w scenie bocznej: linia zmienia się z sekcją (wartości z config.ts i comparison.ts). */
   scene: { label: string; eisTo: string; browser: string; steps: string; techWord: string; withEis: string; source: string };
   price: { kicker: string; h2: string; note2: string; kitTitle: string; noElectrodes: string; electrodesQ: string; list: string; listSubject: string; listNote: string; author: string };
-  faq: { label: string; h2: string; items: Faq[]; statusQ: string };
+  faq: { label: string; h2: string; items: Faq[] };
   colophon: { title: string; author: string; contact: string; app: string; guide: string; licences: string; licencesText: string; fontLicences: [string, string]; edition: string; editionText: string };
   notFound: { title: string; h1: string; text: string; home: string };
 }
@@ -278,7 +279,6 @@ const RAW: Record<Lang, Content> = {
     faq: {
       label: 'Pytania',
       h2: 'Pytania i odpowiedzi',
-      statusQ: 'Na jakim etapie jest projekt?',
       items: [
         { q: 'Jakiej przeglądarki potrzebuję?', a: 'Chrome albo Edge na komputerze (Windows, macOS, Linux). Tylko one mają Web Serial, czyli dostęp strony do portu USB. Tryb demo działa w każdej przeglądarce, także na telefonie.' },
         { q: 'Czy moje pomiary trafiają na jakiś serwer?', a: 'Nie. Aplikacja rozmawia z płytką bezpośrednio przez USB, a pliki zapisujesz na swoim dysku.' },
@@ -294,7 +294,7 @@ const RAW: Record<Lang, Content> = {
         { q: 'Czym różni się od droższych potencjostatów?', a: `Ma mniejszy zakres potencjału (±1${N}V) i prądu (±3${N}mA). Do czujników i EIS to zwykle wystarcza, do baterii i elektrolizy nie.` },
         { q: 'Czy cena zawiera VAT?', a: 'Podana cena jest końcowa. Sprzedawca jest zwolniony z VAT, więc nic do niej nie dochodzi poza ewentualną wysyłką.' },
         { q: 'Czy mogę sterować nim z własnego programu?', a: 'Tak. Płytka jest wirtualnym portem szeregowym i mówi tekstowym protokołem JSON Lines. Do tego jest program potctl w Pythonie.' },
-        { q: 'Kiedy będzie można kupić?', a: 'Pierwsze płytki przychodzą w styczniu 2027. Po testach otworzymy sprzedaż, najpierw dla osób z listy zainteresowanych.' },
+        { q: 'Kiedy będzie można kupić?', a: 'Po testach otworzymy sprzedaż, najpierw dla osób z listy zainteresowanych.', status: true },
       ],
     },
     colophon: {
@@ -535,7 +535,6 @@ const RAW: Record<Lang, Content> = {
     faq: {
       label: 'Questions',
       h2: 'Questions and answers',
-      statusQ: 'What stage is the project at?',
       items: [
         { q: 'Which browser do I need?', a: 'Chrome or Edge on a computer (Windows, macOS, Linux). Only they have Web Serial, which lets a page talk to a USB port. The demo mode runs in any browser, phones included.' },
         { q: 'Do my measurements go to a server?', a: 'No. The app talks to the board directly over USB, and you save files to your own disk.' },
@@ -551,7 +550,7 @@ const RAW: Record<Lang, Content> = {
         { q: 'How does it differ from more expensive potentiostats?', a: `It has a smaller potential range (±1${N}V) and current (±3${N}mA). That is usually enough for sensors and EIS, but not for batteries or electrolysis.` },
         { q: 'Does the price include VAT?', a: 'The listed price is final. The seller is VAT-exempt, so nothing is added to it except shipping, if any.' },
         { q: 'Can I control it from my own program?', a: 'Yes. The board is a virtual serial port that speaks a text-based JSON Lines protocol. There is also the potctl Python tool.' },
-        { q: 'When can I buy one?', a: 'The first boards arrive in January 2027. After testing we will open sales, first to people on the interest list.' },
+        { q: 'When can I buy one?', a: 'After testing we will open sales, first to people on the interest list.', status: true },
       ],
     },
     colophon: {

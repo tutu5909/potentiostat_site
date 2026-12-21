@@ -21,7 +21,7 @@ jobs:
       - run: npm test
       - name: Chromium dla testów w przeglądarce
         run: npx playwright install --with-deps chromium
-      - name: Testy w przeglądarce (nagłówki, budżet słów, bez JS, axe, CLS, przyciski, budżety plików)
+      - name: Testy w przeglądarce (nagłówki, budżet słów, bez JS, axe, CLS, przyciski, nachodzenie, nawigacja, budżety plików)
         run: npm run test:browser
       - name: Lighthouse (performance, accessibility, best practices, SEO >= 90)
         run: npx lhci autorun

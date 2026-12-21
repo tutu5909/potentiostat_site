@@ -26,7 +26,8 @@ const devices = [OURS, ...COMPETITORS];
 // H1 w dwóch tonach: pierwsze zdanie pełnym kolorem, drugie przygaszone (fraza SEO zostaje cała)
 const [h1a, ...h1rest] = t.hero.h1.split(/(?<=\.)\s+/);
 // ostatnie pytanie: stan projektu
-const faq = [...t.faq.items, { q: t.faq.statusQ, a: `${STATUS[lang].title} ${STATUS[lang].text}` }];
+// pełne zdanie o stanie projektu stoi w odpowiedzi „Kiedy będzie można kupić?” (przy cenie i w karcie jest tylko etykieta)
+const faq = t.faq.items.map((f) => (f.status ? { ...f, a: `${STATUS[lang].title} ${STATUS[lang].text} ${f.a}` } : f));
 const mailto = `mailto:${INTEREST_EMAIL}?subject=${encodeURIComponent(t.price.listSubject)}`;
 let n = 0;
 const srcNo = new Map(COMPETITORS.map((d) => [d.id, d.sources.map(() => ++n)]));
@@ -251,7 +252,7 @@ const shots = [
       </div>
       <div class="faq">
         {faq.map((f, i) => (
-          <Accordion name="faq" open={i === 0} id={i === faq.length - 1 ? 'faq-status' : `faq-${i + 1}`}>
+          <Accordion name="faq" open={i === 0} id={f.status ? 'faq-status' : `faq-${i + 1}`}>
             <span slot="summary" class="faq-q">{f.q}</span>
             <p>{f.a}</p>
             {'list' in f && f.list && <ul>{f.list.map((l) => <li><strong>{l.strong}</strong> – {l.text}</li>)}</ul>}

@@ -181,6 +181,72 @@ for (const vp of [['komputer', DESKTOP], ['telefon', PHONE]]) {
   });
 }
 
+// ── treść nigdy nie nachodzi na model, scenę boczną ani dolny pasek ──
+// Model rysuje się tylko w prostokątach, które stage.ts odkłada po każdej klatce
+// (fx.stageClips). Ekran oscyloskopu w Technikach to część sceny (zastępuje model).
+const overlapProbe = () => {
+  const vis = (e) => e.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+  const box = (r) => ({ l: r.left, t: r.top, r: r.right, b: r.bottom });
+  const hit = (a, b) => a.l < b.r - 1 && b.l < a.r - 1 && a.t < b.b - 1 && b.t < a.b - 1;
+  const onScreen = (r) => r.b > 0 && r.t < innerHeight && r.r > r.l && r.b > r.t;
+  const areas = [];
+  for (const c of document.querySelector('[data-stage-fx]')?.stageClips ?? []) areas.push(['model', c]);
+  const scene = document.querySelector('.scene');
+  const card = scene?.querySelector('.scene-card');
+  if (card && vis(scene) && parseFloat(getComputedStyle(scene).opacity) > 0.01) areas.push(['karta', box(card.getBoundingClientRect())]);
+  for (const img of document.querySelectorAll('.price-model .stage-img')) if (vis(img)) areas.push(['finał', box(img.getBoundingClientRect())]);
+  const bar = document.querySelector('[data-sticky-cta]');
+  const barOn = !!bar && bar.classList.contains('is-on') && vis(bar);
+  const sel = 'main h1, main h2, main h3, main p, main li, main dt, main dd, main table, main figure, main summary, main .btn';
+  const out = [];
+  const strip = document.querySelector('.stage-strip');
+  for (const e of document.querySelectorAll(sel)) {
+    if (e.closest('.scene, .stage, .tech-plots') || !vis(e)) continue;
+    const r = box(e.getBoundingClientRect());
+    if (!onScreen(r)) continue;
+    // pod przypiętym pasem Budowy (telefon) treść jest zasłonięta jego tłem, jak pod nagłówkiem
+    const sr = strip && strip.getBoundingClientRect();
+    if (sr && sr.height && r.b <= sr.bottom + 1 && r.t >= sr.top - 1) continue;
+    for (const [name, a] of areas) {
+      if (name === 'model' && sr && sr.height && Math.abs(a.t - Math.max(sr.top, 0)) < 80 && Math.abs(a.b - sr.bottom) < 2) continue;
+      if (hit(r, a)) out.push(`${name} ↔ ${e.tagName}.${e.className}: ${(e.textContent || '').trim().slice(0, 40)}`);
+    }
+    if (barOn && e.matches('.btn-primary') && hit(r, box(bar.getBoundingClientRect()))) out.push(`pasek ↔ ${e.textContent.trim()}`);
+  }
+  return { out, areas: areas.length };
+};
+for (const [vpName, vp] of [['komputer', DESKTOP], ['komputer 1280', { viewport: { width: 1280, height: 720 } }], ['telefon', PHONE]]) {
+  for (const mode of ['gl', 'frames']) {
+    test(`${vpName}, ${mode}: treść nie nachodzi na model, scenę boczną ani dolny pasek (12 pozycji scrolla)`, async () => {
+      const ctx = await browser.newContext(vp);
+      await ctx.addInitScript((m) => { try { localStorage.setItem('stage', m); } catch {} }, mode);
+      const page = await ctx.newPage();
+      const errors = [];
+      page.on('pageerror', (e) => errors.push(e.message));
+      await page.goto(base + '/', { waitUntil: 'load' });
+      await page.waitForTimeout(1500);
+      const h = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+      const bad = [];
+      let areas = 0;
+      for (let k = 0; k < 12; k++) {
+        const y = Math.round((h * k) / 11);
+        await page.evaluate((y) => scrollTo(0, y), y);
+        await page.waitForTimeout(500);
+        const r = await page.evaluate(overlapProbe);
+        areas += r.areas;
+        bad.push(...r.out.map((o) => `y = ${y}: ${o}`));
+      }
+      // koniec strony: dolny pasek nie zasłania treści (chowa się w stopce)
+      const barAtEnd = await page.evaluate(() => document.querySelector('[data-sticky-cta]')?.classList.contains('is-on') ?? false);
+      await ctx.close();
+      assert.deepEqual(errors, []);
+      assert.ok(areas > 0, 'model ani scena nie były rysowane – test niczego nie sprawdził');
+      assert.equal(barAtEnd, false, 'dolny pasek widoczny na końcu strony');
+      assert.deepEqual(bad, []);
+    });
+  }
+}
+
 // ── typografia: dwa kroje, Monaspace tylko w odczycie i w kodzie ──
 for (const [lang, path] of Object.entries(PAGES)) {
   test(`${lang}: Fala Mono (Monaspace) tylko w odczytach przy wykresach i w kodzie; cyfry Mona Sans zwykłe; jednostki nie wpadają w wersaliki`, async () => {
