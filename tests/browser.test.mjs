@@ -1,0 +1,191 @@
+// Testy w prawdziwej przeglądarce (Playwright + Chromium) na gotowym dist/.
+// Uruchom: npm run build && npm run test:browser
+// Chromium: lokalnie ten z Playwright (`npx playwright install chromium`),
+// albo wskaż własny przez CHROMIUM_PATH.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { readFileSync, existsSync, statSync, readdirSync } from 'node:fs';
+import { extname, join, normalize } from 'node:path';
+import { gzipSync } from 'node:zlib';
+import { createRequire } from 'node:module';
+import { chromium } from 'playwright';
+
+const require = createRequire(import.meta.url);
+const DIST = new URL('../dist/', import.meta.url).pathname;
+if (!existsSync(join(DIST, 'index.html'))) throw new Error('Brak dist/index.html: uruchom najpierw npm run build');
+
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.glb': 'model/gltf-binary', '.txt': 'text/plain', '.xml': 'application/xml' };
+let server, base, browser;
+
+before(async () => {
+  server = createServer((req, res) => {
+    let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    if (p.endsWith('/')) p += 'index.html';
+    const f = normalize(join(DIST, p));
+    if (!f.startsWith(DIST) || !existsSync(f) || statSync(f).isDirectory()) { res.writeHead(404); res.end(); return; }
+    res.writeHead(200, { 'content-type': TYPES[extname(f)] ?? 'application/octet-stream' });
+    res.end(readFileSync(f));
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  base = `http://127.0.0.1:${server.address().port}`;
+  browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+});
+after(async () => { await browser?.close(); server?.close(); });
+
+const DESKTOP = { viewport: { width: 1440, height: 900 } };
+const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 };
+const PAGES = { pl: '/', en: '/en/' };
+
+async function open(ctxOpts, path, extra = {}) {
+  const ctx = await browser.newContext({ ...ctxOpts, ...extra });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(base + path, { waitUntil: 'load' });
+  return { ctx, page, errors };
+}
+/** Przewija całą stronę krokami (uruchamia obserwatory i leniwe ładowanie). */
+async function scrollThrough(page, step = 0.5, wait = 60) {
+  const h = await page.evaluate(() => document.documentElement.scrollHeight);
+  const vh = await page.evaluate(() => innerHeight);
+  for (let y = 0; y <= h; y += vh * step) {
+    await page.evaluate((y) => scrollTo(0, y), y);
+    await page.waitForTimeout(wait);
+  }
+}
+
+// ── struktura nagłówków ──
+for (const [lang, path] of Object.entries(PAGES)) {
+  test(`${lang}: jeden H1, każda sekcja ma H2, bez przeskoków poziomów`, async () => {
+    const { ctx, page } = await open(DESKTOP, path);
+    const r = await page.evaluate(() => {
+      const hs = [...document.querySelectorAll('h1, h2, h3, h4, h5, h6')].map((h) => ({ l: +h.tagName[1], t: h.textContent.trim() }));
+      const secs = [...document.querySelectorAll('main section')].map((s) => ({ id: s.id || s.className, h1: !!s.querySelector('h1'), h2: !!s.querySelector('h2') }));
+      return { hs, secs };
+    });
+    await ctx.close();
+    assert.equal(r.hs.filter((h) => h.l === 1).length, 1, 'dokładnie jeden H1');
+    assert.equal(r.hs[0].l, 1, 'pierwszy nagłówek to H1');
+    for (const s of r.secs) assert.ok(s.h1 || s.h2, `sekcja ${s.id} bez H2`);
+    for (let i = 1; i < r.hs.length; i++) {
+      assert.ok(r.hs[i].l <= r.hs[i - 1].l + 1, `przeskok: „${r.hs[i - 1].t}” (h${r.hs[i - 1].l}) → „${r.hs[i].t}” (h${r.hs[i].l})`);
+    }
+  });
+
+  // ── budżet słów ──
+  test(`${lang}: najwyżej 450 widocznych słów (bez FAQ, tabel, listy źródeł, stopki i zwiniętych bloków)`, async () => {
+    const { ctx, page } = await open(DESKTOP, path);
+    const n = await page.evaluate(() => {
+      const skip = '#faq, table, .sources, footer, svg, [aria-hidden="true"], .sr-only, script, details:not([open]) > :not(summary)';
+      const walker = document.createTreeWalker(document.querySelector('main'), NodeFilter.SHOW_TEXT);
+      let words = 0;
+      for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+        const el = t.parentElement;
+        if (!el || el.closest(skip) || !el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
+        words += (t.textContent.match(/[\p{L}\p{N}][\p{L}\p{N}.,'’\-–]*/gu) ?? []).length;
+      }
+      return words;
+    });
+    await ctx.close();
+    console.log(`  ${lang}: ${n} słów`);
+    assert.ok(n <= 450, `${n} słów > 450`);
+  });
+}
+
+// ── bez JS i przy „ogranicz ruch” cała treść jest widoczna ──
+for (const [name, extra] of [['bez JS', { javaScriptEnabled: false }], ['ogranicz ruch', { reducedMotion: 'reduce' }]]) {
+  for (const vp of [['komputer', DESKTOP], ['telefon', PHONE]]) {
+    test(`${name}, ${vp[0]}: nagłówki, akapity, przyciski i rendery płytki są widoczne`, async () => {
+      const { ctx, page, errors } = await open(vp[1], '/', extra);
+      await scrollThrough(page, 0.8, 40);
+      const bad = await page.evaluate(() => {
+        const out = [];
+        const sel = 'main h1, main h2, main h3, main .lead, main .hero-lead, main .btn-primary, main .stage-img, main .tech-grid li, main .numbers dd, main .axes';
+        for (const el of document.querySelectorAll(sel)) {
+          if (el.closest('.desktop-only, .phone-only') && getComputedStyle(el.closest('.desktop-only, .phone-only')).display === 'none') continue;
+          const cs = getComputedStyle(el);
+          const clipped = cs.clipPath !== 'none' && /100%/.test(cs.clipPath);
+          if (!el.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || clipped) out.push(el.tagName + '.' + el.className);
+        }
+        return out;
+      });
+      await ctx.close();
+      assert.deepEqual(errors, []);
+      assert.deepEqual(bad, [], 'niewidoczne elementy');
+    });
+  }
+}
+
+// ── dostępność: axe-core w obu motywach ──
+const axeSrc = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+for (const scheme of ['light', 'dark']) {
+  for (const [lang, path] of Object.entries(PAGES)) {
+    test(`${lang}, motyw ${scheme}: axe-core bez błędów`, async () => {
+      const { ctx, page } = await open(DESKTOP, path, { colorScheme: scheme, reducedMotion: 'reduce' });
+      await page.addScriptTag({ content: axeSrc });
+      const v = await page.evaluate(async () => (await window.axe.run(document, { resultTypes: ['violations'] })).violations
+        .map((x) => `${x.id}: ${x.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`));
+      await ctx.close();
+      assert.deepEqual(v, []);
+    });
+  }
+}
+
+// ── stabilność układu ──
+for (const vp of [['komputer', DESKTOP], ['telefon', PHONE]]) {
+  test(`${vp[0]}: CLS < 0,02 przy przewinięciu całej strony`, async () => {
+    const { ctx, page, errors } = await open(vp[1], '/');
+    await page.evaluate(() => {
+      window.__cls = 0;
+      new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: 'layout-shift', buffered: true });
+    });
+    await page.waitForTimeout(1500);
+    await scrollThrough(page, 0.5, 80);
+    await page.waitForTimeout(400);
+    const cls = await page.evaluate(() => window.__cls);
+    await ctx.close();
+    assert.deepEqual(errors, []);
+    assert.ok(cls < 0.02, `CLS ${cls.toFixed(4)}`);
+  });
+
+  // ── jeden przycisk w kolorze akcentu na ekranie ──
+  test(`${vp[0]}: na każdym ekranie najwyżej jeden przycisk w kolorze akcentu, na pierwszym dokładnie jeden`, async () => {
+    const { ctx, page } = await open(vp[1], '/');
+    await page.waitForTimeout(600);
+    const h = await page.evaluate(() => document.documentElement.scrollHeight);
+    const vh = await page.evaluate(() => innerHeight);
+    const counts = [];
+    for (let y = 0; y <= h; y += vh / 3) {
+      await page.evaluate((y) => scrollTo(0, y), y);
+      await page.waitForTimeout(450);
+      counts.push(await page.evaluate(() => {
+        const accent = getComputedStyle(document.querySelector('.btn-primary')).backgroundColor;
+        return [...document.querySelectorAll('a, button')].filter((el) => {
+          if (getComputedStyle(el).backgroundColor !== accent || !el.checkVisibility({ visibilityProperty: true })) return false;
+          const r = el.getBoundingClientRect();
+          return r.width > 0 && r.bottom > 0 && r.top < innerHeight - 1;
+        }).length;
+      }));
+    }
+    await ctx.close();
+    assert.equal(counts[0], 1, 'pierwszy ekran');
+    counts.forEach((c, i) => assert.ok(c <= 1, `ekran ${i} (y = ${Math.round((i * vh) / 3)} px): ${c} przyciski w kolorze akcentu`));
+  });
+}
+
+// ── budżety plików ──
+test('JS bez three.js ≤ 120 KB gzip, model GLB ≤ 2 MB, klatki ≤ 1 MB', () => {
+  const dir = join(DIST, '_astro');
+  let js = 0;
+  for (const f of readdirSync(dir).filter((f) => f.endsWith('.js'))) {
+    const src = readFileSync(join(dir, f));
+    if (/WebGLRenderer|three\.module/.test(src.toString('latin1').slice(0, 400000)) && f.startsWith('stage-gl')) continue;
+    js += gzipSync(src).length;
+  }
+  assert.ok(js <= 120 * 1024, `JS ${(js / 1024).toFixed(1)} KB gzip`);
+  const glb = statSync(join(DIST, 'models/board.glb')).size;
+  assert.ok(glb <= 2 * 1024 * 1024, `GLB ${(glb / 1024).toFixed(0)} KB`);
+  const frames = readdirSync(join(DIST, 'frames')).reduce((s, f) => s + statSync(join(DIST, 'frames', f)).size, 0);
+  assert.ok(frames <= 1024 * 1024, `klatki ${(frames / 1024).toFixed(0)} KB`);
+});

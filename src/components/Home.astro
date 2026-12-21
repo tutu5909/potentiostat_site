@@ -3,15 +3,13 @@ import Base from '../layouts/Base.astro';
 import Header from './Header.astro';
 import Footer from './Footer.astro';
 import Nyquist from './Nyquist.astro';
-import Wave from './Wave.astro';
-import Sub from './Sub.astro';
-import BoardTop from './BoardTop.astro';
-import SignalLine from './SignalLine.astro';
-import Scope from './Scope.astro';
+import Stage from './Stage.astro';
+import TechScene from './TechScene.astro';
+import CompareAxes from './CompareAxes.astro';
 import { PARTS } from '../data/board';
 import { CONTENT, type Lang } from '../i18n/content';
-import { APP_URL, DEMO_URL, INTEREST_EMAIL, KIT, PRICE, STATUS } from '../config';
-import { OURS, COMPETITORS, ROWS, CHECKED } from '../data/comparison';
+import { DEMO_URL, INTEREST_EMAIL, AUTHOR, KIT, PRICE, STATUS } from '../config';
+import { OURS, COMPETITORS, ROWS } from '../data/comparison';
 import { productJsonLd } from '../seo';
 import { EDITION } from '../edition';
 import { impedance, F_PEAK } from '../data/randles';
@@ -20,287 +18,257 @@ interface Props { lang: Lang }
 const { lang } = Astro.props;
 const t = CONTENT[lang];
 const path = lang === 'pl' ? '/' : '/en/';
-const status = STATUS[lang];
 const devices = [OURS, ...COMPETITORS];
+// ostatnie pytanie: stan projektu (link ze znacznika „Prototyp” w nagłówku)
+const faq = [...t.faq.items, { q: t.faq.statusQ, a: `${STATUS[lang].title} ${STATUS[lang].text}` }];
 const mailto = `mailto:${INTEREST_EMAIL}?subject=${encodeURIComponent(t.price.listSubject)}`;
-// 01 to hero, sekcje od 02
-const no = (id: string) => String(t.nav.items.findIndex((it) => it.id === id) + 2).padStart(2, '0');
-const label = (id: string) => t.nav.items.find((it) => it.id === id)!.label;
-const sup = ['¹', '²', '³', '⁴', '⁵'];
-// Numery przypisów źródeł w porównaniu: kolejno po producentach.
 let n = 0;
 const srcNo = new Map(COMPETITORS.map((d) => [d.id, d.sources.map(() => ++n)]));
 
-// Tab. 1: punkty z tego samego modelu co Rys. 1
+// odczyt pod Rys. 1: wartości w szczycie półokręgu
 const MINUS = '\u2212';
 const fmt = (v: number, digits: number) =>
   new Intl.NumberFormat(t.dateLocale, { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: true })
     .format(v).replace(/[\s\u00a0]/g, '\u202f').replace('-', MINUS);
-const points = [100_000, 1000, F_PEAK, 10, 1].map((f) => {
-  const z = impedance(f);
-  const mag = Math.hypot(z.re, z.im);
-  const phi = -Math.atan2(z.im, z.re) * 180 / Math.PI;
-  return {
-    f: f === F_PEAK ? fmt(f, 1) : fmt(f, 0),
-    re: fmt(z.re, z.re < 1000 ? 1 : 0),
-    im: fmt(z.im, z.im < 1000 ? 1 : 0),
-    mag: fmt(mag, mag < 1000 ? 1 : 0),
-    phi: fmt(phi, 1),
-  };
-});
+const zp = impedance(F_PEAK);
+const ro = { f: fmt(F_PEAK, 1), re: fmt(zp.re / 1000, 2), im: fmt(zp.im / 1000, 2) };
+
+// zrzuty aplikacji i obszary, na które najeżdża „kamera” (ułamki kadru 1280 × 800)
+const shots = [
+  { src: `/shots/${lang}-connect`, alt: t.steps.shotAlt[0], zoom: { x: 0.6, y: 0, w: 0.4, h: 0.25 } },
+  { src: `/shots/${lang}-result`, alt: t.steps.shotAlt[1], zoom: { x: 0.33, y: 0.11, w: 0.67, h: 0.67 } },
+];
 ---
 <Base lang={lang} title={t.meta.title} description={t.meta.description} path={path} jsonLd={productJsonLd(lang, path)}>
   <Header lang={lang} edition={EDITION} />
   <main id="main" class="wrap">
-    <SignalLine start={t.signal.start} />
+    <div class="stage-fx" data-stage-fx aria-hidden="true">
+      <canvas class="stage-canvas" data-stage-canvas></canvas>
+      <img class="stage-frame" data-stage-frame alt="" width="720" height="720" decoding="async" hidden />
+      <svg class="stage-overlay" data-stage-overlay></svg>
+    </div>
 
-    <section class="hero">
-      <div class="hero-head">
-        <p class="kicker mono">{t.hero.label}</p>
+    <section class="sec hero" data-shot="hero">
+      <div class="sec-text">
         <h1>{t.hero.h1}</h1>
+        <p class="hero-lead">{t.hero.leadA} <span class="price-tag">{PRICE.label[lang]}</span>{t.hero.leadB}</p>
+        <p class="cta"><a class="btn btn-primary" href={DEMO_URL}>{t.hero.demo}<span aria-hidden="true">→</span></a></p>
       </div>
-      <div class="hero-copy">
-        <p class="hero-lead">{t.hero.lead}</p>
-        <p class="price-tag mono"><span class="price-amount">{PRICE.label[lang]}</span><span class="buy-note">{PRICE.note[lang]}</span></p>
-        <p class="buy-actions">
-          <a class="btn" href={DEMO_URL}>{t.hero.demo}<span aria-hidden="true">→</span></a>
-          <a class="link-arrow" href={`${APP_URL}/`}>{t.hero.app}<span aria-hidden="true"> ↗</span></a>
-        </p>
-      </div>
-      <figure class="hero-plot" data-live>
-        <div class="fig-plot" tabindex="0" aria-describedby="readout">
-          <Nyquist variant="full" axisX={t.hero.axisX} axisY={t.hero.axisY} alt={t.hero.figAlt} />
-          <Nyquist variant="compact" axisX={t.hero.axisX} axisY={t.hero.axisY} alt={t.hero.figAlt} />
-        </div>
-        <div class="readout mono" id="readout" data-readout data-locale={t.dateLocale}>
-          <span class="ro-k">{t.hero.readout.f}</span><span class="ro-v" data-ro="f">{points[2].f}{'\u202f'}Hz</span>
-          <span class="ro-k">{t.hero.readout.re}</span><span class="ro-v" data-ro="re">{points[2].re}{'\u202f'}Ω</span>
-          <span class="ro-k">{t.hero.readout.im}</span><span class="ro-v" data-ro="im">{points[2].im}{'\u202f'}Ω</span>
-        </div>
-        <figcaption><span class="fig-no mono">{t.hero.fig}</span> {t.hero.figTitle}. {t.hero.figNote}</figcaption>
-      </figure>
-      <div class="hero-board" aria-hidden="false">
-        <div class="board-tilt">
-          <BoardTop origin label={t.build.boardAlt} />
-        </div>
-      </div>
+      <Stage shot="hero" label={t.hero.stageAlt} eager />
     </section>
 
-    <aside class="sec sec-status" aria-label={t.statusLabel}>
-      <p class="sec-margin mono">{t.statusLabel}</p>
-      <div class="sec-body"><p class="status-text"><strong>{status.title}</strong> {status.text}</p></div>
-    </aside>
-
-    <section id="about" class="sec" aria-labelledby="about-h">
-      <p class="sec-margin mono" aria-hidden="true"><span class="sec-no">{no('about')}</span>{label('about')}<Scope shape="pulse" caption={t.signal.scopes.about} /></p>
-      <div class="sec-body">
+    <section id="about" class="sec" data-shot="about" aria-labelledby="about-h">
+      <div class="sec-text">
+        <p class="kicker mono">{t.about.kicker}</p>
         <h2 id="about-h">{t.about.h2}</h2>
         <p class="lead">{t.about.lead}</p>
-        <ol class="uses">
-          {t.about.items.map((it, i) => (
-            <li><span class="uses-no mono">{no('about').replace(/^0/, '')}.{i + 1}</span><h3>{it.title}</h3><p>{it.text}</p></li>
-          ))}
-        </ol>
-      </div>
-    </section>
-
-    <section id="build" class="sec scene-build" aria-labelledby="build-h" data-build>
-      <div class="build-sticky">
-        <div class="sec-margin mono" aria-hidden="true"><span class="sec-no">{no('build')}</span>{label('build')}<Scope shape="sine" caption={t.signal.scopes.build} /></div>
-        <div class="build-body">
-          <header class="build-head">
-            <h2 id="build-h">{t.build.h2}</h2>
-            <p class="lead">{t.build.lead}</p>
-          </header>
-          <div class="build-stage">
-            <div class="build-view" data-build-view>
-              <BoardTop numbered label={t.build.boardAlt} class="build-static" />
-              <svg class="build-leaders" data-build-leaders aria-hidden="true"></svg>
-            </div>
-            <div class="build-side">
-              <p class="build-count mono" aria-hidden="true"><span data-build-n>6</span>{'\u202f'}/{'\u202f'}6</p>
-              <ol class="build-list">
-                {PARTS.map((p, i) => (
-                  <li data-part={p.key}>
-                    <button type="button" class="build-item" data-part={p.key}>
-                      <span class="build-no mono">{i + 1}</span>
-                      <span class="build-name">{t.build.parts[p.key].name}<span class="build-ref mono">{p.ref}</span></span>
-                      <span class="build-text">{t.build.parts[p.key].text}</span>
-                    </button>
-                  </li>
-                ))}
-              </ol>
-              <p class="note">{t.build.placeholder}</p>
-            </div>
+        <Stage shot="about" label={t.hero.stageAlt} phoneOnly />
+        <figure class="fig nyq-fig" data-live data-signal-to>
+          <div class="fig-plot" tabindex="0" aria-describedby="readout">
+            <Nyquist variant="full" axisX={t.about.axisX} axisY={t.about.axisY} alt={t.about.figAlt} />
+            <Nyquist variant="compact" axisX={t.about.axisX} axisY={t.about.axisY} alt={t.about.figAlt} />
           </div>
-        </div>
-      </div>
-    </section>
-
-
-    <section id="tech" class="sec" aria-labelledby="tech-h">
-      <p class="sec-margin mono" aria-hidden="true"><span class="sec-no">{no('tech')}</span>{label('tech')}<Scope shape="triangle" caption={t.signal.scopes.tech} /></p>
-      <div class="sec-body">
-        <h2 id="tech-h">{t.tech.h2}</h2>
-        <p class="lead">{t.tech.lead}</p>
-        <table class="dt tech-table">
-          <thead>
-            <tr><th scope="col" class="c-wave">{t.tech.colWave}</th><th scope="col">{t.tech.colTech}</th><th scope="col">{t.tech.colParams}</th></tr>
-          </thead>
-          <tbody>
-            {t.tech.items.map((it) => (
-              <tr>
-                <td class="c-wave"><Wave wave={it.wave} /></td>
-                <th scope="row"><span class="code mono">{it.code}</span>{it.name}</th>
-                <td class="mono params">{it.params.map((p) => <span>{p}</span>)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <p class="note">{t.tech.scripts}</p>
-      </div>
-    </section>
-
-    <section id="specs" class="sec" aria-labelledby="specs-h">
-      <p class="sec-margin mono" aria-hidden="true"><span class="sec-no">{no('specs')}</span>{label('specs')}<Scope shape="stairs" caption={t.signal.scopes.specs} /></p>
-      <div class="sec-body">
-        <h2 id="specs-h">{t.specs.h2}</h2>
-        <p class="lead">{t.specs.lead}</p>
-        <table class="dt spec">
-          <thead>
-            <tr><th scope="col">{t.specs.colParam}</th><th scope="col">{t.specs.colCond}</th><th scope="col" class="num">{t.specs.colValue}</th><th scope="col">{t.specs.colUnit}</th></tr>
-          </thead>
-          {t.specs.groups.map((g) => (
-            <tbody>
-              <tr class="grp"><th scope="colgroup" colspan="4">{g.title}</th></tr>
-              {g.rows.map((r) => (
-                <tr>
-                  <th scope="row">{r.name}{r.note && <sup class="fn"><a href={`#spec-note-${r.note}`} aria-label={`${lang === 'pl' ? 'przypis' : 'note'} ${r.note}`}>{r.note}</a></sup>}</th>
-                  <td class="cond">{r.cond ?? ''}</td>
-                  <td class="num mono">{r.value}</td>
-                  <td class="unit mono">{r.unit && r.unit !== '—' ? r.unit : ''}</td>
-                </tr>
-              ))}
-            </tbody>
-          ))}
-        </table>
-        <ol class="notes">
-          {t.specs.notes.map((note, i) => <li id={`spec-note-${i + 1}`}><span class="mono">{i + 1}</span><span>{note}</span></li>)}
-        </ol>
-      </div>
-    </section>
-
-    <section id="figures" class="sec" aria-labelledby="figures-h">
-      <p class="sec-margin mono" aria-hidden="true"><span class="sec-no">{no('figures')}</span>{label('figures')}</p>
-      <div class="sec-body">
-        <h2 id="figures-h">{t.figures.h2}</h2>
-        <p class="lead">{t.figures.lead}</p>
-        <div class="plates">
-          {t.figures.items.map((f) => (
-            <figure class="fig plate">
-              <div class="plate-frame"><svg class="cross" width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 0V22M0 11H22" /></svg><span class="mono">{t.figures.pending}</span></div>
-              <figcaption><span class="fig-no mono">{f.title}</span> {f.caption}</figcaption>
-            </figure>
-          ))}
-        </div>
-      </div>
-    </section>
-
-    <section id="compare" class="sec" aria-labelledby="compare-h">
-      <p class="sec-margin mono" aria-hidden="true"><span class="sec-no">{no('compare')}</span>{label('compare')}<Scope shape="chirp" caption={t.signal.scopes.compare} /></p>
-      <div class="sec-body">
-        <h2 id="compare-h">{t.compare.h2}</h2>
-        <p class="lead">{t.compare.lead}</p>
-        <div class="scroll" tabindex="0" role="region" aria-labelledby="compare-h">
-          <table class="dt cmp">
-            <caption class="sr-only">{t.compare.caption}</caption>
-            <thead>
-              <tr>
-                <td></td>
-                {devices.map((d) => (
-                  <th scope="col" class:list={{ ours: d.ours }}>
-                    {d.ours ? t.compare.oursName : d.name}
-                    {!d.ours && srcNo.get(d.id)!.map((k) => <sup class="fn"><a href={`#src-${k}`} aria-label={`${t.compare.sourcesTitle} ${k}`}>{k}</a></sup>)}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {ROWS.map((r) => (
-                <tr>
-                  <th scope="row">{r.label[lang]}</th>
-                  {devices.map((d) => <td class:list={{ ours: d.ours, mono: ['price', 'eis', 'potential', 'current'].includes(r.key) }}>{d[r.key][lang]}</td>)}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p class="scroll-hint mono" aria-hidden="true">{t.compare.scrollHint}</p>
-        <p class="note">{t.compare.pricesNote}</p>
-        <ol class="sources">
-          {COMPETITORS.flatMap((d) => d.sources.map((s, i) => (
-            <li id={`src-${srcNo.get(d.id)![i]}`}><span class="mono">{srcNo.get(d.id)![i]}</span><span>{d.name}: <a href={s.url} rel="noopener">{s.label}</a>, {t.compare.checked} <span class="mono">{CHECKED[lang]}</span></span></li>
-          )))}
-        </ol>
-        <dl class="picks">
-          {t.compare.picks.map((p) => <div><dt>{p.strong}</dt><dd>{p.text}</dd></div>)}
+          <div class="readout mono" id="readout" data-readout data-locale={t.dateLocale}>
+            <span class="ro-k">{t.about.readout.f}</span><span class="ro-v" data-ro="f">{ro.f}{'\u202f'}Hz</span>
+            <span class="ro-k">{t.about.readout.re}</span><span class="ro-v" data-ro="re">{ro.re}{'\u202f'}kΩ</span>
+            <span class="ro-k">{t.about.readout.im}</span><span class="ro-v" data-ro="im">{ro.im}{'\u202f'}kΩ</span>
+          </div>
+          <figcaption><span class="fig-no mono">{t.about.fig}</span> {t.about.figNote}</figcaption>
+        </figure>
+        <dl class="uses">
+          {t.about.uses.map((u) => <div><dt>{u.title}</dt><dd>{u.text}</dd></div>)}
         </dl>
       </div>
+      <Stage shot="about" label={t.hero.stageAlt} desktopOnly />
     </section>
 
-    <section id="price" class="sec" aria-labelledby="price-h">
-      <p class="sec-margin mono" aria-hidden="true"><span class="sec-no">{no('price')}</span>{label('price')}</p>
-      <div class="sec-body">
-        <h2 id="price-h">{t.price.h2}</h2>
-        <div class="order">
-          <div class="order-main">
-            <p class="order-price"><span class="price-amount">{PRICE.label[lang]}</span></p>
-            <p class="order-note">{PRICE.note[lang]}</p>
-            <p class="order-cta"><a class="btn" href={DEMO_URL} data-signal-end>{t.hero.demo}<span aria-hidden="true">→</span></a></p>
-            <h3 class="h-small mono">{t.price.kitTitle}</h3>
-            <table class="dt kit">
-              <thead><tr><th scope="col" class="num">{t.price.colPos}</th><th scope="col">{t.price.colItem}</th><th scope="col" class="num">{t.price.colQty}</th></tr></thead>
+    <section id="build" class="sec" data-shot="build" data-build aria-labelledby="build-h">
+      <div class="sec-text">
+        <p class="kicker mono">{t.build.kicker}</p>
+        <h2 id="build-h">{t.build.h2}</h2>
+        <p class="lead">{t.build.lead}</p>
+        <Stage shot="build" label={t.build.stageAlt} numbered phoneOnly />
+        <ol class="parts">
+          {PARTS.map((p, i) => (
+            <li>
+              <button type="button" class="part" data-part={p.key}>
+                <span class="part-no mono">{i + 1}</span>
+                <span class="part-name">{t.build.parts[p.key].name}<span class="part-ref mono">{p.ref}</span></span>
+                <span class="part-text">{t.build.parts[p.key].text}</span>
+              </button>
+            </li>
+          ))}
+        </ol>
+        <p class="note">{t.build.placeholder}</p>
+      </div>
+      <Stage shot="build" label={t.build.stageAlt} numbered desktopOnly />
+    </section>
+
+    <section id="steps" class="sec" data-shot="steps" aria-labelledby="steps-h">
+      <div class="sec-text">
+        <p class="kicker mono">{t.steps.kicker}</p>
+        <h2 id="steps-h">{t.steps.h2}</h2>
+        <Stage shot="steps" label={t.hero.stageAlt} phoneOnly />
+        <ol class="steps">
+          {t.steps.items.map((s, i) => (
+            <li class="step">
+              <span class="step-no mono" aria-hidden="true">{i + 1}</span>
+              <h3>{s.title}</h3>
+              <p class="step-text">{s.text}</p>
+              {i > 0 && (
+                <figure class="shot" data-zoom={JSON.stringify(shots[i - 1].zoom)}>
+                  <div class="shot-frame">
+                    <img
+                      src={`${shots[i - 1].src}-1280.webp`}
+                      srcset={`${shots[i - 1].src}-1280.webp 1280w, ${shots[i - 1].src}-2560.webp 2560w`}
+                      sizes="(max-width: 860px) 92vw, 620px"
+                      width="1280" height="800" loading="lazy" decoding="async" alt={shots[i - 1].alt}
+                    />
+                  </div>
+                </figure>
+              )}
+            </li>
+          ))}
+        </ol>
+        <p class="note">{t.steps.shotNote}</p>
+      </div>
+      <Stage shot="steps" label={t.hero.stageAlt} desktopOnly />
+    </section>
+
+    <TechScene lang={lang} />
+
+    <section id="numbers" class="sec sec-wide" data-shot="numbers" aria-labelledby="numbers-h">
+      <div class="sec-text">
+        <p class="kicker mono">{t.numbers.kicker}</p>
+        <h2 id="numbers-h">{t.numbers.h2}</h2>
+        <p class="lead">{t.numbers.lead}</p>
+      </div>
+      <dl class="numbers" data-meter>
+        {t.numbers.items.map((it) => <div><dt>{it.label}</dt><dd class="mono" data-value>{it.value}</dd></div>)}
+      </dl>
+      <details class="more">
+        <summary><span>{t.numbers.more}</span></summary>
+        <div class="more-body">
+          <table class="dt spec">
+            <thead>
+              <tr><th scope="col">{t.specs.colParam}</th><th scope="col">{t.specs.colCond}</th><th scope="col" class="num">{t.specs.colValue}</th><th scope="col">{t.specs.colUnit}</th></tr>
+            </thead>
+            {t.specs.groups.map((g) => (
               <tbody>
-                {KIT[lang].map((k, i) => <tr><td class="num mono">{i + 1}</td><td>{k}</td><td class="num mono">1</td></tr>)}
+                <tr class="grp"><th scope="colgroup" colspan="4">{g.title}</th></tr>
+                {g.rows.map((r) => (
+                  <tr>
+                    <th scope="row">{r.name}{r.note && <sup class="fn"><a href={`#spec-note-${r.note}`} aria-label={`${lang === 'pl' ? 'przypis' : 'note'} ${r.note}`}>{r.note}</a></sup>}</th>
+                    <td class="cond">{r.cond ?? ''}</td>
+                    <td class="num mono">{r.value}</td>
+                    <td class="unit mono">{r.unit && r.unit !== '—' ? r.unit : ''}</td>
+                  </tr>
+                ))}
+              </tbody>
+            ))}
+          </table>
+          <ol class="notes">
+            {t.specs.notes.map((note, i) => <li id={`spec-note-${i + 1}`}><span class="mono">{i + 1}</span><span>{note}</span></li>)}
+          </ol>
+        </div>
+      </details>
+    </section>
+
+    <section id="compare" class="sec sec-wide" data-shot="compare" aria-labelledby="compare-h">
+      <div class="sec-text">
+        <p class="kicker mono">{t.compare.kicker}</p>
+        <h2 id="compare-h">{t.compare.h2}</h2>
+        <p class="lead">{t.compare.lead}</p>
+      </div>
+      <CompareAxes lang={lang} srcNo={srcNo} />
+      <p class="cta"><a class="btn btn-primary" href={DEMO_URL}>{t.hero.demo}<span aria-hidden="true">→</span></a></p>
+      <dl class="picks">
+        {t.compare.picks.map((p) => <div><dt>{p.strong}</dt><dd>{p.text}</dd></div>)}
+      </dl>
+      <details class="more">
+        <summary><span>{t.compare.showTable}</span></summary>
+        <div class="more-body">
+          <div class="scroll" tabindex="0" role="region" aria-labelledby="compare-h">
+            <table class="dt cmp">
+              <caption class="sr-only">{t.compare.caption}</caption>
+              <thead>
+                <tr>
+                  <td></td>
+                  {devices.map((d) => (
+                    <th scope="col" class:list={{ ours: d.ours }}>
+                      {d.ours ? t.compare.oursName : d.name}
+                      {!d.ours && srcNo.get(d.id)!.map((k) => <sup class="fn"><a href={`#src-${k}`} aria-label={`${t.compare.sourcesTitle} ${k}`}>{k}</a></sup>)}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {ROWS.map((r) => (
+                  <tr>
+                    <th scope="row">{r.label[lang]}</th>
+                    {devices.map((d) => <td class:list={{ ours: d.ours, mono: ['price', 'eis', 'potential', 'current'].includes(r.key) }}>{d[r.key][lang]}</td>)}
+                  </tr>
+                ))}
               </tbody>
             </table>
-            <p class="note">{t.price.noElectrodes}</p>
           </div>
-          <div class="order-list">
-            <h3>{t.price.listH3}</h3>
-            <p>{t.price.listLead}</p>
-            <p><a class="btn btn-ghost" href={mailto}>{t.price.listButton}<span aria-hidden="true">→</span></a></p>
-            <p class="fine">{t.price.listNote} <a class="mono" href={`mailto:${INTEREST_EMAIL}`}>{INTEREST_EMAIL}</a></p>
-          </div>
+          <p class="scroll-hint mono" aria-hidden="true">{t.compare.scrollHint}</p>
+          <p class="note">{t.compare.pricesNote}</p>
         </div>
-      </div>
+      </details>
     </section>
 
-    <section id="faq" class="sec" aria-labelledby="faq-h">
-      <p class="sec-margin mono" aria-hidden="true"><span class="sec-no">{no('faq')}</span>{label('faq')}</p>
-      <div class="sec-body">
+    <section id="price" class="sec" data-shot="price" aria-labelledby="price-h">
+      <div class="sec-text">
+        <p class="kicker mono">{t.price.kicker}</p>
+        <h2 id="price-h">{t.price.h2} <span class="h2-price">{PRICE.label[lang]}</span></h2>
+        <p class="price-note">{PRICE.note[lang]}</p>
+        <Stage shot="price" label={t.hero.stageAlt} phoneOnly />
+        <h3 class="kit-title mono">{t.price.kitTitle}</h3>
+        <ol class="kit">
+          {KIT[lang].map((k, i) => <li><span class="kit-no mono">{String(i + 1).padStart(2, '0')}</span>{k}</li>)}
+        </ol>
+        <p class="note">{t.price.noElectrodes}</p>
+        <p class="cta cta-final">
+          <a class="btn btn-primary" href={DEMO_URL} data-signal-end>{t.hero.demo}<span aria-hidden="true">→</span></a>
+          <a class="link" href={mailto}>{t.price.list}</a>
+        </p>
+        <p class="fine">{t.price.listNote}</p>
+        <p class="fine">{t.price.author}: {AUTHOR}, <a class="mono" href={`mailto:${INTEREST_EMAIL}`}>{INTEREST_EMAIL}</a></p>
+      </div>
+      <Stage shot="price" label={t.hero.stageAlt} desktopOnly />
+    </section>
+
+    <section id="faq" class="sec sec-wide" data-shot="faq" aria-labelledby="faq-h">
+      <div class="sec-text">
+        <p class="kicker mono">09 — {t.faq.label}</p>
         <h2 id="faq-h">{t.faq.h2}</h2>
-        <div class="faq">
-          {t.faq.items.map((f, i) => (
-            <details open={i === 0}>
-              <summary><span class="faq-no mono">{no('faq').replace(/^0/, '')}.{i + 1}</span><span class="faq-q">{f.q}</span></summary>
-              <div class="faq-a">
-                <p>{f.a}</p>
-                {f.list && <ul>{f.list.map((l) => <li><strong>{l.strong}</strong> – {l.text}</li>)}</ul>}
-              </div>
-            </details>
-          ))}
-        </div>
+      </div>
+      <div class="faq">
+        {faq.map((f, i) => (
+          <details name="faq" open={i === 0} id={i === faq.length - 1 ? 'faq-status' : `faq-${i + 1}`}>
+            <summary><span class="faq-no mono">9.{i + 1}</span><span class="faq-q">{f.q}</span></summary>
+            <div class="faq-a">
+              <p>{f.a}</p>
+              {'list' in f && f.list && <ul>{f.list.map((l) => <li><strong>{l.strong}</strong> – {l.text}</li>)}</ul>}
+            </div>
+          </details>
+        ))}
       </div>
     </section>
   </main>
+  <div class="sticky-cta" data-sticky-cta inert>
+    <a class="btn btn-primary" href={DEMO_URL}>{t.hero.demo}<span aria-hidden="true">→</span></a>
+  </div>
   <Footer lang={lang} edition={EDITION} />
 </Base>
 <script>
+  import { initStage } from '../scripts/stage';
   import { initLive } from '../scripts/live';
-  import { initBuild } from '../scripts/build';
-  import { initHero } from '../scripts/hero';
-  initHero();
+  import { initTech } from '../scripts/tech';
+  import { initUi } from '../scripts/ui';
+  initUi();
   initLive();
-  initBuild();
+  initTech();
+  initStage();
 </script>

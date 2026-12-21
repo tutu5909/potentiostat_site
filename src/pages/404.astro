@@ -15,15 +15,15 @@ const en = CONTENT.en.notFound;
   <Header lang="pl" minimal edition={EDITION} />
   <main id="main" class="wrap">
     <section class="sec notfound" aria-labelledby="nf-h">
-      <p class="sec-margin mono"><span class="sec-no">404</span>{CONTENT.pl.statusLabel}</p>
-      <div class="sec-body">
+      <div class="sec-text">
+        <p class="kicker mono">404</p>
         <h1 id="nf-h">{pl.h1}</h1>
         <p class="lead">{pl.text}</p>
         <p lang="en" class="note">{en.h1}. {en.text}</p>
-        <p class="buy-actions">
-          <a class="btn" href="/">{pl.home}<span aria-hidden="true">→</span></a>
-          <a class="link-arrow" href="/en/" lang="en">{en.home}</a>
-          <a class="link-arrow" href={`${APP_URL}/`}>{CONTENT.pl.nav.app}<span aria-hidden="true"> ↗</span></a>
+        <p class="cta">
+          <a class="btn btn-primary" href="/">{pl.home}<span aria-hidden="true">→</span></a>
+          <a class="link" href="/en/" lang="en">{en.home}</a>
+          <a class="link" href={`${APP_URL}/`}>{CONTENT.pl.nav.app}<span aria-hidden="true"> ↗</span></a>
         </p>
       </div>
     </section>

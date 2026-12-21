@@ -1,0 +1,96 @@
+---
+// 05 Techniki – ciemna sekcja „oscyloskop”. Po lewej zadany przebieg, po prawej
+// typowa odpowiedź; scroll albo zakładka przechodzi płynnie między technikami
+// (morfing z poświatą luminoforu: src/scripts/tech.ts). Kształty liczone przy
+// budowie z prostych modeli (src/data/techniques.ts) – opisane jako symulacja.
+// Bez JS i przy „ogranicz ruch”: siatka wszystkich siedmiu technik naraz.
+import { CONTENT, type Lang } from '../i18n/content';
+import { shapes, toPath, EIS_AXES } from '../data/techniques';
+import Sub from './Sub.astro';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = CONTENT[lang];
+const T = t.tech;
+const data = shapes();
+const byCode = new Map(data.map((d) => [d.code, d]));
+// pole wykresu w viewBox 0 0 320 200
+const P = { x: 30, y: 10, w: 280, h: 164 };
+const path = (pts: [number, number][]) =>
+  'M' + pts.map(([x, y]) => `${(P.x + x * P.w).toFixed(1)} ${(P.y + (1 - y) * P.h).toFixed(1)}`).join(' L');
+const json = JSON.stringify({
+  P, eis: EIS_AXES,
+  items: data.map((d) => {
+    const it = T.items.find((x) => x.code === d.code)!;
+    return { code: d.code, name: it.name, params: it.params.join(' · '), exc: d.exc.flat().map((v) => +v.toFixed(3)), resp: d.resp.flat().map((v) => +v.toFixed(3)) };
+  }),
+  axes: T.axes,
+});
+const first = T.items[0];
+const grid = (w: number, h: number, nx: number, ny: number, x0 = 0, y0 = 0) => {
+  const l: string[] = [];
+  for (let i = 0; i <= nx; i++) l.push(`M${(x0 + (w * i) / nx).toFixed(1)} ${y0} V${y0 + h}`);
+  for (let j = 0; j <= ny; j++) l.push(`M${x0} ${(y0 + (h * j) / ny).toFixed(1)} H${x0 + w}`);
+  return l.join(' ');
+};
+---
+<section id="tech" class="sec sec-dark tech" data-shot="tech" data-tech aria-labelledby="tech-h">
+  <div class="tech-pin">
+    <div class="sec-text">
+      <p class="kicker mono">{T.kicker}</p>
+      <h2 id="tech-h">{T.h2}</h2>
+      <p class="lead">{T.lead}</p>
+
+      <div class="tech-live" data-tech-live hidden>
+        <div class="tabs mono" role="tablist" aria-label={T.tabsLabel}>
+          {T.items.map((it, i) => (
+            <button type="button" role="tab" class="tab" id={`tab-${it.code}`} aria-controls="tech-panel" aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1} data-code={it.code}>{it.code}</button>
+          ))}
+        </div>
+        <div class="tech-panel" id="tech-panel" role="tabpanel" aria-labelledby={`tab-${first.code}`}>
+          <div class="tech-plots">
+            {(['exc', 'resp'] as const).map((k) => (
+              <div class={`scope-plot scope-${k}`}>
+                <svg viewBox="0 0 320 200" aria-hidden="true" focusable="false">
+                  <path class="grat" d={grid(P.w, P.h, 8, 5, P.x, P.y)} />
+                  <path class="axis" d={`M${P.x} ${P.y} V${P.y + P.h} H${P.x + P.w}`} />
+                  <text class="ax ax-x" x={P.x + P.w} y={P.y + P.h + 18} text-anchor="end" data-ax={`${k}-x`}>{T.axes.EIS[k][0]}</text>
+                  <text class="ax ax-y" x={P.x - 8} y={P.y + 10} text-anchor="end" data-ax={`${k}-y`}>{T.axes.EIS[k][1]}</text>
+                  <path class="ghost" data-ghost d={path(byCode.get('EIS')![k])} />
+                  <path class="glow" data-glow d={path(byCode.get('EIS')![k])} />
+                  <path class="trace" data-trace d={path(byCode.get('EIS')![k])} />
+                </svg>
+                {k === 'resp' && (
+                  <button type="button" class="tech-handle" role="slider" data-handle
+                    aria-label={T.handle.label.replace(/_/g, '')} aria-describedby="tech-help"
+                    aria-valuemin="2000" aria-valuemax="20000" aria-valuenow="10000" aria-valuetext="R_ct 10 kΩ, C_dl 100 nF"></button>
+                )}
+              </div>
+            ))}
+          </div>
+          <p class="tech-name"><span data-tech-name>{first.name}</span> <span class="tech-params mono" data-tech-params>{first.params.join(' · ')}</span></p>
+          <p class="tech-ro mono" data-tech-ro aria-live="polite"><Sub text="R_ct" /> 10{'\u202f'}kΩ · <Sub text="C_dl" /> 100{'\u202f'}nF · f<sub>max</sub> 159{'\u202f'}Hz</p>
+          <p class="sr-only" id="tech-help">{T.handle.help}</p>
+        </div>
+      </div>
+
+      <ul class="tech-grid" data-tech-grid>
+        {T.items.map((it) => {
+          const d = byCode.get(it.code)!;
+          return (
+            <li>
+              <p class="tg-name"><span class="tg-code mono">{it.code}</span>{it.name}</p>
+              <div class="tg-plots" aria-hidden="true">
+                <svg viewBox="0 0 160 100"><path class="grat" d={grid(150, 90, 6, 4, 5, 5)} /><path class="trace" d={toPath(d.exc, 150, 90).replace(/(\d+\.?\d*) (\d+\.?\d*)/g, (_, x, y) => `${(+x + 5).toFixed(1)} ${(+y + 5).toFixed(1)}`)} /></svg>
+                <svg viewBox="0 0 160 100"><path class="grat" d={grid(150, 90, 6, 4, 5, 5)} /><path class="trace" d={toPath(d.resp, 150, 90).replace(/(\d+\.?\d*) (\d+\.?\d*)/g, (_, x, y) => `${(+x + 5).toFixed(1)} ${(+y + 5).toFixed(1)}`)} /></svg>
+              </div>
+              <p class="tg-params mono">{it.params.join(' · ')}</p>
+            </li>
+          );
+        })}
+      </ul>
+      <p class="note">{T.note}</p>
+    </div>
+  </div>
+  <script type="application/json" id="tech-data" set:html={json}></script>
+</section>

@@ -1,9 +1,13 @@
 ---
+// Nagłówek przyklejony u góry: logo po lewej, spis sekcji, status prototypu,
+// język, motyw, aplikacja. Pod paskiem cienki przebieg = postęp czytania
+// (src/scripts/ui.ts). Linki w kolorze tuszu: akcent jest tylko na przyciskach
+// i danych, żeby główny przycisk był jedynym takim elementem na ekranie.
 import { CONTENT, type Lang } from '../i18n/content';
 import { APP_URL } from '../config';
 
 interface Props { lang: Lang; minimal?: boolean; edition: string }
-const { lang, minimal = false, edition } = Astro.props;
+const { lang, minimal = false } = Astro.props;
 const t = CONTENT[lang];
 const home = lang === 'pl' ? '/' : '/en/';
 const langs = [
@@ -13,16 +17,23 @@ const langs = [
 const name = lang === 'pl' ? 'Potencjostat AD5941' : 'AD5941 Potentiostat';
 const names = t.nav.themeNames;
 
+// przebieg postępu: sinusoida o rosnącej częstotliwości (jak przemiatanie EIS)
+const W = 1000, H = 6;
+let d = '';
+for (let i = 0; i <= 400; i++) {
+  const x = (i / 400) * W;
+  const ph = 2 * Math.PI * (6 * (i / 400) + 18 * (i / 400) ** 2);
+  d += `${i ? 'L' : 'M'}${x.toFixed(1)} ${(H / 2 - (H / 2 - 0.8) * Math.sin(ph)).toFixed(2)}`;
+}
+
 // Motyw: auto (jak system) → jasny → ciemny → auto. Wybór w localStorage
 // ('light' / 'dark'; brak wpisu = auto). Pierwsze ustawienie robi skrypt w <head>.
-const themeScript = `(function(){var b=document.getElementById('theme-toggle');if(!b)return;var v=b.querySelector('[data-v]');var N=${JSON.stringify(names)};var mq=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;function get(){try{return localStorage.getItem('theme')}catch(e){return null}}function apply(){var s=get();var m=s==='light'||s==='dark'?s:'auto';var eff=m==='auto'?(mq&&mq.matches?'dark':'light'):m;document.documentElement.setAttribute('data-theme',eff);v.textContent=N[m];b.setAttribute('data-mode',m)}b.hidden=false;apply();if(mq&&mq.addEventListener)mq.addEventListener('change',apply);b.addEventListener('click',function(){var s=get();var n=s==='light'?'dark':s==='dark'?null:'light';try{if(n)localStorage.setItem('theme',n);else localStorage.removeItem('theme')}catch(e){}apply()})})();`;
+// Zmiana motywu odsłania się kołem od przycisku (View Transitions), o ile
+// przeglądarka to umie i nie ustawiono „ogranicz ruch”.
+const themeScript = `(function(){var b=document.getElementById('theme-toggle');if(!b)return;var v=b.querySelector('[data-v]');var N=${JSON.stringify(names)};var d=document.documentElement;var mq=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;function get(){try{return localStorage.getItem('theme')}catch(e){return null}}function apply(){var s=get();var m=s==='light'||s==='dark'?s:'auto';var eff=m==='auto'?(mq&&mq.matches?'dark':'light'):m;d.setAttribute('data-theme',eff);v.textContent=N[m];b.setAttribute('data-mode',m)}b.hidden=false;apply();if(mq&&mq.addEventListener)mq.addEventListener('change',apply);b.addEventListener('click',function(){var s=get();var n=s==='light'?'dark':s==='dark'?null:'light';function go(){try{if(n)localStorage.setItem('theme',n);else localStorage.removeItem('theme')}catch(x){}apply()}var r=b.getBoundingClientRect();if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches){d.style.setProperty('--vt-x',(r.left+r.width/2)+'px');d.style.setProperty('--vt-y',(r.top+r.height/2)+'px');d.classList.add('theme-vt');document.startViewTransition(go).finished.finally(function(){d.classList.remove('theme-vt')})}else go()})})();`;
 ---
 <a class="skip" href="#main">{t.nav.skip}</a>
 <header class="masthead">
-  <div class="wrap doc-strip mono">
-    <span>{t.doc.kind}<span class="doc-name"><span class="sep" aria-hidden="true">/</span>{name}</span><span class="sep" aria-hidden="true">/</span>{t.doc.rev}</span>
-    <span class="doc-ed">{t.doc.edition} <time datetime={edition}>{edition}</time></span>
-  </div>
   <div class="wrap bar">
     <a class="brand" href={home}>
       <svg width="22" height="22" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 12 L5 4 L9 10 L15 2" stroke="currentColor" stroke-width="1.6" fill="none" /></svg>
@@ -38,6 +49,11 @@ const themeScript = `(function(){var b=document.getElementById('theme-toggle');i
       </nav>
     )}
     <div class="tools">
+      {!minimal && (
+        <a class="status mono" href="#faq-status">
+          <span class="status-dot" aria-hidden="true"></span><span class="status-long">{t.nav.status}</span><span class="status-short">{t.nav.statusShort}</span>
+        </a>
+      )}
       <ul class="langs mono" aria-label={lang === 'pl' ? 'Język' : 'Language'}>
         {langs.map((l) => (
           <li>
@@ -53,5 +69,10 @@ const themeScript = `(function(){var b=document.getElementById('theme-toggle');i
       <a class="tool-app" href={`${APP_URL}/`}>{t.nav.app}<span aria-hidden="true"> ↗</span></a>
     </div>
   </div>
+  {!minimal && (
+    <div class="progress" data-progress aria-hidden="true">
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none"><path d={d} /></svg>
+    </div>
+  )}
 </header>
 <script is:inline set:html={themeScript} />

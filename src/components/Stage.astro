@@ -1,0 +1,24 @@
+---
+// Miejsce modelu w sekcji. Na komputerze: prawa kolumna (strefa bez tekstu),
+// na telefonie: pas pod nagłówkiem sekcji. Bez JS i przy „ogranicz ruch”
+// pokazuje statyczny render (klatka kluczowa z public/frames/, z tego samego
+// GLB co scena WebGL). Ze sceną WebGL miejsce zostaje puste: model rysuje
+// płótno w tle (src/scripts/stage.ts), a ten element tylko rezerwuje miejsce.
+import { SHOTS, FRAMES_PER_SEGMENT } from '../data/shots';
+import { PARTS } from '../data/board';
+import anchors from '../../public/frames/anchors.json';
+
+interface Props { shot: string; label: string; eager?: boolean; numbered?: boolean; phoneOnly?: boolean; desktopOnly?: boolean }
+const { shot, label, numbered = false, phoneOnly = false, desktopOnly = false } = Astro.props;
+const frame = SHOTS.findIndex((s) => s.id === shot) * FRAMES_PER_SEGMENT;
+const src = `/frames/f-${String(frame).padStart(2, '0')}.webp`;
+const pts = (anchors.anchors[frame] ?? {}) as Record<string, [number, number] | null>;
+---
+<div class:list={['stage', `stage-${shot}`, { 'phone-only': phoneOnly, 'desktop-only': desktopOnly }]} data-stage={shot} role="img" aria-label={label}>
+  <div class="stage-box">
+    <img class="stage-img" src={src} width="720" height="720" alt="" loading="lazy" decoding="async" />
+    {numbered && PARTS.map((p, i) => pts[p.key] && (
+      <span class="stage-dot mono" style={`left:${(pts[p.key]![0] * 100).toFixed(2)}%;top:${(pts[p.key]![1] * 100).toFixed(2)}%`}>{i + 1}</span>
+    ))}
+  </div>
+</div>
