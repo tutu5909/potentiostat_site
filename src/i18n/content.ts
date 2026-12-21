@@ -41,7 +41,11 @@ export interface Content {
     axisY: string;
     tab: string;
     tabTitle: string;
+    readout: { title: string; f: string; re: string; im: string; replay: string };
+    figNote: string;
   };
+  signal: { start: string; scopes: Record<'about' | 'build' | 'steps' | 'tech' | 'specs' | 'compare', string> };
+  build: { label: string; h2: string; lead: string; counter: string; parts: Record<'afe' | 'mcu' | 'flash' | 'usb' | 'de9' | 'de15', { name: string; text: string }>; boardAlt: string; placeholder: string };
   statusLabel: string;
   about: { label: string; h2: string; lead: string; items: { title: string; text: string }[] };
   tech: { label: string; h2: string; lead: string; colWave: string; colTech: string; colParams: string; items: Tech[]; scripts: string };
@@ -82,6 +86,7 @@ const RAW: Record<Lang, Content> = {
       label: 'Spis treści',
       items: [
         { id: 'about', label: 'Opis' },
+        { id: 'build', label: 'Budowa' },
         { id: 'tech', label: 'Techniki' },
         { id: 'specs', label: 'Specyfikacja' },
         { id: 'figures', label: 'Ryciny' },
@@ -96,9 +101,9 @@ const RAW: Record<Lang, Content> = {
       skip: 'Przejdź do treści',
     },
     hero: {
-      label: 'Potencjostat AD5941 + RP2040',
-      h1: 'Tani potencjostat z EIS do 200 kHz, sterowany z\u00a0przeglądarki',
-      lead: 'Mała płytka USB-C do woltamperometrii i elektrochemicznej spektroskopii impedancyjnej. Podłączasz kabel, otwierasz stronę w Chrome i mierzysz – bez instalowania programów i bez konta.',
+      label: '01 — Pomiar na żywo',
+      h1: 'Tani potencjostat z EIS. Mierzy w\u00a0przeglądarce.',
+      lead: 'Płytka USB-C do woltamperometrii i spektroskopii impedancyjnej. Mierzysz w Chrome, bez instalacji i bez konta.',
       keyTitle: 'Najważniejsze parametry',
       key: [
         { k: 'EIS', v: `0,1${N}Hz – 200${N}kHz` },
@@ -118,6 +123,28 @@ const RAW: Record<Lang, Content> = {
       axisY: `−Z″ / kΩ`,
       tab: 'Tab. 1',
       tabTitle: 'Wybrane punkty widma z rys. 1',
+      figNote: 'Model z trybu demo aplikacji, nie pomiar z płytki.',
+      readout: { title: 'Odczyt', f: 'f', re: 'Z′', im: '−Z″', replay: 'Zmierz jeszcze raz' },
+    },
+    signal: {
+      start: 'sygnał → WE',
+      scopes: { about: 'E(t) · skok potencjału', build: 'AD5941 · sinus EIS', steps: 'USB · dane', tech: 'CV · trójkąt', specs: `DAC · krok 0,54${N}mV`, compare: 'skala log' },
+    },
+    build: {
+      label: '02 — Budowa',
+      h2: 'Co jest w środku',
+      lead: 'Sześć elementów, które robią cały pomiar. Przewiń, żeby rozłożyć płytkę.',
+      counter: 'Element',
+      boardAlt: 'Płytka z góry: AD5941, RP2040, flash, USB-C, złącza DE-9 i DE-15 HD',
+      placeholder: 'Model zastępczy, wymiary przybliżone – render z KiCada wkrótce.',
+      parts: {
+        afe: { name: 'AD5941', text: 'Analogowy front-end: potencjostat i EIS do 200 kHz w jednym układzie.' },
+        mcu: { name: 'RP2040', text: 'Mikrokontroler: prowadzi pomiar i rozmawia z komputerem przez USB.' },
+        flash: { name: 'Flash 16 MB', text: 'Firmware i kalibracja zakresów prądu.' },
+        usb: { name: 'USB-C', text: 'Zasilanie i dane; bezpiecznik 500 mA, ochrona ESD.' },
+        de9: { name: 'DE-9', text: 'Elektrody: pracująca (WE), odniesienia (RE), pomocnicza (CE).' },
+        de15: { name: 'DE-15 HD', text: 'Rozszerzenia: 4 × AIN, 4 × AFE, I²C, 3,3 V z aplikacji.' },
+      },
     },
     statusLabel: 'Status',
     about: {
@@ -242,7 +269,7 @@ const RAW: Record<Lang, Content> = {
       colPos: 'Poz.',
       colItem: 'Opis',
       colQty: 'Szt.',
-      noElectrodes: 'Elektrod nie dołączamy: pasuje każda celka trójelektrodowa (pytanie 7.3).',
+      noElectrodes: 'Elektrod nie dołączamy: pasuje każda celka trójelektrodowa (pytanie 9.3).',
       listH3: 'Lista zainteresowanych',
       listLead: 'Napisz, do czego chcesz użyć potencjostatu. Damy znać, gdy płytki będą gotowe do sprzedaży.',
       listButton: 'Zapisz się mailem',
@@ -300,6 +327,7 @@ const RAW: Record<Lang, Content> = {
       label: 'Contents',
       items: [
         { id: 'about', label: 'Overview' },
+        { id: 'build', label: 'Inside' },
         { id: 'tech', label: 'Techniques' },
         { id: 'specs', label: 'Specifications' },
         { id: 'figures', label: 'Figures' },
@@ -314,9 +342,9 @@ const RAW: Record<Lang, Content> = {
       skip: 'Skip to content',
     },
     hero: {
-      label: 'AD5941 + RP2040 potentiostat',
-      h1: 'Low-cost potentiostat with EIS up to 200 kHz, run from your browser',
-      lead: 'A small USB-C board for voltammetry and electrochemical impedance spectroscopy. Plug it in, open the page in Chrome and measure – nothing to install, no account.',
+      label: '01 — Live measurement',
+      h1: 'Low-cost potentiostat with EIS. Measures in your browser.',
+      lead: 'A USB-C board for voltammetry and impedance spectroscopy. You measure in Chrome – nothing to install, no account.',
       keyTitle: 'Key parameters',
       key: [
         { k: 'EIS', v: `0.1${N}Hz – 200${N}kHz` },
@@ -336,6 +364,28 @@ const RAW: Record<Lang, Content> = {
       axisY: `−Z″ / kΩ`,
       tab: 'Table 1',
       tabTitle: 'Selected points of the spectrum in Fig. 1',
+      figNote: 'Model from the app’s demo mode, not a board measurement.',
+      readout: { title: 'Reading', f: 'f', re: 'Z′', im: '−Z″', replay: 'Measure again' },
+    },
+    signal: {
+      start: 'signal → WE',
+      scopes: { about: 'E(t) · potential step', build: 'AD5941 · EIS sine', steps: 'USB · data', tech: 'CV · triangle', specs: `DAC · 0.54${N}mV step`, compare: 'log scale' },
+    },
+    build: {
+      label: '02 — Inside',
+      h2: 'What is inside',
+      lead: 'Six parts do the whole measurement. Scroll to take the board apart.',
+      counter: 'Part',
+      boardAlt: 'Board top view: AD5941, RP2040, flash, USB-C, DE-9 and DE-15 HD connectors',
+      placeholder: 'Placeholder model, approximate dimensions – KiCad render coming.',
+      parts: {
+        afe: { name: 'AD5941', text: 'Analog front end: potentiostat and EIS up to 200 kHz in one chip.' },
+        mcu: { name: 'RP2040', text: 'Microcontroller: runs the measurement and talks to the computer over USB.' },
+        flash: { name: '16 MB flash', text: 'Firmware and current-range calibration.' },
+        usb: { name: 'USB-C', text: 'Power and data; 500 mA fuse, ESD protection.' },
+        de9: { name: 'DE-9', text: 'Electrodes: working (WE), reference (RE), counter (CE).' },
+        de15: { name: 'DE-15 HD', text: 'Expansion: 4 × AIN, 4 × AFE, I²C, 3.3 V from the app.' },
+      },
     },
     statusLabel: 'Status',
     about: {
@@ -460,7 +510,7 @@ const RAW: Record<Lang, Content> = {
       colPos: 'Item',
       colItem: 'Description',
       colQty: 'Qty',
-      noElectrodes: 'Electrodes are not included: any three-electrode cell fits (question 7.3).',
+      noElectrodes: 'Electrodes are not included: any three-electrode cell fits (question 9.3).',
       listH3: 'Interest list',
       listLead: 'Tell us what you would use the potentiostat for. We will let you know when boards are ready to sell.',
       listButton: 'Join by e-mail',

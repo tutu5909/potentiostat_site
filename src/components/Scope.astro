@@ -1,0 +1,17 @@
+---
+// Mały „ekran oscyloskopu” przy numerze sekcji: przebieg pasujący do treści
+// sekcji. Kształt liczony przy budowie (src/data/waves.ts), więc bez JS przebieg
+// jest po prostu widoczny. Ze skryptem rysuje się od lewej, gdy dojdzie do niego
+// linia sygnału (src/scripts/signal.ts). Element dekoracyjny: aria-hidden.
+import { scopePath, SCOPE, type ScopeShape } from '../data/waves';
+interface Props { shape: ScopeShape; caption: string }
+const { shape, caption } = Astro.props;
+---
+<span class="scope" data-scope={shape} aria-hidden="true">
+  <span class="scope-tap"></span>
+  <svg class="scope-wave" viewBox={`0 0 ${SCOPE.w} ${SCOPE.h}`} preserveAspectRatio="none" focusable="false">
+    <path d={scopePath(shape)} />
+  </svg>
+  <span class="scope-dot"></span>
+  <span class="scope-cap">{caption}</span>
+</span>

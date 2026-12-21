@@ -32,7 +32,7 @@ const themeScript = `(function(){var b=document.getElementById('theme-toggle');i
       <nav class="toc" aria-label={t.nav.label}>
         <ol>
           {t.nav.items.map((it, i) => (
-            <li><a href={`#${it.id}`}><span class="toc-no mono">{String(i + 1).padStart(2, '0')}</span>{it.label}</a></li>
+            <li><a href={`#${it.id}`}><span class="toc-no mono">{String(i + 2).padStart(2, '0')}</span>{it.label}</a></li>
           ))}
         </ol>
       </nav>

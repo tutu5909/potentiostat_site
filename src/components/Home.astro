@@ -5,6 +5,10 @@ import Footer from './Footer.astro';
 import Nyquist from './Nyquist.astro';
 import Wave from './Wave.astro';
 import Sub from './Sub.astro';
+import BoardTop from './BoardTop.astro';
+import SignalLine from './SignalLine.astro';
+import Scope from './Scope.astro';
+import { PARTS } from '../data/board';
 import { CONTENT, type Lang } from '../i18n/content';
 import { APP_URL, DEMO_URL, INTEREST_EMAIL, KIT, PRICE, STATUS } from '../config';
 import { OURS, COMPETITORS, ROWS, CHECKED } from '../data/comparison';
@@ -19,7 +23,8 @@ const path = lang === 'pl' ? '/' : '/en/';
 const status = STATUS[lang];
 const devices = [OURS, ...COMPETITORS];
 const mailto = `mailto:${INTEREST_EMAIL}?subject=${encodeURIComponent(t.price.listSubject)}`;
-const no = (id: string) => String(t.nav.items.findIndex((it) => it.id === id) + 1).padStart(2, '0');
+// 01 to hero, sekcje od 02
+const no = (id: string) => String(t.nav.items.findIndex((it) => it.id === id) + 2).padStart(2, '0');
 const label = (id: string) => t.nav.items.find((it) => it.id === id)!.label;
 const sup = ['¹', '²', '³', '⁴', '⁵'];
 // Numery przypisów źródeł w porównaniu: kolejno po producentach.
@@ -47,47 +52,37 @@ const points = [100_000, 1000, F_PEAK, 10, 1].map((f) => {
 <Base lang={lang} title={t.meta.title} description={t.meta.description} path={path} jsonLd={productJsonLd(lang, path)}>
   <Header lang={lang} edition={EDITION} />
   <main id="main" class="wrap">
+    <SignalLine start={t.signal.start} />
 
     <section class="hero">
-      <div class="hero-text">
+      <div class="hero-head">
         <p class="kicker mono">{t.hero.label}</p>
         <h1>{t.hero.h1}</h1>
-        <p class="hero-lead">{t.hero.lead}</p>
-        <dl class="keyspec" aria-label={t.hero.keyTitle}>
-          {t.hero.key.map((k) => <div><dt>{k.k}</dt><dd class="mono">{k.v}</dd></div>)}
-        </dl>
-        <div class="buy">
-          <p class="buy-price"><span class="price-amount">{PRICE.label[lang]}</span><span class="buy-note">{PRICE.note[lang]}</span></p>
-          <p class="buy-actions">
-            <a class="btn" href={DEMO_URL}>{t.hero.demo}<span aria-hidden="true">→</span></a>
-            <a class="link-arrow" href={`${APP_URL}/`}>{t.hero.app}<span aria-hidden="true"> ↗</span></a>
-          </p>
-          <p class="fine">{t.hero.demoNote}</p>
-        </div>
       </div>
-      <div class="hero-fig">
-        <figure class="fig">
-          <div class="fig-plot">
-            <Nyquist variant="full" axisX={t.hero.axisX} axisY={t.hero.axisY} alt={t.hero.figAlt} />
-            <Nyquist variant="compact" axisX={t.hero.axisX} axisY={t.hero.axisY} alt={t.hero.figAlt} />
-          </div>
-          <figcaption><span class="fig-no mono">{t.hero.fig}</span> {t.hero.figTitle}. <Sub text={t.hero.figCaption} /></figcaption>
-        </figure>
-        <table class="dt pts">
-          <caption><span class="fig-no mono">{t.hero.tab}</span> {t.hero.tabTitle}</caption>
-          <thead>
-            <tr>
-              <th scope="col" class="num"><i>f</i> / Hz</th>
-              <th scope="col" class="num">Z′ / Ω</th>
-              <th scope="col" class="num">{MINUS}Z″ / Ω</th>
-              <th scope="col" class="num">|Z| / Ω</th>
-              <th scope="col" class="num">φ / °</th>
-            </tr>
-          </thead>
-          <tbody>
-            {points.map((p) => <tr><th scope="row" class="num mono">{p.f}</th><td class="num mono">{p.re}</td><td class="num mono">{p.im}</td><td class="num mono">{p.mag}</td><td class="num mono">{p.phi}</td></tr>)}
-          </tbody>
-        </table>
+      <div class="hero-copy">
+        <p class="hero-lead">{t.hero.lead}</p>
+        <p class="price-tag mono"><span class="price-amount">{PRICE.label[lang]}</span><span class="buy-note">{PRICE.note[lang]}</span></p>
+        <p class="buy-actions">
+          <a class="btn" href={DEMO_URL}>{t.hero.demo}<span aria-hidden="true">→</span></a>
+          <a class="link-arrow" href={`${APP_URL}/`}>{t.hero.app}<span aria-hidden="true"> ↗</span></a>
+        </p>
+      </div>
+      <figure class="hero-plot" data-live>
+        <div class="fig-plot" tabindex="0" aria-describedby="readout">
+          <Nyquist variant="full" axisX={t.hero.axisX} axisY={t.hero.axisY} alt={t.hero.figAlt} />
+          <Nyquist variant="compact" axisX={t.hero.axisX} axisY={t.hero.axisY} alt={t.hero.figAlt} />
+        </div>
+        <div class="readout mono" id="readout" data-readout data-locale={t.dateLocale}>
+          <span class="ro-k">{t.hero.readout.f}</span><span class="ro-v" data-ro="f">{points[2].f}{'\u202f'}Hz</span>
+          <span class="ro-k">{t.hero.readout.re}</span><span class="ro-v" data-ro="re">{points[2].re}{'\u202f'}Ω</span>
+          <span class="ro-k">{t.hero.readout.im}</span><span class="ro-v" data-ro="im">{points[2].im}{'\u202f'}Ω</span>
+        </div>
+        <figcaption><span class="fig-no mono">{t.hero.fig}</span> {t.hero.figTitle}. {t.hero.figNote}</figcaption>
+      </figure>
+      <div class="hero-board" aria-hidden="false">
+        <div class="board-tilt">
+          <BoardTop origin label={t.build.boardAlt} />
+        </div>
       </div>
     </section>
 
@@ -97,7 +92,7 @@ const points = [100_000, 1000, F_PEAK, 10, 1].map((f) => {
     </aside>
 
     <section id="about" class="sec" aria-labelledby="about-h">
-      <p class="sec-margin mono" aria-hidden="true"><span class="sec-no">{no('about')}</span>{label('about')}</p>
+      <p class="sec-margin mono" aria-hidden="true"><span class="sec-no">{no('about')}</span>{label('about')}<Scope shape="pulse" caption={t.signal.scopes.about} /></p>
       <div class="sec-body">
         <h2 id="about-h">{t.about.h2}</h2>
         <p class="lead">{t.about.lead}</p>
@@ -109,8 +104,42 @@ const points = [100_000, 1000, F_PEAK, 10, 1].map((f) => {
       </div>
     </section>
 
+    <section id="build" class="sec scene-build" aria-labelledby="build-h" data-build>
+      <div class="build-sticky">
+        <div class="sec-margin mono" aria-hidden="true"><span class="sec-no">{no('build')}</span>{label('build')}<Scope shape="sine" caption={t.signal.scopes.build} /></div>
+        <div class="build-body">
+          <header class="build-head">
+            <h2 id="build-h">{t.build.h2}</h2>
+            <p class="lead">{t.build.lead}</p>
+          </header>
+          <div class="build-stage">
+            <div class="build-view" data-build-view>
+              <BoardTop numbered label={t.build.boardAlt} class="build-static" />
+              <svg class="build-leaders" data-build-leaders aria-hidden="true"></svg>
+            </div>
+            <div class="build-side">
+              <p class="build-count mono" aria-hidden="true"><span data-build-n>6</span>{'\u202f'}/{'\u202f'}6</p>
+              <ol class="build-list">
+                {PARTS.map((p, i) => (
+                  <li data-part={p.key}>
+                    <button type="button" class="build-item" data-part={p.key}>
+                      <span class="build-no mono">{i + 1}</span>
+                      <span class="build-name">{t.build.parts[p.key].name}<span class="build-ref mono">{p.ref}</span></span>
+                      <span class="build-text">{t.build.parts[p.key].text}</span>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+              <p class="note">{t.build.placeholder}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
     <section id="tech" class="sec" aria-labelledby="tech-h">
-      <p class="sec-margin mono" aria-hidden="true"><span class="sec-no">{no('tech')}</span>{label('tech')}</p>
+      <p class="sec-margin mono" aria-hidden="true"><span class="sec-no">{no('tech')}</span>{label('tech')}<Scope shape="triangle" caption={t.signal.scopes.tech} /></p>
       <div class="sec-body">
         <h2 id="tech-h">{t.tech.h2}</h2>
         <p class="lead">{t.tech.lead}</p>
@@ -133,7 +162,7 @@ const points = [100_000, 1000, F_PEAK, 10, 1].map((f) => {
     </section>
 
     <section id="specs" class="sec" aria-labelledby="specs-h">
-      <p class="sec-margin mono" aria-hidden="true"><span class="sec-no">{no('specs')}</span>{label('specs')}</p>
+      <p class="sec-margin mono" aria-hidden="true"><span class="sec-no">{no('specs')}</span>{label('specs')}<Scope shape="stairs" caption={t.signal.scopes.specs} /></p>
       <div class="sec-body">
         <h2 id="specs-h">{t.specs.h2}</h2>
         <p class="lead">{t.specs.lead}</p>
@@ -178,7 +207,7 @@ const points = [100_000, 1000, F_PEAK, 10, 1].map((f) => {
     </section>
 
     <section id="compare" class="sec" aria-labelledby="compare-h">
-      <p class="sec-margin mono" aria-hidden="true"><span class="sec-no">{no('compare')}</span>{label('compare')}</p>
+      <p class="sec-margin mono" aria-hidden="true"><span class="sec-no">{no('compare')}</span>{label('compare')}<Scope shape="chirp" caption={t.signal.scopes.compare} /></p>
       <div class="sec-body">
         <h2 id="compare-h">{t.compare.h2}</h2>
         <p class="lead">{t.compare.lead}</p>
@@ -227,6 +256,7 @@ const points = [100_000, 1000, F_PEAK, 10, 1].map((f) => {
           <div class="order-main">
             <p class="order-price"><span class="price-amount">{PRICE.label[lang]}</span></p>
             <p class="order-note">{PRICE.note[lang]}</p>
+            <p class="order-cta"><a class="btn" href={DEMO_URL} data-signal-end>{t.hero.demo}<span aria-hidden="true">→</span></a></p>
             <h3 class="h-small mono">{t.price.kitTitle}</h3>
             <table class="dt kit">
               <thead><tr><th scope="col" class="num">{t.price.colPos}</th><th scope="col">{t.price.colItem}</th><th scope="col" class="num">{t.price.colQty}</th></tr></thead>
@@ -239,7 +269,7 @@ const points = [100_000, 1000, F_PEAK, 10, 1].map((f) => {
           <div class="order-list">
             <h3>{t.price.listH3}</h3>
             <p>{t.price.listLead}</p>
-            <p><a class="btn" href={mailto}>{t.price.listButton}<span aria-hidden="true">→</span></a></p>
+            <p><a class="btn btn-ghost" href={mailto}>{t.price.listButton}<span aria-hidden="true">→</span></a></p>
             <p class="fine">{t.price.listNote} <a class="mono" href={`mailto:${INTEREST_EMAIL}`}>{INTEREST_EMAIL}</a></p>
           </div>
         </div>
@@ -266,3 +296,11 @@ const points = [100_000, 1000, F_PEAK, 10, 1].map((f) => {
   </main>
   <Footer lang={lang} edition={EDITION} />
 </Base>
+<script>
+  import { initLive } from '../scripts/live';
+  import { initBuild } from '../scripts/build';
+  import { initHero } from '../scripts/hero';
+  initHero();
+  initLive();
+  initBuild();
+</script>
