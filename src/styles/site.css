@@ -553,11 +553,34 @@ html:not(.stage-live) .stage-canvas { opacity: 0 !important; }
   .numbers div:nth-child(2n) { padding-left: 16px; border-left: 1px solid var(--line); }
   .tech-on { height: 400vh; }
   .tech-on .tech-pin { padding: 5vh 0 12px; align-content: start; }
-  .tech-name { min-height: 2.7em; align-content: flex-start; }
+  .tech-name { min-height: 3.05em; flex-direction: column; align-items: flex-start; } /* parametry zawsze pod nazwą (28,8 + 4 + 21,6 px): przełączanie technik nic nie przesuwa */
   .tech-on .tech-pin .lead, .tech-on .tech-pin .note { display: none; }
   .tech-plots { gap: 10px; }
   .scope-plot .ax { font-size: 15px; }
   .tech-grid { grid-template-columns: 1fr; }
+}
+/* telefon i tablet w pionie: przypięty blok wypełnia ekran między nagłówkiem a dolnym paskiem.
+   Dwa kanały oscyloskopu jeden pod drugim (pobudzenie nad odpowiedzią); szerokość każdego wykresu
+   z miejsca, które zostaje (jednostki kontenera), proporcje 320 : 200 jak w SVG, bo uchwyt na
+   wykresie EIS jest ustawiany w procentach tego pola. Niskie okna (telefon w poziomie) zostają przy
+   wykresach obok siebie. */
+@media (max-width: 860px) and (min-height: 600px) {
+  .tech-on .tech-pin {
+    display: flex; flex-direction: column;
+    padding: 4vh 0 calc(64px + 16px + env(safe-area-inset-bottom)); /* 64 px: dolny pasek */
+  }
+  .tech-on .tech-pin > .sec-text { flex: 1 1 auto; min-height: 0; }
+  .tech-on .tech-live:not([hidden]) { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 16px; }
+  .tech-on .tech-panel { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 4px; }
+  .tech-on .tech-plots {
+    flex: 1 1 auto; min-height: 0; container-type: size; margin-bottom: 8px;
+    grid-template-columns: minmax(0, 1fr); align-content: center; gap: 10px;
+  }
+  .tech-on .scope-plot { width: min(100cqw, (50cqh - 5px) * 1.6); aspect-ratio: 320 / 200; }
+  .tech-on .scope-plot svg { height: 100%; }
+}
+@media (max-width: 400px) {
+  .tab { padding: 0 6px; } /* siedem zakładek w jednej linii od 360 px (każda nadal ≥ 44 px) */
 }
 
 @media (max-width: 600px) {
@@ -567,6 +590,9 @@ html:not(.stage-live) .stage-canvas { opacity: 0 !important; }
   .screen .readout, .readout { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto auto; grid-auto-flow: column; row-gap: 0; border-top: 1px solid var(--line); padding-top: 10px; }
   .axis-row { grid-template-columns: 1fr; min-height: 0; padding-top: 12px; }
   .axis-track { margin: 0 24px; }
+  /* podpis przy końcu osi i podpowiedź w skrajnej tercji biegną od kropki do środka, nie za ekran */
+  .mk.at-l .mk-name, .mk.tip-l .mk-tip { transform: translateX(-12px); }
+  .mk.at-r .mk-name, .mk.tip-r .mk-tip { transform: translateX(calc(-100% + 12px)); }
 
   .spec { width: 100%; margin: 0; }
   .spec, .spec tbody, .spec tr { display: block; }

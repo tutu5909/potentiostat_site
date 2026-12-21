@@ -52,7 +52,7 @@ const sources = COMPETITORS.flatMap((d) => d.sources.map((s, i) => ({ d, s, k: s
         <span class="axis-line" aria-hidden="true"></span>
         {a.ticks.map(([v, l]) => <span class="tick" style={`--x:${pos(a, v).toFixed(4)}`} aria-hidden="true">{l}</span>)}
         {groups.map((g, gi) => (
-          <span class:list={['mk', { ours: g.ds.some((d) => d.ours), none: g.none, below: gi % 2 === 1 }]} style={`--x:${g.x.toFixed(4)}`}>
+          <span class:list={['mk', { ours: g.ds.some((d) => d.ours), none: g.none, below: gi % 2 === 1, 'at-l': g.x < 0.1, 'at-r': g.x > 0.9, 'tip-l': g.x < 0.34, 'tip-r': g.x > 0.66 }]} style={`--x:${g.x.toFixed(4)}`}>
             <button type="button" class="mk-dot" aria-describedby={`tip-${a.key}-${gi}`}>
               <span class="sr-only">{g.ds.map(short).join(', ')}: {g.ds.map(a.show).join('; ')}</span>
             </button>

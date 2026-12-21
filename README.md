@@ -75,7 +75,7 @@ Ruch ma prowadzić do celu albo coś tłumaczyć. Jeśli nie pomaga szybciej zro
   - gradienty, plamy (blobs), glassmorphism, cienie;
   - pętle przy tekście.
 - **Przejścia:** zmiana języka PL ↔ EN przez View Transitions, zmiana motywu odsłania się kołem od przycisku. Obie tylko w przeglądarkach, które to umieją.
-- **„Ogranicz ruch” (prefers-reduced-motion):** wszystko statyczne. Zamiast WebGL są statyczne rendery płytki z numerami, zamiast oscyloskopu siatka 7 technik, wykres od razu pełny. Bez JS jest tak samo.
+- **„Ogranicz ruch” (prefers-reduced-motion):** wszystko statyczne. Zamiast WebGL są statyczne rendery płytki z numerami, zamiast oscyloskopu siatka 7 technik, wykres od razu pełny. Bez JS jest tak samo. Tę samą siatkę technik dostaje niskie okno poniżej 1200 px (telefon w poziomie, wysokość < 600 px), bo przypięty ekran oscyloskopu się w nim nie mieści.
 - **Wydajność:**
   - model rysuje się tylko, gdy coś się zmienia;
   - DPR najwyżej 2 (1,5 na telefonie);
@@ -150,7 +150,7 @@ Sprawdzają:
 - że Monaspace jest tylko w odczytach i w kodzie, a cyfry Mona Sans są zwykłe;
 - że efekt „odczytu” w Specyfikacji niczego nie przesuwa;
 - dolny pasek na telefonie: 56–64 px, pojawia się po hero, chowa się w Cenie i w stopce;
-- brak przewijania w poziomie na 360, 390 i 820 px;
+- brak przewijania w poziomie na 360, 390 i 820 px i żaden tekst poza oknem (także w rozwiniętych blokach i w podpowiedziach na osiach porównania);
 - nawigację: najwyżej 5 pozycji, działający link „Przejdź do treści”, menu na telefonie zamykane Esc z powrotem fokusu;
 - rozmiar JS bez three.js (≤ 120 KB gzip), modelu (≤ 2 MB) i klatek (≤ 1 MB).
 
@@ -221,7 +221,8 @@ src/pages/                 /, /en/, 404, sitemap.xml
 public/                    CNAME, robots.txt, favicon, og.png
 scripts/make-og.mjs        generator obrazka podglądu linku
 scripts/subset-fonts.py    przycinanie fontów do potrzebnych znaków
-docs/screenshots/          zrzuty ekranu przed i po przeprojektowaniu
+docs/screenshots/          zrzuty ekranu (v5-*: pierwszy ekran, wersje rozmyte, przegląd sekcji)
+docs/preview/              nagrania przewijania (v5-*.mp4: komputer i telefon, oba motywy)
 docs/                      zasady UX, storyboard, test 5 sekund, zrzuty
 tests/                     testy (node --test; browser.test.mjs w Chromium)
 ```

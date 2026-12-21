@@ -41,9 +41,17 @@ export function initTech() {
     };
   });
 
-  live.hidden = false;
-  grid.hidden = true;
-  sec.classList.add('tech-on');
+  // Niskie okno poniżej 1200 px (telefon w poziomie): przypięty ekran się nie mieści
+  // (nagłówek i dolny pasek zabierają połowę wysokości), więc zostaje statyczna siatka
+  // wszystkich technik, jak bez JS. Obrót telefonu przełącza tryb w locie.
+  const shortMq = matchMedia('(max-width: 1199px) and (max-height: 599px)');
+  const pinned = () => !shortMq.matches;
+  const setMode = () => {
+    live.hidden = !pinned();
+    grid.hidden = pinned();
+    sec.classList.toggle('tech-on', pinned());
+  };
+  setMode();
 
   const { P } = D;
   const pts = (flat: number[]): Pt[] => { const o: Pt[] = []; for (let i = 0; i < flat.length; i += 2) o.push([flat[i], flat[i + 1]]); return o; };
@@ -170,6 +178,7 @@ export function initTech() {
 
   addEventListener('scroll', kick, { passive: true });
   addEventListener('resize', () => { measure(); draw(true); scope(); });
+  shortMq.addEventListener('change', () => { setMode(); measure(); draw(true); scope(); });
   new ResizeObserver(() => { measure(); draw(true); scope(); }).observe(document.body);
   measure();
   updateEis();

@@ -360,14 +360,44 @@ test('Specyfikacja: efekt „odczytu” nie przesuwa znaków ani pola (cyfry zwy
 
 // ── strona nie jest szersza od ekranu (inaczej telefon pomniejsza cały widok) ──
 for (const [lang, path] of Object.entries(PAGES)) {
-  test(`${lang}: telefon 360 i 390 px, tablet 820 px – bez przewijania w poziomie`, async () => {
+  test(`${lang}: telefon 360 i 390 px, tablet 820 px – bez przewijania w poziomie, żaden tekst nie wychodzi za okno`, async () => {
     for (const width of [360, 390, 820]) {
       const { ctx, page, errors } = await open({ ...PHONE, viewport: { width, height: 844 } }, path);
       await page.waitForTimeout(300);
       const w = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
+      // tekst poza oknem nie daje przewijania (strona przycina w poziomie), więc liczymy prostokąty linii;
+      // bloki rozwinięte (akordeon z name otwiera jedną pozycję naraz: kolejno), podpowiedzi na osiach z fokusem
+      const clipped = await page.evaluate(async () => {
+        const bad = new Set();
+        const scroller = (el) => { for (let e = el.parentElement; e; e = e.parentElement) if (/auto|scroll/.test(getComputedStyle(e).overflowX)) return true; return false; };
+        const out = (q) => q.width > 0 && (q.left < -0.5 || q.right > innerWidth + 0.5);
+        const check = () => {
+          const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+          for (let n = tw.nextNode(); n; n = tw.nextNode()) {
+            const el = n.parentElement;
+            if (!n.textContent.trim() || !el.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || el.closest('.sr-only, .skip') || scroller(el)) continue;
+            const r = document.createRange(); r.selectNodeContents(n);
+            for (const q of r.getClientRects()) if (out(q)) bad.add(`${el.tagName}.${el.className}: ${n.textContent.trim().slice(0, 40)}`);
+          }
+        };
+        const groups = new Map();
+        for (const d of document.querySelectorAll('details')) { const k = d.getAttribute('name') ?? d; groups.set(k, [...(groups.get(k) ?? []), d]); }
+        const rounds = Math.max(1, ...[...groups.values()].map((g) => g.length));
+        for (let i = 0; i < rounds; i++) {
+          for (const g of groups.values()) if (g[i]) g[i].open = true;
+          await new Promise((r) => setTimeout(r, 350));
+          check();
+        }
+        for (const mk of document.querySelectorAll('.mk')) {
+          mk.querySelector('.mk-dot').focus();
+          if (out(mk.querySelector('.mk-tip').getBoundingClientRect())) bad.add(`podpowiedź: ${mk.querySelector('.mk-name').textContent.trim()}`);
+        }
+        return [...bad];
+      });
       await ctx.close();
       assert.deepEqual(errors, []);
       assert.equal(w[0], width, `${width} px: szerokość strony ${w[0]} px (okno ${w[1]} px)`);
+      assert.deepEqual(clipped, [], `${width} px: tekst poza oknem`);
     }
   });
 }
