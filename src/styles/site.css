@@ -224,7 +224,7 @@ a:hover { text-decoration-thickness: 2px; text-decoration-color: currentColor; }
 
 main { position: relative; z-index: 0; }
 .stage-fx { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
-.stage-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; transition: opacity var(--dur-3) linear; }
+.stage-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 html:not(.stage-live) .stage-canvas { opacity: 0 !important; }
 .stage-frame { position: absolute; left: 0; top: 0; width: 720px; height: 720px; transform-origin: 0 0; transition: opacity var(--dur-3) linear; }
 .stage-overlay { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
@@ -288,7 +288,18 @@ html:not(.stage-live) .stage-canvas { opacity: 0 !important; }
 .hero-lead { font-size: clamp(19px, 1.55vw, 22px); line-height: 1.45; color: var(--muted); max-width: 26em; }
 .price-tag { color: var(--ink); white-space: nowrap; font-family: var(--sans); font-weight: 600; }
 .hero .cta { margin-top: 6px; }
-.hero > .stage { grid-column: 8 / -1; grid-row: 1; align-self: end; aspect-ratio: 1; width: 100%; margin-bottom: -18vh; }
+/* komputer: render statyczny leży dokładnie tam, gdzie scena WebGL rysuje ujęcie „hero”
+   (SHOTS.hero.place: środek 79 % kolumny × 82 % wysokości okna, bok min(50 % kolumny, 110 % okna)),
+   więc podmiana obrazka na płótno jest niewidoczna; model wystaje poza dolną krawędź ekranu */
+@media (min-width: 861px) {
+  .hero { position: relative; container-type: inline-size; }
+  .hero > .stage {
+    --side: min(50cqw, 110vh);
+    position: absolute; width: var(--side); aspect-ratio: 1;
+    left: calc(79cqw - var(--side) / 2);
+    top: calc(82vh - var(--head) - var(--side) / 2);
+  }
+}
 
 /* ── 02 Co to jest ────────────────────────────────────────── */
 
@@ -593,12 +604,12 @@ html:not(.stage-live) .stage-canvas { opacity: 0 !important; }
 
 /* scena żywa: statyczne rendery na komputerze chowają się, model rysuje płótno */
 @media (min-width: 861px) {
-  .stage-live .stage .stage-img, .stage-live .stage .stage-dot { visibility: hidden; }
+  .stage-done .stage .stage-img, .stage-done .stage .stage-dot { visibility: hidden; }
 }
 @media (max-width: 860px) {
   .stage-frame { display: none; }
-  .stage-live .stage .stage-dot { visibility: hidden; }
-  [data-stage-mode='gl'].stage-live .stage .stage-img { visibility: hidden; }
+  .stage-done .stage .stage-dot { visibility: hidden; }
+  [data-stage-mode='gl'].stage-done .stage .stage-img { visibility: hidden; }
 }
 
 /* przejścia między stronami (PL ↔ EN) i odsłonięcie motywu kołem */

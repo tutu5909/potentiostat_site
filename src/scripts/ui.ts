@@ -45,7 +45,7 @@ function stickyCta() {
   const io = new IntersectionObserver((es) => {
     for (const e of es) e.isIntersecting ? seen.add(e.target) : seen.delete(e.target);
     update();
-  });
+  }, { rootMargin: '0px 0px 120px 0px' }); // chowa się, zanim przycisk w treści wejdzie na ekran
   blockers.forEach((b) => io.observe(b));
 }
 

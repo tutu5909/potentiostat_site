@@ -335,6 +335,13 @@ export function initStage() {
     if (!raf && !document.hidden) raf = requestAnimationFrame(frame);
   };
 
+  // podmiana bez mrugnięcia: render statyczny i płótno mają ten sam kadr, więc zamiana jest
+  // natychmiastowa, ale dopiero po narysowaniu pierwszej klatki (dwa rAF)
+  const reveal = async () => {
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    root.classList.add('stage-live', 'stage-done');
+  };
+
   // ── zdarzenia ──
   addEventListener('scroll', kick, { passive: true });
   addEventListener('resize', () => { measure(); kick(); });
@@ -361,8 +368,8 @@ export function initStage() {
     if (mode === 'frames') {
       await loadAnchors.catch(() => {});
       frameImg.hidden = false;
-      root.classList.add('stage-live');
       kick();
+      await reveal();
       // dociągnij całą sekwencję w tle (ok. 0,5 MB), żeby przewijanie nie czekało na sieć
       const idle = (window as any).requestIdleCallback ?? ((f: () => void) => setTimeout(f, 300));
       idle(() => { for (let i = 0; i < FRAME_COUNT; i++) { const im = new Image(); im.decoding = 'async'; im.src = frameUrl(i); } });
@@ -373,8 +380,8 @@ export function initStage() {
       const accent = getComputedStyle(root).getPropertyValue('--accent').trim() || '#00704a';
       gl = await createStage(canvas, accent);
       measure();
-      root.classList.add('stage-live');
       kick();
+      await reveal();
     } catch {
       // brak WebGL w praktyce albo błąd modelu: zostają statyczne rendery
       root.dataset.stageMode = 'static';
