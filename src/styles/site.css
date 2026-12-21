@@ -527,7 +527,7 @@ html:not(.stage-live) .stage-canvas { opacity: 0 !important; }
 
 #price { min-height: 100vh; align-content: center; }
 #price .sec-text { gap: 20px; }
-.h2-price { display: block; font-family: var(--mono); font-weight: 500; letter-spacing: -0.04em; font-size: 1.12em; margin-top: 0.08em; }
+.h2-price { display: block; font-weight: 600; letter-spacing: -0.035em; font-size: 1.15em; margin-top: 0.06em; font-variant-numeric: tabular-nums lining-nums; }
 .price-note { font-size: 16px; color: var(--muted); margin-top: -8px; }
 .kit-title { font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 400; margin-top: 12px; }
 .kit { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule-strong); max-width: 34em; }
@@ -650,7 +650,9 @@ html:not(.stage-live) .stage-canvas { opacity: 0 !important; }
     background: var(--paper); border-bottom: 1px solid var(--rule);
   }
   .hero { min-height: 0; padding-top: 36px; padding-bottom: 0; }
-  .hero > .stage { grid-column: 1 / -1; grid-row: 2; margin: 24px calc(-1 * var(--pad)) 0; width: auto; aspect-ratio: 1 / 0.86; }
+  /* model w hero większy i niżej: wystaje poza dolną krawędź pierwszego ekranu */
+  .hero > .stage { grid-column: 1 / -1; grid-row: 2; margin: 12px calc(-1 * var(--pad)) 0; width: auto; aspect-ratio: 1 / 0.9; overflow-x: clip; }
+  .hero > .stage .stage-box { transform: translateY(14%) scale(1.3); transform-origin: 50% 0; }
 
   .uses, .picks { grid-template-columns: 1fr; }
   .uses div + div, .picks div + div { padding-left: 0; border-left: 0; border-top: 1px solid var(--rule); }

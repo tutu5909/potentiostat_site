@@ -279,16 +279,20 @@ export function initStage() {
     leader.style.opacity = '0';
     for (const s of slots) {
       const r = s.el.getBoundingClientRect();
-      if (r.bottom <= headH || r.top >= vh || r.height === 0) continue;
+      if (r.bottom + (s.shot === 0 ? r.height * 0.45 : 0) <= headH || r.top >= vh || r.height === 0) continue;
       any = true;
       const pin = headH;
       const p = s.shot <= 0 ? 1 : clamp((vh - r.top) / Math.max(1, vh - pin));
       const t = s.shot <= 0 ? 0 : s.shot - 1 + smooth(p);
       const v = viewAt(t);
-      const box: Box = { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height };
+      // hero: model większy i niżej (jak .stage-box w CSS), wystaje poza dolną krawędź ekranu
+      const k = s.shot === 0 ? 1.3 : 1;
+      const box: Box = s.shot === 0
+        ? { x: r.left + r.width / 2, y: r.top + r.height * (0.14 + 0.5 * k), w: r.width * k, h: r.height * k }
+        : { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height };
       let project: (a: Anchor) => [number, number] | null;
       if (mode === 'gl' && gl) {
-        const top = Math.max(r.top, pin), bot = Math.min(r.bottom, vh);
+        const top = Math.max(r.top, pin), bot = Math.min(s.shot === 0 ? r.top + r.height * 1.45 : r.bottom, vh);
         gl.draw(v, box, { scissor: { x: box.x, y: (top + bot) / 2, w: r.width, h: bot - top }, hot: s.shot === iBuild ? hot : null });
         project = (a) => gl!.project(a);
       } else {
