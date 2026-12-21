@@ -1,5 +1,5 @@
 ---
-// Stopka jak kolofon: autor, kontakt, aplikacja, licencje, wydanie.
+// Stopka jak kolofon: autor, kontakt (z odnośnikiem do pytań i odpowiedzi), aplikacja, licencje, wydanie.
 // Linki przygaszone, bez podkreślenia; przy najechaniu pełny kolor.
 import { CONTENT, type Lang } from '../i18n/content';
 import { APP_URL, AUTHOR, GUIDE_URL, INTEREST_EMAIL } from '../config';
@@ -15,7 +15,7 @@ const c = t.colophon;
     <h2 class="label colophon-title">{c.title}</h2>
     <dl class="colophon-grid">
       <div><dt class="label">{c.author}</dt><dd>© {AUTHOR}</dd></div>
-      <div><dt class="label">{c.contact}</dt><dd><a class="foot-link" href={`mailto:${INTEREST_EMAIL}`}>{INTEREST_EMAIL}</a></dd></div>
+      <div><dt class="label">{c.contact}</dt><dd class="foot-links"><a class="foot-link" href={`mailto:${INTEREST_EMAIL}`}>{INTEREST_EMAIL}</a><a class="foot-link" href={`${lang === 'pl' ? '/' : '/en/'}#faq`}>{t.faq.h2}</a></dd></div>
       <div>
         <dt class="label">{c.app}</dt>
         <dd class="foot-links">
