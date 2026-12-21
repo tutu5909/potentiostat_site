@@ -1,17 +1,21 @@
 /* Potencjostat AD5941 – układ strony i sekcje.
    Tokeny: tokens.css, komponenty: components.css, kroje: fonts.css.
-   Język ruchu: „skan” (clip-path), wejście tekstu, scrub w scenach.
-   Zasady: README.md („Język ruchu”) i docs/UX-ZASADY.md. */
+   Siatka (≥ 1200 px): 12 kolumn. Treść w kolumnach 1–7, zaczyna się przy lewym
+   marginesie; scena (model + karta produktu) w kolumnach 8–12, przyklejona pod
+   nawigacją. Hero, Techniki, Cena i Pytania na pełną szerokość. Tekst nigdy nie
+   leży na modelu: model rysuje się tylko w swoim miejscu (src/scripts/stage.ts).
+   Poniżej 1200 px jedna kolumna: model w hero i w Budowie, dolny pasek z ceną.
+   Zasady: README.md („Siatka”, „Język ruchu”) i docs/UX-ZASADY.md. */
 
 .cta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
 
-/* ── Scena w tle ──────────────────────────────────────────── */
+/* ── Płótno modelu (pod treścią, rysuje tylko w miejscach modelu) ── */
 
 main { position: relative; z-index: 0; }
 .stage-fx { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
 .stage-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 html:not(.stage-live) .stage-canvas { opacity: 0 !important; }
-.stage-frame { position: absolute; left: 0; top: 0; width: 720px; height: 720px; transform-origin: 0 0; transition: opacity var(--dur-3) linear; }
+.stage-frame { position: absolute; left: 0; top: 0; width: 720px; height: 720px; transform-origin: 0 0; }
 .stage-overlay { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .ov-sig, .ov-dot, .ov-leader { transition: opacity var(--dur-1) linear; }
 .ov-path { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 1 1; stroke-linejoin: round; }
@@ -26,7 +30,7 @@ html:not(.stage-live) .stage-canvas { opacity: 0 !important; }
 .ov-dot.on text { fill: var(--accent-ink); }
 .ov-leader { fill: none; stroke: var(--accent); stroke-width: 1; }
 
-/* miejsce modelu w sekcji (statyczny render bez JS / przy „ogranicz ruch”) */
+/* miejsce modelu: statyczny render (bez JS, „ogranicz ruch”, zanim ruszy WebGL) */
 .stage { position: relative; }
 .stage-box { position: relative; width: 100%; height: 100%; }
 .stage-img { display: block; width: 100%; height: 100%; object-fit: contain; }
@@ -38,75 +42,149 @@ html:not(.stage-live) .stage-canvas { opacity: 0 !important; }
 }
 .phone-only { display: none; }
 
-/* ── Sekcje (nad płótnem) ─────────────────────────────────── */
+/* scena żywa: statyczne rendery chowają się tam, gdzie model rysuje płótno
+   (WebGL: wszędzie; klatki: hero i scena boczna – finał w Cenie zostaje obrazkiem) */
+[data-stage-mode='gl'].stage-done .stage :is(.stage-img, .stage-dot) { visibility: hidden; }
+[data-stage-mode='frames'].stage-done .stage .stage-dot { visibility: hidden; }
+@media (min-width: 1200px) {
+  /* komputer: hero i scenę rysuje jedna klatka na płótnie (telefon podmienia src obrazka w miejscu) */
+  [data-stage-mode='frames'].stage-done :is(.hero-model, .scene-model) .stage-img { visibility: hidden; }
+}
 
-.sec {
-  position: relative; z-index: 1;
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  column-gap: var(--gut);
-  align-items: start;
-  padding: var(--space-sec) 0;
-}
-main > section:first-of-type { padding-top: calc(var(--head) + var(--space-sec) * 0.6); }
-.sec-text { grid-column: 1 / span 6; display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+/* ── Sekcje ───────────────────────────────────────────────── */
+
+.sec { position: relative; z-index: 1; padding: var(--space-sec) 0; display: flex; flex-direction: column; min-width: 0; }
+.sec-text { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
 .sec-text > p { max-width: 65ch; }
-.sec > .stage.desktop-only {
-  grid-column: 7 / -1; grid-row: 1 / span 4;
-  position: sticky; top: calc(var(--head) + 6vh);
-  aspect-ratio: 1; max-height: 80vh; justify-self: center; width: 100%;
-}
 .kicker { margin-bottom: -8px; }
 .lead { font-size: var(--fs-lead); line-height: 1.5; color: var(--muted); max-width: 32em; }
 .note { font-size: var(--fs-note); line-height: 1.5; color: var(--muted); max-width: 62em; }
 .fine { font-size: var(--fs-fine); line-height: 1.5; color: var(--muted); max-width: 42em; }
 .sec-text h2 { max-width: 13em; }
+#numbers > .sec-text, #compare > .sec-text, #faq > .sec-text { margin-bottom: 40px; }
 
-/* szerokie sekcje (liczby, porównanie, pytania): pełne tło pod treścią,
-   bo model w tle może przejść za nią */
-.sec-wide > * { grid-column: 1 / span 9; min-width: 0; }
-.sec-wide > .sec-text { grid-column: 1 / span 7; margin-bottom: 40px; }
+/* ── Siatka strony i scena boczna (≥ 1200 px) ─────────────── */
 
-/* ── Hero ─────────────────────────────────────────────────── */
+@media (min-width: 1200px) {
+  :root {
+    --scene-top: calc(var(--head-min) + 16px);
+    --scene-gap: 16px;
+    --card-h: 252px;
+    /* wysokość miejsca na model w scenie (nad kartą); ten sam prostokąt zajmuje ekran oscyloskopu */
+    --model-h: calc(100vh - var(--scene-top) - 2 * var(--scene-gap) - var(--card-h));
+  }
+  .page { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gut); align-items: start; }
+  .page > .sec { grid-column: 1 / span 7; }
+  .page > :is(.hero, #tech, #price, #faq) { grid-column: 1 / -1; }
+  /* rzędy jawnie: Techniki (pełna szerokość) leżą pod sceną, a nie za nią */
+  .page > .hero { grid-row: 1; }
+  .page > #about { grid-row: 2; }
+  .page > #build { grid-row: 3; }
+  .page > #steps { grid-row: 4; }
+  .page > #tech { grid-row: 5; }
+  .page > #numbers { grid-row: 6; }
+  .page > #compare { grid-row: 7; }
+  .page > #price { grid-row: 8; }
+  .page > #faq { grid-row: 9; }
 
-.hero {
-  min-height: 100svh;
-  padding: calc(var(--head) + clamp(32px, 8vh, 104px)) 0 clamp(40px, 8vh, 96px);
-  align-content: center;
+  .scene {
+    grid-column: 8 / -1; grid-row: 2 / 8; align-self: start;
+    position: relative; z-index: 2;
+    height: calc(100vh - var(--scene-top) - var(--scene-gap));
+    display: grid; grid-template-rows: minmax(0, 1fr) var(--card-h); row-gap: var(--scene-gap);
+    margin-top: var(--scene-gap);
+    pointer-events: none;
+    transition: opacity var(--dur-2) linear, visibility 0s linear;
+  }
+  /* bez JS scena stoi raz, obok „Co to jest”; z JS jedzie z treścią do Porównania */
+  .js .scene { position: sticky; top: var(--scene-top); margin-top: 0; }
+  .scene.is-off { opacity: 0; visibility: hidden; transition: opacity var(--dur-2) linear, visibility 0s linear var(--dur-2); }
+  .scene-model { min-height: 0; }
+  .scene-model .stage-dot { display: none; }
+  .scene[data-static='build'] .scene-model .stage-dot { display: grid; }
+
+  /* szerokie bloki (otwarte tabele Specyfikacji i Porównania): pełna szerokość strony,
+     scena znika, dopóki blok jest na ekranie (scene.ts) */
+  .more-body[data-wide] { width: calc((100% - 6 * var(--gut)) * 12 / 7 + 11 * var(--gut)); }
 }
-main > .hero:first-of-type { padding-top: calc(var(--head) + clamp(32px, 8vh, 104px)); }
-.hero .sec-text { grid-column: 1 / span 7; gap: 28px; grid-row: 1; }
-.hero h1 { max-width: 10.5em; }
-.h1-b { color: var(--muted); }
-.hero-lead { font-size: clamp(18px, calc(14.4px + 0.55vw), 22px); line-height: 1.5; color: var(--muted); max-width: 27em; }
-/* stan projektu: kompaktowa etykieta przy cenie (pełne zdanie w FAQ) */
-.status-tag { display: flex; align-items: center; gap: 8px; margin-top: -10px; font-size: var(--fs-note); font-weight: 600; font-stretch: 112%; color: var(--muted); }
-.status-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid currentColor; }
-.price-tag { color: var(--ink); white-space: nowrap; font-weight: 600; }
-.hero .cta { margin-top: 4px; }
-/* komputer: render statyczny leży dokładnie tam, gdzie scena WebGL rysuje ujęcie „hero”
-   (SHOTS.hero.place: środek 79 % kolumny × 82 % wysokości okna, bok min(50 % kolumny, 110 % okna)),
-   więc podmiana obrazka na płótno jest niewidoczna; model wystaje poza dolną krawędź ekranu.
-   Nagłówek jest stały (poza układem), więc hero zaczyna się na samej górze okna. */
-@media (min-width: 861px) {
-  .hero { container-type: inline-size; }
-  .hero > .stage {
-    --side: min(50cqw, 110vh);
-    position: absolute; width: var(--side); aspect-ratio: 1;
-    left: calc(79cqw - var(--side) / 2);
-    top: calc(82vh - var(--side) / 2);
+
+/* karta produktu: stała wysokość, jedna linia zmienia się z sekcją */
+@media (min-width: 1200px) {
+  .scene-card {
+    pointer-events: auto; min-height: 0; overflow: hidden;
+    display: flex; flex-direction: column;
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+    color: var(--ink);
+    transition: background-color var(--dur-2) linear, border-color var(--dur-2) linear, color var(--dur-2) linear;
+  }
+  .scene-lines { display: grid; padding: 16px 20px 14px; border-bottom: 1px solid var(--line); min-height: calc(2 * 1.45em + 30px); font-size: 15px; line-height: 1.45; }
+  .scene-line {
+    grid-area: 1 / 1; align-self: center; margin: 0;
+    opacity: 0; visibility: hidden;
+    transition: opacity var(--dur-2) linear, visibility 0s linear var(--dur-2);
+  }
+  .scene-line.is-on { opacity: 1; visibility: visible; transition: opacity var(--dur-2) linear var(--dur-1), visibility 0s; }
+  .scene-buy {
+    flex: 1; padding: 16px 20px 18px;
+    display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto 1fr auto; column-gap: 16px; align-items: center;
+  }
+  .scene-name { grid-column: 1 / -1; font-size: 14px; font-weight: 600; font-stretch: 108%; letter-spacing: -0.005em; }
+  .scene-price { grid-column: 1; font-size: 34px; font-weight: 650; line-height: 1.15; letter-spacing: -0.03em; }
+  .scene-list { grid-column: 2; grid-row: 2; }
+  .scene-note { grid-column: 1 / -1; align-self: start; margin-top: 2px; font-size: var(--fs-note); line-height: 1.45; color: var(--muted); }
+  .scene-buy .status-tag { grid-column: 1 / -1; margin: 0; }
+  /* nad ciemną sekcją Techniki karta bierze ciemne tokeny (przejście kolorów, nic się nie przesuwa) */
+  .scene.is-dark .scene-card {
+    color-scheme: dark;
+    --surface: var(--scope-surface); --line: var(--scope-line); --line-strong: #3b3c3a;
+    --ink: var(--scope-ink); --muted: var(--scope-muted);
+    --fill: rgba(230, 228, 220, 0.06); --fill-2: rgba(230, 228, 220, 0.1); --focus: var(--scope-ink);
   }
 }
 
+/* ── Hero ─────────────────────────────────────────────────── */
+
+.hero { min-height: 100svh; padding: calc(var(--head) + 40px) 0 48px; }
+.hero-text { display: flex; flex-direction: column; gap: 28px; min-width: 0; }
+.hero h1 { max-width: 10.5em; }
+.h1-b { color: var(--muted); }
+.hero-lead { font-size: clamp(18px, calc(14.4px + 0.55vw), 22px); line-height: 1.5; color: var(--muted); max-width: 27em; }
+.price-tag { color: var(--ink); white-space: nowrap; font-weight: 600; }
+.hero .cta { margin-top: 4px; }
+/* stan projektu: kompaktowa etykieta przy cenie i w karcie (pełne zdanie w FAQ) */
+.status-tag { display: flex; align-items: center; gap: 8px; font-size: var(--fs-note); font-weight: 600; font-stretch: 112%; color: var(--muted); }
+.status-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+@media (min-width: 1200px) {
+  /* tekst i ekran przyrządu w kolumnach 1–7, model w 8–12 (wychodzi poza kolumnę w prawo) */
+  .hero {
+    display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gut);
+    grid-template-rows: auto auto; align-content: center;
+  }
+  .hero-text { grid-column: 1 / span 7; grid-row: 1; }
+  .hero > .screen { grid-column: 1 / span 7; grid-row: 2; margin-top: 44px; }
+  .hero-model {
+    grid-column: 8 / -1; grid-row: 1 / span 2; align-self: center; justify-self: start;
+    width: min(calc(100% + 40px), calc(100svh - var(--head) - 120px)); aspect-ratio: 1;
+  }
+}
 /* ── Co to jest ───────────────────────────────────────────── */
 
 .fig { margin: 0; display: flex; flex-direction: column; gap: 12px; }
 .fig figcaption { font-size: var(--fs-note); line-height: 1.5; color: var(--muted); }
 .fig-no { color: var(--ink); font-weight: 600; margin-right: 0.4em; }
 .fig-plot { width: 100%; outline-offset: 6px; border-radius: var(--radius); }
-.nyq-fig { margin-top: 18px; background: var(--bg); }
 .nyq { display: block; width: 100%; height: auto; font-family: var(--sans); font-size: var(--fs); overflow: visible; }
 .nyq-compact { display: none; }
+
+/* Rys. 1 jako ekran przyrządu: wykres mierzy się na żywo, obok odczyt (Fala Mono) */
+.screen {
+  position: relative; z-index: 1; /* nad renderem modelu, który w hero na telefonie wystaje w dół */
+  gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+}
+.screen-head { padding: 12px 18px; border-bottom: 1px solid var(--line); }
+.screen-body { display: grid; grid-template-columns: minmax(0, 1fr) 11.5em; align-items: center; column-gap: 20px; padding: 14px 18px 10px 8px; }
+.screen .readout { grid-template-columns: auto 1fr; border: 0; padding: 0; row-gap: 10px; align-self: center; }
 .nyq-grid line { stroke: var(--grid); stroke-width: 1; }
 .nyq-axis line { stroke: var(--ink); stroke-width: 1; }
 .nyq-num text { fill: var(--muted); }
@@ -139,7 +217,7 @@ main > .hero:first-of-type { padding-top: calc(var(--head) + clamp(32px, 8vh, 10
 .ro-k { color: var(--muted); font-size: 12px; }
 .ro-v { color: var(--ink); min-width: 9ch; }
 
-.uses { margin: 8px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); background: var(--bg); }
+.uses { margin: 8px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); }
 .uses div { padding: 14px 16px 0 0; }
 .uses div + div { padding-left: 16px; border-left: 1px solid var(--line); }
 .uses dt { font-weight: 600; font-size: var(--fs-small); }
@@ -196,7 +274,7 @@ main > .hero:first-of-type { padding-top: calc(var(--head) + clamp(32px, 8vh, 10
 .sec-dark > * { position: relative; z-index: 1; }
 .tech { display: block; }
 .tech-pin { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gut); }
-.tech-pin > .sec-text { grid-column: 1 / span 6; }
+.tech-pin > .sec-text { grid-column: 1 / -1; }
 .tech-on { padding: 0; height: 420vh; }
 .tech-on .tech-pin {
   position: sticky; top: var(--head-min); height: calc(100vh - var(--head-min));
@@ -242,6 +320,24 @@ main > .hero:first-of-type { padding-top: calc(var(--head) + clamp(32px, 8vh, 10
 .tg-plots .trace { fill: none; stroke: var(--accent); stroke-width: 1.5; }
 .tg-params { font-size: 12.5px; color: var(--muted); }
 
+@media (min-width: 1200px) {
+  .tech-pin > .sec-text { grid-column: 1 / span 7; }
+  /* ekran oscyloskopu dokładnie w miejscu modelu sceny bocznej (kolumny 8–12, nad kartą):
+     model najeżdża na AD5941 i przenika w przebiegi (--scope-vis z tech.ts) */
+  .tech-on .tech-plots {
+    position: absolute; top: var(--scene-gap); height: var(--model-h);
+    left: calc((100% - 11 * var(--gut)) / 12 * 7 + 7 * var(--gut));
+    width: calc((100% - 11 * var(--gut)) / 12 * 5 + 4 * var(--gut));
+    grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr 1fr; gap: 12px; padding: 16px;
+    place-items: center;
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+    opacity: var(--scope-vis, 0);
+  }
+  .tech-on .scope-plot { width: min(calc((var(--model-h) - 44px) / 2 * 1.6), 100%); aspect-ratio: 320 / 200; }
+  .tech-on .scope-plot svg { height: 100%; }
+  .tech-on:not(.scope-on) .tech-plots { visibility: hidden; }
+}
+
 /* ── Specyfikacja (liczby) ────────────────────────────────── */
 
 .numbers { margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line-strong); background: var(--bg); }
@@ -262,6 +358,7 @@ main > .hero:first-of-type { padding-top: calc(var(--head) + clamp(32px, 8vh, 10
 /* rozwijane bloki ze szczegółami (komponent akordeonu) */
 .more { margin-top: 28px; border-top: 1px solid var(--line); background: var(--bg); }
 .more > summary { font-size: 16px; }
+.more > .acc-body { padding: 0; }
 .more-body { padding: 8px 0 28px; display: flex; flex-direction: column; gap: 16px; }
 
 .fn { font-size: 10.5px; line-height: 0; margin-left: 2px; font-weight: 600; }
@@ -333,14 +430,27 @@ main > .hero:first-of-type { padding-top: calc(var(--head) + clamp(32px, 8vh, 10
 
 /* ── Cena (scena końcowa) ─────────────────────────────────── */
 
-#price { min-height: 100vh; align-content: center; }
 #price .sec-text { gap: 20px; }
+@media (min-width: 1200px) {
+  /* finał: pełna szerokość, największe ujęcie złożonej płytki po prawej (scena boczna już zniknęła) */
+  #price {
+    display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gut);
+    align-items: center; min-height: 100vh;
+  }
+  #price > .sec-text { grid-column: 1 / span 6; grid-row: 1; }
+  .price-model {
+    grid-column: 7 / -1; grid-row: 1; justify-self: end;
+    width: min(calc(100% + 40px), calc(100vh - var(--head-min) - 64px)); aspect-ratio: 1; margin-right: -40px;
+  }
+}
 .h2-price { display: block; font-weight: 650; font-stretch: 100%; letter-spacing: -0.035em; font-size: 1.15em; margin-top: 0.06em; font-variant-numeric: lining-nums; }
 .price-note { font-size: 16px; color: var(--muted); margin-top: -8px; }
+#price .status-tag { margin-top: -10px; }
 .kit-title { margin-top: 12px; }
-.kit { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line-strong); max-width: 34em; }
-.kit li { display: grid; grid-template-columns: 2.6em 1fr; padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 16px; }
-.kit-no { color: var(--muted); font-size: 13px; font-weight: 600; padding-top: 2px; }
+/* numery z licznika CSS (porządek niesie już <ol>) */
+.kit { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line-strong); max-width: 34em; counter-reset: kit; }
+.kit li { display: grid; grid-template-columns: 2.6em 1fr; padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 16px; counter-increment: kit; }
+.kit li::before { content: counter(kit, decimal-leading-zero); color: var(--muted); font-size: 13px; font-weight: 600; padding-top: 2px; }
 .cta-final { margin: 12px 0 4px; }
 
 /* ── Pytania ──────────────────────────────────────────────── */
@@ -374,16 +484,6 @@ main > .hero:first-of-type { padding-top: calc(var(--head) + clamp(32px, 8vh, 10
   .ui-motion .scan.in { clip-path: inset(-0.25em 0 -0.25em 0); transition: clip-path var(--dur-2) var(--ease-out); }
 }
 
-/* scena żywa: statyczne rendery na komputerze chowają się, model rysuje płótno */
-@media (min-width: 861px) {
-  .stage-done .stage .stage-img, .stage-done .stage .stage-dot { visibility: hidden; }
-}
-@media (max-width: 860px) {
-  .stage-frame { display: none; }
-  .stage-done .stage .stage-dot { visibility: hidden; }
-  [data-stage-mode='gl'].stage-done .stage .stage-img { visibility: hidden; }
-}
-
 /* przejścia między stronami (PL ↔ EN) i odsłonięcie motywu kołem */
 @view-transition { navigation: auto; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--dur-2); animation-timing-function: var(--ease-out); }
@@ -402,6 +502,27 @@ main > .hero:first-of-type { padding-top: calc(var(--head) + clamp(32px, 8vh, 10
 @media (max-width: 1199px) {
   /* dolny pasek nigdy nie zasłania końca strony */
   .colophon { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
+  .desktop-only { display: none !important; }
+  .phone-only { display: block; }
+  .stage-frame { display: none; }
+  .sec-text, .hero-text { max-width: 720px; }
+
+  /* hero: tablet – tekst i model obok siebie, ekran przyrządu pod nimi */
+  .hero {
+    min-height: 0; padding: calc(var(--head) + 40px) 0 var(--space-sec);
+    display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: var(--gut); align-items: center;
+  }
+  .hero-text { grid-column: 1; grid-row: 1; }
+  .hero-model { grid-column: 2; grid-row: 1; margin: 0 calc(-1 * var(--pad)) 0 calc(-1 * var(--gut)); aspect-ratio: 1; pointer-events: none; }
+  .hero > .screen { grid-column: 1 / -1; grid-row: 2; margin-top: 40px; max-width: 720px; }
+
+  /* model w Budowie: pas przypięty pod nagłówkiem, rozkłada się przy przewijaniu */
+  .stage-fx { z-index: 3; }
+  .stage-strip {
+    position: sticky; top: var(--head); z-index: 2;
+    height: clamp(150px, 30vh, 240px); margin: 0 calc(-1 * var(--pad));
+    background: var(--bg); border-bottom: 1px solid var(--line);
+  }
 }
 @media (max-width: 1080px) {
   .colophon-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -409,28 +530,16 @@ main > .hero:first-of-type { padding-top: calc(var(--head) + clamp(32px, 8vh, 10
   .colophon-grid div:nth-child(4), .colophon-grid div:nth-child(5) { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; }
   .colophon-grid div:nth-child(4) { padding-left: 0; border-left: 0; }
   .axis-row { grid-template-columns: 8em 1fr; }
-  .sec-wide > * { grid-column: 1 / -1; }
 }
 
 @media (max-width: 860px) {
-  .sec { padding: var(--space-sec) 0; }
-  .sec-text, .hero .sec-text, .sec-wide > .sec-text, .tech-pin > .sec-text { grid-column: 1 / -1; }
   .sec-text { gap: 18px; }
-  .desktop-only { display: none !important; }
-  .phone-only { display: block; }
-
-  /* model jako pas przypięty pod nagłówkiem sekcji */
-  .stage-fx { z-index: 3; }
-  .stage.phone-only {
-    position: sticky; top: var(--head); z-index: 2;
-    height: clamp(150px, 30vh, 240px); margin: 0 calc(-1 * var(--pad));
-    background: var(--bg); border-bottom: 1px solid var(--line);
-  }
-  .hero { min-height: 0; padding-bottom: 0; }
-  main > .hero:first-of-type { padding-top: calc(var(--head) + 32px); }
-  /* model w hero większy i niżej: wystaje poza dolną krawędź pierwszego ekranu */
-  .hero > .stage { grid-column: 1 / -1; grid-row: 2; margin: 12px calc(-1 * var(--pad)) 0; width: auto; aspect-ratio: 1 / 0.9; overflow-x: clip; }
-  .hero > .stage .stage-box { transform: translateY(14%) scale(1.3); transform-origin: 50% 0; }
+  /* telefon: model pod przyciskiem, na całą szerokość ekranu; kwadratowa klatka przycięta
+     z góry i z dołu do płytki (przezroczyste pasy nie zajmują miejsca), DE-9 zostaje na ekranie */
+  .hero { display: block; padding-top: calc(var(--head) + 32px); }
+  .hero-model { margin: 8px calc(-1 * var(--pad)) 0; aspect-ratio: 1 / 0.6; }
+  .hero-model .stage-box { height: auto; aspect-ratio: 1; margin-top: -25%; }
+  .hero > .screen { margin-top: 0; }
 
   .uses, .picks { grid-template-columns: 1fr; }
   .uses div + div, .picks div + div { padding-left: 0; border-left: 0; border-top: 1px solid var(--line); }
@@ -445,13 +554,13 @@ main > .hero:first-of-type { padding-top: calc(var(--head) + clamp(32px, 8vh, 10
   .tech-plots { gap: 10px; }
   .scope-plot .ax { font-size: 15px; }
   .tech-grid { grid-template-columns: 1fr; }
-  #price { min-height: 0; }
 }
 
 @media (max-width: 600px) {
-  .nyq-full { display: none; }
+  .nyq-screen { display: none; }
   .nyq-compact { display: block; }
-  .readout { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto auto; grid-auto-flow: column; row-gap: 0; }
+  .screen-body { grid-template-columns: minmax(0, 1fr); row-gap: 12px; padding: 12px 14px; }
+  .screen .readout, .readout { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto auto; grid-auto-flow: column; row-gap: 0; border-top: 1px solid var(--line); padding-top: 10px; }
   .axis-row { grid-template-columns: 1fr; min-height: 0; padding-top: 12px; }
   .axis-track { margin: 0 24px; }
 

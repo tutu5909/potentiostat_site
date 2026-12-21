@@ -1,28 +1,30 @@
-# Storyboard v4 – model płytki w tle
+# Storyboard v5 – scena po prawej, treść po lewej
 
-Kręgosłupem strony jest model płytki (GLB) w tle, sterowany scrollem.
-- **Płótno:** jedno płótno WebGL pod treścią.
+Kręgosłupem strony jest model płytki (GLB) sterowany scrollem. Tekst nigdy nie leży na modelu.
+- **Siatka (komputer, ≥ 1200 px):** treść w kolumnach 1–7 od lewego marginesu, scena w kolumnach 8–12 (`Scene.astro`, `<aside aria-label="Produkt">`), przyklejona pod nawigacją na wysokość ekranu. W kolejności Tab treść jest przed sceną.
+- **Scena:** model 3D u góry, karta produktu u dołu (nazwa, cena z `config.ts`, status, „Zapisz się na listę”). Jedna linia karty zmienia się z sekcją (przenikanie, stała wysokość karty, bez `aria-live`).
+- **Płótno:** jedno płótno WebGL (`position: fixed`), które rysuje model tylko w prostokątach jego miejsc na stronie (scissor): hero, scena, finał w Cenie.
 - **Ujęcia:** każda sekcja ma swoje ujęcie kamery i stan modelu (`src/data/shots.ts`). Scroll przechodzi między ujęciami płynnie.
-- **Strefa bezpieczna:** tekst i przyciski stoją w lewej kolumnie, model w prawej.
-- **Telefon:** model jest pasem przypiętym pod nagłówkiem sekcji.
+- **Szerokie tabele:** po otwarciu pełnej specyfikacji albo tabeli porównania scena gaśnie, a tabela dostaje całą szerokość (od 1280 px bez przewijania w poziomie).
+- **Tablet i telefon (< 1200 px):** bez sceny bocznej. Model w hero i jako pas przypięty w Budowie; dolny pasek z ceną i „Wypróbuj demo”.
 - **Słabsze urządzenia:** sekwencja klatek WebP z tego samego GLB.
-- **„Ogranicz ruch” i brak JS:** statyczne rendery.
+- **„Ogranicz ruch” i brak JS:** statyczne rendery (w scenie podmieniane z sekcją; bez JS scena stoi raz, obok „Co to jest”).
 
 Numery zasad w kolumnie „Zasady” odnoszą się do `docs/UX-ZASADY.md`.
 
-| # | Sekcja | Ujęcie modelu | Co się rusza | Zasady |
-|---|---|---|---|---|
-| 01 | Hero | Izometria po prawej, złącza zwrócone w stronę nagłówka. Model wystaje poza dolną krawędź. | Bardzo powolny obrót (±9°, 24 s), zatrzymany przy „ogranicz ruch”. Nic więcej. | 1, 2, 3, 5, 6 |
-| 02 | Co to jest | Zbliżenie na złącze DE-9. | Z prawdziwej pozycji DE-9 (rzut 3D → ekran co klatkę) wychodzi sygnał do wykresu Nyquista. Wykres „mierzy się” raz, punkt po punkcie. | 3, 5 |
-| 03 | Budowa | Widok rozstrzelony z góry pod kątem. | Numery 1–6 przy częściach, linia odniesienia od pozycji na liście. Scroll i hover podświetlają część na modelu. | 3, 4 |
-| 04 | Trzy kroki | Płytka obraca się złączem USB-C do widza. | Zrzuty aplikacji (tryb demo) przybliżają się do miejsca, o którym mowa w kroku. | 2, 4, 8 |
-| 05 | Techniki | Najazd na AD5941, tło ciemnieje do „oscyloskopu”. | Sekcja przypięta. Przebieg i odpowiedź morfują między 7 technikami z poświatą poprzedniego kształtu. Na EIS uchwyt R_ct / C_dl. | 3, 5 |
-| 06 | Liczby | Model odsuwa się w prawy górny róg, mały i przygaszony. | „Multimetr” ustala wartości w 360 ms (prawdziwa wartość jest w DOM od początku). | 3, 4 |
-| 07 | Porównanie | Jak w 06. | Osie logarytmiczne. Nasz znacznik w akcencie, reszta szara, źródło po najechaniu lub fokusie. Po osiach „Wypróbuj demo”. | 6, 8, 9 |
-| 08 | Zestaw i cena | Płytka złożona z powrotem, najmocniejszy kadr strony. | Sygnał z DE-9 kończy się podkreśleniem przycisku „Wypróbuj demo”. | 6, 8, 9, 10 |
-| 09 | Pytania | Model wraca na bok i gaśnie. | Rozwijanie z płynną wysokością. | 4, 8 |
-| — | Nagłówek | – | Pięć pozycji bez numerów, bieżąca sekcja podkreślona akcentem (scroll-spy), po zjechaniu z hero przycisk „Wypróbuj demo”; na telefonie menu pełnoekranowe. | 1, 6 |
-| — | Telefon | Pas z modelem pod nagłówkiem sekcji. | Pasek „Wypróbuj demo” u dołu po hero; chowa się przy innym głównym przycisku i od ceny w dół. | 6, 7 |
+| # | Sekcja | Ujęcie modelu | Linia w karcie | Co się rusza | Zasady |
+|---|---|---|---|---|---|
+| 01 | Hero | Duży model w kolumnach 8–12 (wychodzi poza kolumnę), obok ekran przyrządu z wykresem Nyquista. | – (scena zaczyna się od „Co to jest”) | Powolny obrót (±9°, 24 s). Sygnał z DE-9 do ekranu przyrządu; wykres „mierzy się” punkt po punkcie, obok odczyt f, Z′, −Z″. Przy pierwszym scrollu model dokuje do sceny (zmniejsza się i przesuwa). | 1, 2, 3, 5, 6 |
+| 02 | Co to jest | Zbliżenie na złącze DE-9. | EIS do 200 kHz · obsługa z przeglądarki | Karta dojeżdża pod model. | 3, 5 |
+| 03 | Budowa | Widok rozstrzelony z góry pod kątem. | Aktywny element, np. „AD5941 – potencjostat i EIS w jednym układzie” | Numery 1–6 przy częściach, linia odniesienia od pozycji na liście. Scroll, hover i fokus podświetlają część na modelu i zmieniają linię karty. | 3, 4 |
+| 04 | Trzy kroki | Płytka obraca się złączem USB-C do widza. | USB-C, bez sterowników · aplikacja w Chrome lub Edge | Zrzuty aplikacji (tryb demo) przybliżają się do miejsca, o którym mowa w kroku. | 2, 4, 8 |
+| 05 | Techniki | Najazd na AD5941, potem model gaśnie, a w tym samym miejscu zapala się ekran oscyloskopu; karta ciemnieje razem z sekcją. | 7 technik: EIS, CV, LSV, DPV, SWV, CA, OCP | Sekcja przypięta. Przebieg i odpowiedź morfują między 7 technikami z poświatą poprzedniego kształtu. Na EIS uchwyt R_ct / C_dl. | 3, 5 |
+| 06 | Specyfikacja | Obrót do złączy (widok z przodu). | ±1 V · ±3 mA · 0,1 Hz – 200 kHz | „Multimetr” ustala wartości w 360 ms (prawdziwa wartość jest w DOM od początku). Po otwarciu pełnej specyfikacji scena gaśnie. | 3, 4 |
+| 07 | Porównanie | Izometria z hero, mniejsza. | EIS od 350 € · Sensit Smart z EIS: 890 €, bez VAT i ceł ↗ (link do źródła) | Osie logarytmiczne. Nasz znacznik w akcencie, reszta szara, źródło po najechaniu lub fokusie. Po osiach „Wypróbuj demo”. Po otwarciu tabeli scena gaśnie. | 6, 8, 9 |
+| 08 | Zestaw i cena | Scena znika; złożona płytka w największym kadrze strony, obok cena (widoczna tylko raz). | – | Sygnał z DE-9 kończy się podkreśleniem przycisków przy cenie. | 6, 8, 9, 10 |
+| 09 | Pytania | – (pełna szerokość) | – | Rozwijanie z płynną wysokością. | 4, 8 |
+| — | Nagłówek | – | – | Pięć pozycji bez numerów, bieżąca sekcja podkreślona akcentem (scroll-spy), po zjechaniu z hero przycisk „Wypróbuj demo”; na telefonie menu pełnoekranowe. | 1, 6 |
+| — | Tablet i telefon | Hero: tekst i model obok siebie (tablet) albo model pod przyciskiem (telefon); w Budowie pas z modelem pod nagłówkiem. | – | Pasek z ceną i „Wypróbuj demo” u dołu po hero; chowa się przy innym głównym przycisku, w Cenie i w stopce. | 6, 7 |
 
 ## Test nagłówków: same H2 po kolei
 
@@ -51,11 +53,11 @@ Nagłówek hero (wariant B): „Tani potencjostat z EIS. Mierzy w przeglądarce.
 ## Choreografia: wartości
 
 Pełne ujęcia są w `src/data/shots.ts`:
+- `slot`: miejsce na stronie (`hero`, `dock` – scena boczna, `price` – finał);
 - `az` / `el`: azymut i wysokość kamery;
 - `size`: ile milimetrów mieści kadr;
 - `explode`: rozstrzelenie 0–1;
-- `dim`: przygaszenie;
-- `place`: ramka na ekranie.
+- `sway`: amplituda powolnego obrotu (tylko hero i finał).
 
 Przejścia między ujęciami:
 - trwają ok. 0,7 wysokości okna wokół granicy sekcji (smoothstep);
@@ -67,8 +69,8 @@ Przejścia między ujęciami:
 Najwyżej 450 widocznych słów na język. Nie liczą się:
 - FAQ;
 - tabele;
-- lista źródeł;
+- lista źródeł (z dopiskiem o dacie sprawdzenia i kursie walut);
 - stopka;
 - zwinięte bloki.
 
-Stan w grudniu 2026: PL 413, EN 428 (test `tests/browser.test.mjs` wypisuje liczbę przy każdym uruchomieniu).
+Stan w grudniu 2026 (z kartą produktu w scenie): PL 424, EN 437 (test `tests/browser.test.mjs` wypisuje liczbę przy każdym uruchomieniu).

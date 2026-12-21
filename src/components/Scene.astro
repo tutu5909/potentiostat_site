@@ -1,0 +1,59 @@
+---
+// Scena boczna (komputer ≥ 1200 px): model płytki u góry, karta produktu u dołu.
+// Przyklejona pod nawigacją w kolumnach 8–12, obok sekcji od „Co to jest” do
+// „Porównanie”; w hero jej nie ma (model dokuje do niej przy pierwszym scrollu),
+// przed Ceną odjeżdża z treścią. Bez JS stoi raz, obok „Co to jest”.
+//
+// Karta ma stałą wysokość. Jedna linia zmienia się z sekcją (przenikanie, bez
+// ogłaszania przez czytnik ekranu – to powtórzenie treści sekcji); każde zdanie
+// wynika wprost z config.ts / comparison.ts / treści sekcji. Logika: src/scripts/scene.ts.
+// W DOM stoi po sekcji Porównanie: w kolejności Tab treść jest przed sceną.
+import Stage from './Stage.astro';
+import Button from './ui/Button.astro';
+import ExtLink from './ui/ExtLink.astro';
+import { CONTENT, type Lang } from '../i18n/content';
+import { PRICE, INTEREST_EMAIL } from '../config';
+import { OURS, COMPETITORS } from '../data/comparison';
+import { PARTS } from '../data/board';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = CONTENT[lang];
+const S = t.scene;
+const N = '\u202f';
+const name = lang === 'pl' ? 'Potencjostat AD5941' : 'AD5941 Potentiostat';
+const mailto = `mailto:${INTEREST_EMAIL}?subject=${encodeURIComponent(t.price.listSubject)}`;
+
+const eis = `${(OURS.num.eisMaxHz ?? 0) / 1000}${N}kHz`;
+const codes = t.tech.items.map((it) => it.code);
+const sensit = COMPETITORS.find((d) => d.id === 'sensit')!;
+const sensitName = sensit.name.replace(/^PalmSens /, '');
+
+const lines: { key: string; text: string; link?: { href: string; text: string } }[] = [
+  { key: 'about', text: `${S.eisTo} ${eis} · ${S.browser}` },
+  ...PARTS.map((p) => ({ key: `build-${p.key}`, text: `${t.build.parts[p.key].name} – ${t.build.parts[p.key].text}` })),
+  { key: 'steps', text: S.steps },
+  { key: 'tech', text: `${codes.length} ${S.techWord}: ${codes.join(', ')}` },
+  { key: 'numbers', text: `${OURS.potential[lang]} · ${OURS.current[lang]} · ${t.numbers.items[0].value}` },
+  { key: 'compare', text: `EIS ${PRICE.label[lang]} · `, link: { href: sensit.sources[0].url, text: `${sensitName} ${S.withEis}: ${sensit.price[lang]}` } },
+];
+---
+<aside class="scene desktop-only" aria-label={S.label} data-scene>
+  <Stage shot="about" slot="dock" label={t.hero.stageAlt} dots="build" class="scene-model" />
+  <div class="scene-card">
+    <div class="scene-lines" data-scene-lines>
+      {lines.map((l, i) => (
+        <p class:list={['scene-line', { 'is-on': i === 0 }]} data-line={l.key}>
+          {l.text}{l.link && <ExtLink href={l.link.href}>{l.link.text}</ExtLink>}
+        </p>
+      ))}
+    </div>
+    <div class="scene-buy">
+      <p class="scene-name">{name}</p>
+      <p class="scene-price">{PRICE.label[lang]}</p>
+      <Button href={mailto} variant="secondary" icon="none" class="scene-list">{t.price.list}</Button>
+      <p class="scene-note">{PRICE.note[lang]}</p>
+      <p class="status-tag"><span class="status-dot" aria-hidden="true"></span>{t.nav.status}</p>
+    </div>
+  </div>
+</aside>

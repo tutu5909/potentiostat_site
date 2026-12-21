@@ -3,7 +3,7 @@
 Strona produktu potencjostatu AD5941 + RP2040: **https://potentiostat.wavecross.eu** (PL), **/en/** (EN).
 Aplikacja jest osobno: https://app.potentiostat.wavecross.eu (repo `ad5940_app`).
 
-Strona jest statyczna, zbudowana w [Astro](https://astro.build). Wynik to zwykłe pliki HTML z wklejonym CSS i małymi skryptami bez frameworka. Przez całą stronę w tle jest model 3D płytki sterowany scrollem (three.js, ładowany dopiero po treści). Lighthouse lokalnie: 98–100 w każdej kategorii, CI pilnuje progu 90.
+Strona jest statyczna, zbudowana w [Astro](https://astro.build). Wynik to zwykłe pliki HTML z wklejonym CSS i małymi skryptami bez frameworka. Obok treści, w scenie po prawej, jest model 3D płytki sterowany scrollem (three.js, ładowany dopiero po treści) i karta produktu. Lighthouse lokalnie: 98–100 w każdej kategorii, CI pilnuje progu 90.
 
 ## Gdzie co zmienić
 
@@ -43,9 +43,9 @@ npm run build
 
 ## Wygląd
 
-Papier, tusz, linie włosowe i model płytki w tle. Kilka zasad, których warto się trzymać przy zmianach (uzasadnienie i źródła: `docs/UX-ZASADY.md`):
+Papier, tusz, linie włosowe i model płytki w scenie obok treści. Kilka zasad, których warto się trzymać przy zmianach (uzasadnienie i źródła: `docs/UX-ZASADY.md`):
 
-- **Siatka:** 12 kolumn. Tekst i przyciski w kolumnach 1–6, model w prawej połowie (strefa bezpieczna; na komputerze płótno jest przycięte do niej, stała `SAFE` w `src/scripts/stage.ts`). Na telefonie model jest pasem przypiętym pod nagłówkiem sekcji. Podziały to linie włosowe 1 px; zaokrąglenia 0–2 px. Nie ma cieni, gradientów, „szkła” ani kart.
+- **Siatka i scena:** 12 kolumn. Na komputerze (≥ 1200 px) treść stoi w kolumnach 1–7 od lewego marginesu, a w kolumnach 8–12 jest scena (`Scene.astro`, `<aside aria-label="Produkt">`): model u góry i karta produktu u dołu, przyklejone pod nawigacją. Model rysuje się tylko w prostokącie swojego miejsca, więc tekst nigdy na nim nie leży. Karta ma stałą wysokość; jedna linia zmienia się z sekcją (`src/scripts/scene.ts`), a każde zdanie w niej wynika z `config.ts` albo `comparison.ts`. Po otwarciu szerokiej tabeli (Specyfikacja, Porównanie) scena gaśnie, a tabela dostaje całą szerokość. Od sekcji Cena sceny nie ma, a finał to największe ujęcie płytki obok ceny. Tablet i telefon (< 1200 px): bez sceny, model w hero i jako pas przypięty w Budowie, dolny pasek z ceną. Trzy poziomy tła (tło, powierzchnia, powierzchnia podniesiona) różnią się tylko jasnością; podziały to linie włosowe 1 px. Nie ma cieni pod interfejsem, gradientów ani „szkła”; miękki cień i światło studyjne ma tylko model.
 - **Struktura sekcji:** etykieta (wersaliki, szerokość 125 %) → H2 (do 7 słów, najważniejsze słowo na początku) → jedno zdanie (do 25 słów) → wizual → szczegóły w rozwijanym bloku. Same H2 czytane po kolei mają opowiadać o produkcie. Budżet: 450 widocznych słów na język (pilnuje test).
 - **Fonty:** dwa kroje GitHuba, oba na licencji SIL OFL 1.1. **Mona Sans** do wszystkiego (nagłówki, tekst, nawigacja, przyciski, etykiety, tabele); charakter daje oś szerokości: H1 600 / szerokość 112 %, H2 560 / 104 %, etykiety 600 / 125 % wersalikami. **Monaspace Neon** tylko w odczycie przy wykresie (f, Z′, −Z″) i we fragmentach kodu (`<code>`); test pilnuje, żeby nie pojawił się nigdzie indziej. Pliki są przycięte (łacina + łacina rozszerzona A, czyli polskie znaki, i symbole jednostek) i mają zmienione nazwy „Fala Sans” i „Fala Mono”, bo licencje zastrzegają nazwy „Mona” i „Monaspace” dla wersji zmodyfikowanych. Znaki, których Mona Sans nie ma (Ω, Δ, ′, ″, ∥, ↗), dochodzą z Monaspace Neon przez `unicode-range`; ich grubość idzie za `font-weight`, a szerokość za `font-stretch` (Ω ma ok. 0,9 szerokości „O” od tekstu po H1), więc w dużym stopniu nie odstają od liter. Jedna poprawka w samej Mona Sans: pauza (—) jest wydłużona do 2× półpauzy, bo w oryginale wygląda jak półpauza. Zapasowe kroje (Arial z dopasowanymi `size-adjust` i `ascent-override`) sprawiają, że wczytanie fontu nie przesuwa układu. Pliki leżą w `public/fonts/` razem z tekstami licencji `OFL-MonaSans.txt` i `OFL-Monaspace.txt`. Żeby dodać znak, dopisz go w `scripts/subset-fonts.py` i uruchom skrypt (instrukcja pobrania oryginałów jest na początku skryptu; potrzebne `pip install fonttools brotli`):
   ```bash
@@ -63,12 +63,12 @@ Ruch ma prowadzić do celu albo coś tłumaczyć. Jeśli nie pomaga szybciej zro
 - **Rodzaje ruchu (tylko trzy):**
   - **skan:** odsłonięcie przez `clip-path`, np. wejście H2;
   - **wejście tekstu:** krótkie, tekst czytelny najpóźniej 400 ms po wejściu;
-  - **scrub:** stan zależny od pozycji przewinięcia, tylko w scenach (model w tle, techniki, zbliżenie zrzutów).
+  - **scrub:** stan zależny od pozycji przewinięcia, tylko w scenach (model w scenie, techniki, zbliżenie zrzutów).
 - **Tokeny w `tokens.css`:**
   - `--dur-ui` 180 ms (stany przycisków i linków), `--dur-1` 150 ms, `--dur-2` 300 ms, `--dur-3` 600 ms; przy „ogranicz ruch” wszystkie 0 ms;
   - `--ease-out` cubic-bezier(0.16, 1, 0.3, 1), `--ease-in-out` cubic-bezier(0.65, 0, 0.35, 1).
 - **Animuje się tylko** `transform`, `opacity` i `clip-path`, plus `stroke-dashoffset` w liniach SVG.
-- **Jedna główna animacja na ekranie.** Nic nie rusza się obok czytanego tekstu: model stoi w prawej strefie, a powolny obrót jest tylko w hero.
+- **Jedna główna animacja na ekranie.** Nic nie rusza się pod czytanym tekstem: model stoi w scenie po prawej, a powolny obrót jest tylko w hero i w finale.
 - **Zakazane:**
   - przejmowanie scrolla (scroll-jacking) i biblioteki „gładkiego scrolla”;
   - preloader, własny kursor, liczniki od zera;
@@ -86,7 +86,7 @@ Ruch ma prowadzić do celu albo coś tłumaczyć. Jeśli nie pomaga szybciej zro
 
 ## Model 3D płytki
 
-Teraz w tle jest model zastępczy (`assets-src/placeholder/board.glb`, generuje go `scripts/make-placeholder-glb.mjs`). Podmiana na prawdziwy model z KiCada to podmiana jednego pliku:
+Teraz na stronie jest model zastępczy (`assets-src/placeholder/board.glb`, generuje go `scripts/make-placeholder-glb.mjs`). Podmiana na prawdziwy model z KiCada to podmiana jednego pliku:
 
 1. W folderze projektu KiCad (Windows, KiCad 9+):
    ```powershell
@@ -196,11 +196,12 @@ src/data/randles.ts        model celki Randlesa (Rys. 1)
 src/data/board.ts          płytka: wymiary, elementy (U1, J2…), adres modelu
 src/data/shots.ts          ujęcia kamery w sekcjach + przejścia między nimi
 src/data/techniques.ts     kształty przebiegów 7 technik (proste symulacje)
-src/scripts/stage.ts       model w tle: tryby, oś czasu scrolla, sygnał z DE-9, numery części
+src/scripts/stage.ts       model: tryby, oś czasu scrolla, dokowanie hero → scena, finał, sygnał z DE-9, numery części
+src/scripts/scene.ts       scena boczna: linia karty, aktywny element, gaśnięcie przy szerokich tabelach i od Ceny
 src/scripts/stage-gl.ts    scena three.js: wczytanie GLB, materiały, kamera
 src/scripts/tech.ts        sekcja Techniki (oscyloskop, morfing, uchwyt EIS)
 src/scripts/ui.ts          nawigacja (scroll-spy, przycisk po hero, menu na telefonie), dolny pasek z ceną, FAQ
-src/components/            nagłówek, kolofon, strona główna, wykres Nyquista, porównanie na osiach, techniki
+src/components/            nagłówek, kolofon, strona główna, scena boczna, wykres Nyquista, porównanie na osiach, techniki
 src/components/ui/         komponenty: przycisk, link zewnętrzny, przełącznik PL/EN, motyw, akordeon, liczby, ikony
 src/pages/dev/             katalog komponentów (tylko npm run dev)
 assets-src/                modele źródłowe (kicad/ – eksport z KiCada, placeholder/)

@@ -34,6 +34,8 @@ export interface Content {
   numbers: { kicker: string; h2: string; lead: string; items: { value: string; label: string }[]; more: string };
   specs: { label: string; h2: string; lead: string; colParam: string; colCond: string; colValue: string; colUnit: string; groups: SpecGroup[]; notes: string[] };
   compare: { kicker: string; h2: string; lead: string; axes: { price: string; eis: string; potential: string; current: string }; noEis: string; oursName: string; sourcesLine: string; checked: string; rateNote: string; showTable: string; caption: string; scrollHint: string; sourcesTitle: string; pricesNote: string; picks: { strong: string; text: string }[] };
+  /** Karta produktu w scenie bocznej: linia zmienia się z sekcją (wartości z config.ts i comparison.ts). */
+  scene: { label: string; eisTo: string; browser: string; steps: string; techWord: string; withEis: string; source: string };
   price: { kicker: string; h2: string; note2: string; kitTitle: string; noElectrodes: string; electrodesQ: string; list: string; listSubject: string; listNote: string; author: string };
   faq: { label: string; h2: string; items: Faq[]; statusQ: string };
   colophon: { title: string; author: string; contact: string; app: string; guide: string; licences: string; licencesText: string; fontLicences: [string, string]; edition: string; editionText: string };
@@ -252,6 +254,15 @@ const RAW: Record<Lang, Content> = {
         { strong: 'Rodeostat', text: 'otwarty sprzęt, bez EIS.' },
       ],
     },
+    scene: {
+      label: 'Produkt',
+      eisTo: 'EIS do',
+      browser: 'obsługa z\u00a0przeglądarki',
+      steps: 'USB-C, bez sterowników · aplikacja w\u00a0Chrome lub Edge',
+      techWord: 'technik',
+      withEis: 'z\u00a0EIS',
+      source: 'źródło',
+    },
     price: {
       kicker: 'Cena i zestaw',
       h2: 'Cały zestaw',
@@ -341,7 +352,7 @@ const RAW: Record<Lang, Content> = {
     about: {
       kicker: 'What it is',
       h2: 'A potentiostat sets voltage, measures current',
-      lead: 'The current’s shape tells you a concentration, corrosion or a coating’s state.',
+      lead: 'The current’s shape reveals concentration, corrosion or a coating’s state.',
       fig: 'Fig. 1',
       figNote: 'Randles cell from the demo mode, not a board measurement.',
       figAlt: `Nyquist plot: a semicircle from 100${N}Ω to 10.1${N}kΩ, largest −Z″ about 5${N}kΩ at 159${N}Hz`,
@@ -373,7 +384,7 @@ const RAW: Record<Lang, Content> = {
       kicker: 'Start',
       h2: 'Measure in three steps, nothing to install',
       items: [
-        { title: 'Plug in USB-C', text: 'The board shows up as a serial port. No drivers.' },
+        { title: 'Plug in USB-C', text: 'Shows up as a serial port. No drivers.' },
         { title: 'Open the app in Chrome', text: 'Click “Connect” and pick the port.' },
         { title: 'Press Start', text: 'The plot grows live. Save CSV or PNG.' },
       ],
@@ -482,7 +493,7 @@ const RAW: Record<Lang, Content> = {
     compare: {
       kicker: 'Comparison',
       h2: 'Cheapest with EIS in this comparison',
-      lead: 'Prices and ranges from the makers’ pages. Each one wins at something.',
+      lead: 'Prices and ranges from the makers’ pages. Each wins at something.',
       axes: { price: 'Price, €', eis: 'EIS up to, Hz', potential: 'Potential, ±V', current: 'Current, ±mA' },
       noEis: 'no EIS',
       oursName: 'This potentiostat',
@@ -500,12 +511,21 @@ const RAW: Record<Lang, Content> = {
         { strong: 'Rodeostat', text: 'open hardware, no EIS.' },
       ],
     },
+    scene: {
+      label: 'Product',
+      eisTo: 'EIS up to',
+      browser: 'runs in the browser',
+      steps: 'USB-C, no drivers · app in Chrome or Edge',
+      techWord: 'techniques',
+      withEis: 'with EIS',
+      source: 'source',
+    },
     price: {
       kicker: 'Price and kit',
       h2: 'The complete kit',
       note2: '',
       kitTitle: 'In the kit',
-      noElectrodes: 'Electrodes are not included: any three-electrode cell fits.',
+      noElectrodes: 'Electrodes not included: any three-electrode cell fits.',
       electrodesQ: 'Which electrodes fit?',
       list: 'Join the list',
       listSubject: 'AD5941 potentiostat: interest list',

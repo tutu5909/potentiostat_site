@@ -77,7 +77,8 @@ for (const [lang, path] of Object.entries(PAGES)) {
   test(`${lang}: najwyżej 450 widocznych słów (bez FAQ, tabel, listy źródeł, stopki i zwiniętych bloków)`, async () => {
     const { ctx, page } = await open(DESKTOP, path);
     const n = await page.evaluate(() => {
-      const skip = '#faq, table, .sources, footer, svg, [aria-hidden="true"], .sr-only, script, details:not([open]) > :not(summary)';
+      // lista źródeł razem z jej dopiskiem (data sprawdzenia, kurs walut) to drobny druk, nie treść do czytania
+      const skip = '#faq, table, .sources, .sources-meta, footer, svg, [aria-hidden="true"], .sr-only, script, details:not([open]) > :not(summary)';
       const walker = document.createTreeWalker(document.querySelector('main'), NodeFilter.SHOW_TEXT);
       let words = 0;
       for (let t = walker.nextNode(); t; t = walker.nextNode()) {
@@ -99,17 +100,23 @@ for (const [name, extra] of [['bez JS', { javaScriptEnabled: false }], ['ogranic
     test(`${name}, ${vp[0]}: nagłówki, akapity, przyciski i rendery płytki są widoczne`, async () => {
       const { ctx, page, errors } = await open(vp[1], '/', extra);
       await scrollThrough(page, 0.8, 40);
-      const bad = await page.evaluate(() => {
+      const visible = (inScene) => {
         const out = [];
-        const sel = 'main h1, main h2, main h3, main .lead, main .hero-lead, main .btn-primary, main .stage-img, main .tech-grid li, main .numbers dd, main .axes';
+        const sel = 'main h1, main h2, main h3, main .lead, main .hero-lead, main .btn-primary, main .stage-img, main .tech-grid li, main .numbers dd, main .axes, main .scene-price';
         for (const el of document.querySelectorAll(sel)) {
           if (el.closest('.desktop-only, .phone-only') && getComputedStyle(el.closest('.desktop-only, .phone-only')).display === 'none') continue;
+          // scena boczna celowo gaśnie od sekcji Cena – sprawdzana osobno, obok „Co to jest”
+          if (!!el.closest('.scene') !== inScene) continue;
           const cs = getComputedStyle(el);
           const clipped = cs.clipPath !== 'none' && /100%/.test(cs.clipPath);
           if (!el.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || clipped) out.push(el.tagName + '.' + el.className);
         }
         return out;
-      });
+      };
+      const bad = await page.evaluate(visible, false);
+      await page.evaluate(() => document.getElementById('about').scrollIntoView());
+      await page.waitForTimeout(500);
+      bad.push(...(await page.evaluate(visible, true)));
       await ctx.close();
       assert.deepEqual(errors, []);
       assert.deepEqual(bad, [], 'niewidoczne elementy');

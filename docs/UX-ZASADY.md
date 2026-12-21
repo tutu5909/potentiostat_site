@@ -21,7 +21,7 @@ Gdzie wniosek idzie dalej niż źródło, jest to napisane wprost. Która zasada
   - Strony: [Google Research](https://research.google/pubs/pub38315/), [omówienie na blogu Google Research](https://research.google/blog/users-love-simple-and-familiar-designs-why-websites-need-to-make-a-great-first-impression/).
 
 **Wniosek**
-- Nietuzinkowy jest obraz i ruch (model w tle), ale układ jest konwencjonalny:
+- Nietuzinkowy jest obraz i ruch (model w scenie obok treści), ale układ jest konwencjonalny:
   - logo w lewym górnym rogu;
   - nawigacja u góry;
   - przycisk w hero;
@@ -55,7 +55,7 @@ Gdzie wniosek idzie dalej niż źródło, jest to napisane wprost. Która zasada
 - NN/g, Kara Pernice, [*The Layer-Cake Pattern of Scanning Content on the Web*](https://www.nngroup.com/articles/layer-cake-pattern-scanning/), 04.08.2019: skanowanie samych nagłówków to „by far the most effective way to scan pages”.
 
 **Wniosek**
-- Tekst i przyciski stoją w lewej kolumnie, model w prawej. Na komputerze płótno jest przycięte do prawej strefy (`SAFE` w `src/scripts/stage.ts`), więc model nie wejdzie pod tekst.
+- Treść stoi w kolumnach 1–7 od lewego marginesu (tam, gdzie pada najwięcej spojrzeń), scena z modelem i kartą produktu w kolumnach 8–12. Płótno rysuje model tylko w prostokącie jego miejsca (scissor w `src/scripts/stage.ts`), więc model nie wejdzie pod tekst; test porównuje prostokąty treści i sceny w kilku pozycjach scrolla.
 - Same H2 czytane po kolei opowiadają o produkcie (lista w `STORYBOARD.md`).
 - Liczby z jednostkami są w Mona Sans ze zwykłymi (proporcjonalnymi) cyframi, jednostki są przygaszone. Cyfr tabelarycznych Mona Sans (przekreślone zero, „1” ze stopką) nie ma nigdzie: dwa różne zera na jednej stronie to niespójność. Stała szerokość tylko tam, gdzie liczba zmienia się w miejscu: odczyty przy wykresach są w Monaspace Neon (jedyne miejsca poza kodem), a efekt „odczytu” dużych liczb trzyma szerokość pola na szerokości wyniku.
 
@@ -77,7 +77,7 @@ Gdzie wniosek idzie dalej niż źródło, jest to napisane wprost. Która zasada
 - Ruch prowadzi do celu:
   - sygnał wychodzi z DE-9 i kończy się podkreśleniem przycisku przy cenie;
   - w hero model stoi złączami w stronę nagłówka.
-- Nic nie rusza się obok czytanego tekstu: model jest w prawej strefie, a powolny obrót jest tylko w hero.
+- Nic nie rusza się pod czytanym tekstem: model jest w scenie po prawej, a powolny obrót jest tylko w hero i w finale.
 - Na ekranie jest jedna główna animacja.
 - „Ogranicz ruch” wyłącza wszystko.
 

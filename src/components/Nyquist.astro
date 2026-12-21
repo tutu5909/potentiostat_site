@@ -3,25 +3,25 @@
 // samego modelu co tryb demo aplikacji i sztuczna celka (HARDWARE.md, sekcja 5):
 //   Z(f) = Rs + Rct / (1 + j·2π·f·Rct·C),  Rs = 100 Ω, Rct = 10 kΩ, C = 100 nF.
 // Obie osie w tej samej skali (kΩ na piksel), jak przystało na wykres Nyquista.
-// Dwa warianty: "full" (tablet, desktop) i "compact" (telefon, większe opisy).
+// Dwa warianty: "screen" (ekran przyrządu w hero: komputer i tablet) i "compact"
+// (telefon: większe opisy, linia wymiarowa R_ct pod osią).
 
 import { RANDLES, impedance, F_PEAK } from '../data/randles';
 
-interface Props { variant: 'full' | 'compact'; axisX: string; axisY: string; alt: string }
+interface Props { variant: 'screen' | 'compact'; axisX: string; axisY: string; alt: string }
 const { variant, axisX, axisY, alt } = Astro.props;
-
 
 // wykres w kΩ
 const RS = RANDLES.rs / 1000, RCT = RANDLES.rct / 1000;
 const z = (f: number) => { const p = impedance(f); return { re: p.re / 1000, im: p.im / 1000 }; };
 
-const full = variant === 'full';
-const W = full ? 760 : 360;
-const ML = full ? 60 : 40, MR = full ? 20 : 12, MT = full ? 18 : 14;
+const screen = variant === 'screen';
+const W = screen ? 480 : 360;
+const ML = screen ? 42 : 40, MR = screen ? 16 : 12, MT = screen ? 18 : 14;
 const XMAX = 11, YMAX = 5.5; // kΩ
 const S = (W - ML - MR) / XMAX; // px na kΩ (ta sama skala na obu osiach)
 const PH = YMAX * S;
-const MB = full ? 92 : 74;
+const MB = screen ? 40 : 74;
 const H = Math.round(MT + PH + MB);
 const X = (re: number) => ML + re * S;
 const Y = (im: number) => MT + PH - im * S;
@@ -38,21 +38,18 @@ const xMajor = Array.from({ length: XMAX + 1 }, (_, i) => i);
 const xMinor = Array.from({ length: XMAX * 2 + 1 }, (_, i) => i / 2).filter((v) => v % 1 !== 0);
 const yMajor = Array.from({ length: Math.floor(YMAX) + 1 }, (_, i) => i);
 const yMinor = Array.from({ length: YMAX * 2 + 1 }, (_, i) => i / 2).filter((v) => v % 1 !== 0);
-const xLabelEvery = full ? 1 : 2;
+const xLabelEvery = screen ? 1 : 2;
 
 // opisane częstotliwości: etykieta odsunięta od środka półokręgu wzdłuż promienia
 const fPeak = F_PEAK;
 const CX = RS + RCT / 2;
-const labelled = (full
-  ? [{ f: 1000, t: '1 kHz' }, { f: fPeak, t: '159 Hz', peak: true }, { f: 100, t: '100 Hz' }, { f: 10, t: '10 Hz' }, { f: 1, t: '1 Hz' }]
-  : [{ f: 1000, t: '1 kHz' }, { f: fPeak, t: '159 Hz', peak: true }, { f: 10, t: '10 Hz' }]
-).map((m) => {
+const labelled = [{ f: 1000, t: '1 kHz' }, { f: fPeak, t: '159 Hz', peak: true }, { f: 10, t: '10 Hz' }].map((m) => {
   const p = z(m.f);
   const dx = p.re - CX, dy = p.im;
   const len = Math.hypot(dx, dy) || 1;
-  const off = full ? 30 : 20;
+  const off = screen ? 24 : 20;
   // na telefonie etykiety (poza szczytem) idą do środka półokręgu, żeby nie wychodziły poza rysunek
-  const dir = !full && !m.peak ? -1 : 1;
+  const dir = !screen && !m.peak ? -1 : 1;
   const ux = (dir * dx) / len, uy = (dir * dy) / len;
   const px = X(p.re), py = Y(p.im);
   const lx = px + ux * off, ly = py - uy * off;
@@ -67,9 +64,9 @@ const labelled = (full
 
 // linia wymiarowa Rct pod osią X (od Rs do Rs + Rct)
 const axisY0 = MT + PH;
-const dimY = axisY0 + (full ? 56 : 44);
+const dimY = axisY0 + 44;
 const d1 = X(RS), d2 = X(RS + RCT);
-const fs = full ? 12 : 10.5;
+const fs = screen ? 12 : 10.5;
 ---
 <svg class:list={['nyq', `nyq-${variant}`]} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={alt} style={`--fs:${fs}px`}>
   <g class="nyq-grid" aria-hidden="true">
@@ -87,21 +84,21 @@ const fs = full ? 12 : 10.5;
   <g class="nyq-num" aria-hidden="true">
     {xMajor.filter((v) => v % xLabelEvery === 0).map((v) => <text x={r1(X(v))} y={r1(axisY0 + 20)} text-anchor="middle">{v}</text>)}
     {yMajor.map((v) => <text x={ML - 10} y={r1(Y(v) + 4)} text-anchor="end">{v}</text>)}
-    <text x={r1(X(XMAX))} y={r1(full ? axisY0 + 38 : dimY + 22)} text-anchor="end" class="nyq-unit">{axisX}</text>
+    <text x={r1(X(XMAX))} y={r1(screen ? axisY0 + 36 : dimY + 22)} text-anchor="end" class="nyq-unit">{axisX}</text>
     <text x={ML} y={MT - 4} dx="6" dy="10" class="nyq-unit">{axisY}</text>
   </g>
-  <g class="nyq-dim" aria-hidden="true">
+  {!screen && <g class="nyq-dim" aria-hidden="true">
     <line x1={r1(d1)} y1={r1(axisY0 + 8)} x2={r1(d1)} y2={r1(dimY + 6)} />
     <line x1={r1(d2)} y1={r1(axisY0 + 8)} x2={r1(d2)} y2={r1(dimY + 6)} />
     <line x1={r1(d1)} y1={r1(dimY)} x2={r1(d2)} y2={r1(dimY)} />
     <path d={`M${r1(d1 + 7)} ${r1(dimY - 3)} L${r1(d1)} ${r1(dimY)} L${r1(d1 + 7)} ${r1(dimY + 3)}`} />
     <path d={`M${r1(d2 - 7)} ${r1(dimY - 3)} L${r1(d2)} ${r1(dimY)} L${r1(d2 - 7)} ${r1(dimY + 3)}`} />
     <text x={r1((d1 + d2) / 2)} y={r1(dimY - 5)} text-anchor="middle">R<tspan class="sub" dy="3">ct</tspan><tspan dy="-3">{'\u202f'}= 10{'\u202f'}kΩ</tspan></text>
-  </g>
+  </g>}
   <g class="nyq-data">
     <polyline class="nyq-trace" points={line} pathLength="1" />
     <g class="nyq-pts" aria-hidden="true">
-      {pts.map((p) => <circle cx={r1(X(p.re))} cy={r1(Y(p.im))} r={full ? 2.6 : 2} />)}
+      {pts.map((p) => <circle cx={r1(X(p.re))} cy={r1(Y(p.im))} r={screen ? 2.4 : 2} />)}
     </g>
   </g>
   <g class="nyq-ann" aria-hidden="true">
@@ -112,12 +109,5 @@ const fs = full ? 12 : 10.5;
         <text x={m.tx} y={m.ty} text-anchor={m.anchor}>{m.label}</text>
       </g>
     ))}
-    {full && (
-      <g>
-        <line x1={r1(X(RS))} y1={r1(axisY0)} x2={r1(X(RS) + 26)} y2={r1(axisY0 - 34)} />
-        <text x={r1(X(RS) + 30)} y={r1(axisY0 - 34)} dy="4">R<tspan class="sub" dy="3">s</tspan><tspan dy="-3">{'\u202f'}= 100{'\u202f'}Ω, f{'\u202f'}→{'\u202f'}∞</tspan></text>
-        <text x={r1(X(RS + RCT))} y={r1(axisY0 - 10)} dx="-6" text-anchor="end">f{'\u202f'}→{'\u202f'}0</text>
-      </g>
-    )}
   </g>
 </svg>

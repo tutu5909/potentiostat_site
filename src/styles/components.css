@@ -168,7 +168,7 @@ a.seg-item:is(:hover, [data-state='hover']) { color: var(--ink); background: var
   @supports (interpolate-size: allow-keywords) {
     :root { interpolate-size: allow-keywords; }
     details::details-content {
-      height: 0; overflow: clip;
+      height: 0; overflow: visible clip; /* tylko w pionie: szerokie tabele wychodzą w bok (site.css) */
       transition: height var(--dur-2) var(--ease-out), content-visibility var(--dur-2) allow-discrete;
     }
     details[open]::details-content { height: auto; }

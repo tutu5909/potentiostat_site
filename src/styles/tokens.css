@@ -120,6 +120,8 @@
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 }
+/* angielski H1 jest dłuższy („Low-cost potentiostat”): o stopień mniejszy, żeby na 1440 px zmieścił się w 3 liniach */
+:root:lang(en) { --fs-h1: clamp(38px, 4.9vw, 76px); }
 
 @media (prefers-reduced-motion: reduce) {
   :root { --dur-ui: 0ms; --dur-1: 0ms; --dur-2: 0ms; --dur-3: 0ms; }

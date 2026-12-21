@@ -2,6 +2,9 @@
 // kolejno przez siedem technik: przebieg morfuje do następnego, poprzedni
 // zostaje na chwilę jako poświata luminoforu. Zakładki przewijają do techniki.
 // Na EIS uchwyt w szczycie półokręgu zmienia R_ct (←/→) i C_dl (↑/↓).
+// Komputer (≥ 1200 px): ekran z przebiegami stoi w miejscu modelu sceny bocznej;
+// model najeżdża na AD5941, potem przenika w ekran (--scope-vis, czyta je stage.ts),
+// a pod koniec sekcji ekran gaśnie i model wraca.
 // Bez JS albo przy „ogranicz ruch” zostaje statyczna siatka wszystkich technik.
 
 import { nyquist, resample, type Pt } from '../data/techniques';
@@ -136,7 +139,19 @@ export function initTech() {
     handle.hidden = !onEis;
     ro.style.visibility = onEis ? 'visible' : 'hidden';
   }
-  const kick = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(); }); };
+  // przenikanie model ↔ ekran oscyloskopu (tylko komputer; na telefonie ekran jest w treści)
+  const wideMq = matchMedia('(min-width: 1200px)');
+  let shownVis = -1;
+  const scope = () => {
+    const vh = innerHeight, s = scrollY;
+    const vis = wideMq.matches ? clamp((s - top - 0.05 * vh) / (0.4 * vh)) * clamp((top + len - s) / (0.3 * vh)) : 1;
+    const v = Math.round(vis * 1000) / 1000;
+    if (v === shownVis) return;
+    shownVis = v;
+    sec.style.setProperty('--scope-vis', String(v));
+    sec.classList.toggle('scope-on', v > 0.01);
+  };
+  const kick = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(); scope(); }); };
 
   tabs.forEach((t, i) => {
     t.addEventListener('click', () => scrollTo({ top: posOf(i), behavior: 'smooth' }));
@@ -154,8 +169,9 @@ export function initTech() {
   });
 
   addEventListener('scroll', kick, { passive: true });
-  addEventListener('resize', () => { measure(); draw(true); });
-  new ResizeObserver(() => { measure(); draw(true); }).observe(document.body);
+  addEventListener('resize', () => { measure(); draw(true); scope(); });
+  new ResizeObserver(() => { measure(); draw(true); scope(); }).observe(document.body);
   measure();
   updateEis();
+  scope();
 }

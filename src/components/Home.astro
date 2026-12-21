@@ -4,6 +4,7 @@ import Header from './Header.astro';
 import Footer from './Footer.astro';
 import Nyquist from './Nyquist.astro';
 import Stage from './Stage.astro';
+import Scene from './Scene.astro';
 import TechScene from './TechScene.astro';
 import CompareAxes from './CompareAxes.astro';
 import Button from './ui/Button.astro';
@@ -46,7 +47,7 @@ const shots = [
 ---
 <Base lang={lang} title={t.meta.title} description={t.meta.description} path={path} jsonLd={productJsonLd(lang, path)}>
   <Header lang={lang} edition={EDITION} />
-  <main id="main" class="wrap">
+  <main id="main" class="wrap page">
     <div class="stage-fx" data-stage-fx aria-hidden="true">
       <canvas class="stage-canvas" data-stage-canvas></canvas>
       <img class="stage-frame" data-stage-frame alt="" width="720" height="720" decoding="async" hidden />
@@ -54,23 +55,17 @@ const shots = [
     </div>
 
     <section class="sec hero" data-shot="hero">
-      <div class="sec-text">
+      <div class="hero-text">
         <h1><span class="h1-a">{h1a}</span> <span class="h1-b">{h1rest.join(' ')}</span></h1>
         <p class="hero-lead">{t.hero.leadA} <span class="price-tag">{PRICE.label[lang]}</span>{t.hero.leadB}</p>
         <p class="cta"><Button href={DEMO_URL} size="lg">{t.hero.demo}</Button></p>
       </div>
-      <Stage shot="hero" label={t.hero.stageAlt} eager />
-    </section>
-
-    <section id="about" class="sec" data-shot="about" aria-labelledby="about-h">
-      <div class="sec-text">
-        <p class="kicker">{t.about.kicker}</p>
-        <h2 id="about-h">{t.about.h2}</h2>
-        <p class="lead">{t.about.lead}</p>
-        <Stage shot="about" label={t.hero.stageAlt} phoneOnly />
-        <figure class="fig nyq-fig" data-live data-signal-to>
+      <Stage shot="hero" slot="hero" label={t.hero.stageAlt} eager class="hero-model" />
+      <figure class="fig screen" data-live data-signal-to>
+        <figcaption class="screen-head"><span class="fig-no">{t.about.fig}</span> {t.about.figNote}</figcaption>
+        <div class="screen-body">
           <div class="fig-plot" tabindex="0" aria-describedby="readout">
-            <Nyquist variant="full" axisX={t.about.axisX} axisY={t.about.axisY} alt={t.about.figAlt} />
+            <Nyquist variant="screen" axisX={t.about.axisX} axisY={t.about.axisY} alt={t.about.figAlt} />
             <Nyquist variant="compact" axisX={t.about.axisX} axisY={t.about.axisY} alt={t.about.figAlt} />
           </div>
           <div class="readout" id="readout" data-readout data-locale={t.dateLocale}>
@@ -78,13 +73,19 @@ const shots = [
             <span class="ro-k">{t.about.readout.re}</span><span class="ro-v" data-ro="re">{ro.re}{'\u202f'}kΩ</span>
             <span class="ro-k">{t.about.readout.im}</span><span class="ro-v" data-ro="im">{ro.im}{'\u202f'}kΩ</span>
           </div>
-          <figcaption><span class="fig-no">{t.about.fig}</span> {t.about.figNote}</figcaption>
-        </figure>
+        </div>
+      </figure>
+    </section>
+
+    <section id="about" class="sec" data-shot="about" aria-labelledby="about-h">
+      <div class="sec-text">
+        <p class="kicker">{t.about.kicker}</p>
+        <h2 id="about-h">{t.about.h2}</h2>
+        <p class="lead">{t.about.lead}</p>
         <dl class="uses">
           {t.about.uses.map((u) => <div><dt>{u.title}</dt><dd>{u.text}</dd></div>)}
         </dl>
       </div>
-      <Stage shot="about" label={t.hero.stageAlt} desktopOnly />
     </section>
 
     <section id="build" class="sec" data-shot="build" data-build aria-labelledby="build-h">
@@ -92,7 +93,7 @@ const shots = [
         <p class="kicker">{t.build.kicker}</p>
         <h2 id="build-h">{t.build.h2}</h2>
         <p class="lead">{t.build.lead}</p>
-        <Stage shot="build" label={t.build.stageAlt} numbered phoneOnly />
+        <Stage shot="build" slot="strip" label={t.build.stageAlt} dots="build" phoneOnly />
         <ol class="parts">
           {PARTS.map((p, i) => (
             <li>
@@ -106,14 +107,12 @@ const shots = [
         </ol>
         <p class="note">{t.build.placeholder}</p>
       </div>
-      <Stage shot="build" label={t.build.stageAlt} numbered desktopOnly />
     </section>
 
     <section id="steps" class="sec" data-shot="steps" aria-labelledby="steps-h">
       <div class="sec-text">
         <p class="kicker">{t.steps.kicker}</p>
         <h2 id="steps-h">{t.steps.h2}</h2>
-        <Stage shot="steps" label={t.hero.stageAlt} phoneOnly />
         <ol class="steps">
           {t.steps.items.map((s, i) => (
             <li class="step">
@@ -137,12 +136,11 @@ const shots = [
         </ol>
         <p class="note">{t.steps.shotNote}</p>
       </div>
-      <Stage shot="steps" label={t.hero.stageAlt} desktopOnly />
     </section>
 
     <TechScene lang={lang} />
 
-    <section id="numbers" class="sec sec-wide" data-shot="numbers" aria-labelledby="numbers-h">
+    <section id="numbers" class="sec" data-shot="numbers" aria-labelledby="numbers-h">
       <div class="sec-text">
         <p class="kicker">{t.numbers.kicker}</p>
         <h2 id="numbers-h">{t.numbers.h2}</h2>
@@ -153,7 +151,7 @@ const shots = [
       </dl>
       <Accordion class="more">
         <span slot="summary">{t.numbers.more}</span>
-        <div class="more-body">
+        <div class="more-body" data-wide>
           <table class="dt spec">
             <thead>
               <tr><th scope="col">{t.specs.colParam}</th><th scope="col">{t.specs.colCond}</th><th scope="col" class="num">{t.specs.colValue}</th><th scope="col">{t.specs.colUnit}</th></tr>
@@ -179,7 +177,7 @@ const shots = [
       </Accordion>
     </section>
 
-    <section id="compare" class="sec sec-wide" data-shot="compare" aria-labelledby="compare-h">
+    <section id="compare" class="sec" data-shot="compare" aria-labelledby="compare-h">
       <div class="sec-text">
         <p class="kicker">{t.compare.kicker}</p>
         <h2 id="compare-h">{t.compare.h2}</h2>
@@ -192,7 +190,7 @@ const shots = [
       </dl>
       <Accordion class="more">
         <span slot="summary">{t.compare.showTable}</span>
-        <div class="more-body">
+        <div class="more-body" data-wide>
           <div class="scroll" tabindex="0" role="region" aria-labelledby="compare-h">
             <table class="dt cmp">
               <caption class="sr-only">{t.compare.caption}</caption>
@@ -223,16 +221,17 @@ const shots = [
       </Accordion>
     </section>
 
+    <Scene lang={lang} />
+
     <section id="price" class="sec" data-shot="price" aria-labelledby="price-h">
       <div class="sec-text">
         <p class="kicker">{t.price.kicker}</p>
         <h2 id="price-h">{t.price.h2} <span class="h2-price">{PRICE.label[lang]}</span></h2>
         <p class="price-note">{PRICE.note[lang]}</p>
         <p class="status-tag"><span class="status-dot" aria-hidden="true"></span>{t.nav.status}</p>
-        <Stage shot="price" label={t.hero.stageAlt} phoneOnly />
         <h3 class="label kit-title">{t.price.kitTitle}</h3>
         <ol class="kit">
-          {KIT[lang].map((k, i) => <li><span class="kit-no">{String(i + 1).padStart(2, '0')}</span>{k}</li>)}
+          {KIT[lang].map((k) => <li>{k}</li>)}
         </ol>
         <p class="note">{t.price.noElectrodes} <a href="#faq-3" data-open-faq>{t.price.electrodesQ}</a></p>
         <p class="cta cta-final">
@@ -242,10 +241,10 @@ const shots = [
         <p class="fine">{t.price.listNote}</p>
         <p class="fine">{t.price.author}: {AUTHOR}, <a href={`mailto:${INTEREST_EMAIL}`}>{INTEREST_EMAIL}</a></p>
       </div>
-      <Stage shot="price" label={t.hero.stageAlt} desktopOnly />
+      <Stage shot="price" slot="price" label={t.hero.stageAlt} class="price-model" desktopOnly />
     </section>
 
-    <section id="faq" class="sec sec-wide" data-shot="faq" aria-labelledby="faq-h">
+    <section id="faq" class="sec" aria-labelledby="faq-h">
       <div class="sec-text">
         <p class="kicker">{t.faq.label}</p>
         <h2 id="faq-h">{t.faq.h2}</h2>
@@ -272,8 +271,10 @@ const shots = [
   import { initLive } from '../scripts/live';
   import { initTech } from '../scripts/tech';
   import { initUi } from '../scripts/ui';
+  import { initScene } from '../scripts/scene';
   initUi();
   initLive();
   initTech();
+  initScene();
   initStage();
 </script>

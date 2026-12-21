@@ -1,33 +1,43 @@
-// Model płytki w tle całej strony, sterowany scrollem.
+// Model płytki sterowany scrollem: jedno płótno (position: fixed) pod treścią,
+// które rysuje model tylko w jego miejscach na stronie (slotach z DOM).
 //
 // Tryby (atrybut data-stage-mode na <html>):
-//   gl      – jedno płótno WebGL (position: fixed) pod treścią; three.js ładuje
-//             się dopiero po wczytaniu strony i w wolnej chwili (LCP to nagłówek).
+//   gl      – WebGL; three.js ładuje się dopiero po wczytaniu strony i w wolnej
+//             chwili (LCP to nagłówek).
 //   frames  – słabsze urządzenia, brak WebGL, oszczędzanie danych, programowy
 //             renderer: sekwencja klatek WebP z tego samego GLB, przewijana scrollem.
-//   static  – „ogranicz ruch” albo brak JS: statyczne rendery w miejscach sekcji.
+//   static  – „ogranicz ruch” albo brak JS: statyczne rendery w miejscach modelu
+//             (w scenie bocznej podmienia je src/scripts/scene.ts).
 //
-// Oś czasu: każda sekcja ma ujęcie (src/data/shots.ts). Gdy sekcja zajmuje
-// środek okna, ujęcie stoi; przy granicy sekcji przechodzi do następnego
-// (smoothstep), a wyświetlany stan dogania docelowy z wygładzeniem ~120 ms.
-// Rysujemy tylko, gdy coś się zmienia; pauza, gdy karta jest niewidoczna.
-//
-// Komputer: model w prawej kolumnie (strefa bez tekstu), ramka z ujęcia.
-// Telefon (≤ 860 px): model rysowany tylko w pasach .stage pod nagłówkami sekcji.
+// Komputer (≥ 1200 px):
+//   • hero: model stoi w .hero-model; przy pierwszym scrollu płynnie „dokuje” do
+//     sceny bocznej (zmniejsza się i przesuwa w jej górną część nad kartą),
+//   • scena: kolejne ujęcia sekcji „Co to jest” … „Porównanie” (src/data/shots.ts);
+//     gdy sekcja zajmuje środek okna, ujęcie stoi, przy granicy przechodzi do
+//     następnego (smoothstep), a obraz dogania stan docelowy z wygładzeniem ~120 ms,
+//   • Techniki: najazd na AD5941, potem model gaśnie, a w tym samym miejscu
+//     zapala się ekran oscyloskopu (--scope-vis z tech.ts),
+//   • scena gaśnie przy szerokich tabelach i od sekcji Cena (scene.ts: .is-off),
+//   • Cena: osobne, największe ujęcie w .price-model.
+// Model rysuje się tylko w prostokącie swojego miejsca (scissor), więc tekst nigdy
+// na nim nie leży. Telefon i tablet (< 1200 px): model w hero i w pasie Budowy.
+// Rysujemy tylko, gdy coś się zmienia; pauza, gdy karta przeglądarki jest ukryta.
 
-import { SHOTS, viewAt, smooth, FRAMES_PER_SEGMENT, FRAME_COUNT, type Box, type View } from '../data/shots';
+import { SHOTS, viewAt, smooth, shotIndex, keyFrame, frameUrl, FRAMES_PER_SEGMENT, FRAME_COUNT, type Box, type View } from '../data/shots';
 import { PARTS, type PartKey } from '../data/board';
 import type { Stage as GlStage, Anchor } from './stage-gl';
 
 type Mode = 'gl' | 'frames' | 'static';
 interface AnchorsFile { px: number; anchors: Record<string, [number, number] | null>[] }
+/** Prostokąt przycięcia w px okna: lewo, góra, prawo, dół. */
+interface Clip { l: number; t: number; r: number; b: number }
+type Pt = [number, number];
 
 const SVG = 'http://www.w3.org/2000/svg';
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const TAU = 120; // ms – wygładzanie scrollu
-const SWAY_PERIOD = 24_000; // ms – bardzo powolny obrót w hero
-/** Lewa granica strefy modelu na komputerze (ułamek kolumny treści): model nigdy nie wchodzi pod tekst. */
-const SAFE = 0.52;
+const SWAY_PERIOD = 24_000; // ms – bardzo powolny obrót w hero i w finale
 
 function gpuOk(): boolean {
   try {
@@ -56,7 +66,11 @@ function pickMode(): Mode {
   return gpuOk() ? 'gl' : 'frames';
 }
 
-const frameUrl = (i: number) => `/frames/f-${String(i).padStart(2, '0')}.webp`;
+const boxOf = (r: DOMRect): Box => ({ x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height });
+const lerpBox = (a: Box, b: Box, t: number): Box => ({ x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t), w: lerp(a.w, b.w, t), h: lerp(a.h, b.h, t) });
+const lerpClip = (a: Clip, b: Clip, t: number): Clip => ({ l: lerp(a.l, b.l, t), t: lerp(a.t, b.t, t), r: lerp(a.r, b.r, t), b: lerp(a.b, b.b, t) });
+/** Kwadrat, w który wpisany jest model (jak object-fit: contain klatki). */
+const square = (b: Box) => { const s = Math.min(b.w, b.h); return { x: b.x - s / 2, y: b.y - s / 2, s }; };
 
 export function initStage() {
   const root = document.documentElement;
@@ -69,21 +83,24 @@ export function initStage() {
   const canvas = fx.querySelector<HTMLCanvasElement>('[data-stage-canvas]')!;
   const frameImg = fx.querySelector<HTMLImageElement>('[data-stage-frame]')!;
   const overlay = fx.querySelector<SVGSVGElement>('[data-stage-overlay]')!;
-  const main = document.getElementById('main')!;
-  const header = document.querySelector<HTMLElement>('.masthead');
-  const secs = SHOTS.map((s) => document.querySelector<HTMLElement>(`[data-shot="${s.id}"]`));
-  const slots = [...document.querySelectorAll<HTMLElement>('.stage:not(.desktop-only)')].map((el) => ({
-    el,
-    shot: SHOTS.findIndex((s) => s.id === el.dataset.stage),
-    img: el.querySelector<HTMLImageElement>('.stage-img')!,
-  }));
-  const parts = [...document.querySelectorAll<HTMLButtonElement>('[data-part]')];
-  const nyq = document.querySelector<HTMLElement>('[data-signal-to] .fig-plot');
+  const headBg = document.querySelector<HTMLElement>('.masthead-bg');
+  const scene = document.querySelector<HTMLElement>('[data-scene]');
+  const slot = (name: string) => document.querySelector<HTMLElement>(`.stage-${name}`);
+  const heroEl = slot('hero'), dockEl = slot('dock'), priceEl = slot('price'), stripEl = slot('strip');
+  const imgOf = (el: HTMLElement | null) => el?.querySelector<HTMLImageElement>('[data-stage-img]') ?? null;
+  const heroImg = imgOf(heroEl), stripImg = imgOf(stripEl);
+  const heroText = document.querySelector<HTMLElement>('.hero-text');
+  const priceSec = document.getElementById('price');
+  const priceText = priceSec?.querySelector<HTMLElement>('.sec-text') ?? null;
+  const tech = document.getElementById('tech');
+  const screenPlot = document.querySelector<HTMLElement>('[data-signal-to] .fig-plot');
+  const screenFig = document.querySelector<HTMLElement>('[data-signal-to]');
   const endBtn = document.querySelector<HTMLElement>('[data-signal-end]');
-  const phoneMq = matchMedia('(max-width: 860px)');
-  const iBuild = SHOTS.findIndex((s) => s.id === 'build');
-  const iAbout = SHOTS.findIndex((s) => s.id === 'about');
-  const iPrice = SHOTS.findIndex((s) => s.id === 'price');
+  const parts = [...document.querySelectorAll<HTMLButtonElement>('[data-part]')];
+  const wideMq = matchMedia('(min-width: 1200px)');
+  const iAbout = shotIndex('about'), iBuild = shotIndex('build'), iCompare = shotIndex('compare'), iPrice = shotIndex('price');
+  const dockIds = SHOTS.slice(0, iCompare + 1).map((s) => s.id);
+  const secs = dockIds.map((id) => document.querySelector<HTMLElement>(`[data-shot="${id}"]`));
   const sigLabel = root.lang === 'pl' ? 'sygnał → WE' : 'signal → WE';
 
   // ── nakładka: sygnał z DE-9, numery części, linia odniesienia ──
@@ -115,61 +132,61 @@ export function initStage() {
   });
 
   // ── pomiary układu ──
-  let vw = 0, vh = 0, phone = false, headH = 0;
+  let vw = 0, vh = 0, wide = true, gut = 24, stickyTop = 72;
   let tops: number[] = [], bots: number[] = [];
-  let col = { l: 0, w: 1 };
+  /** miejsce modelu w hero w chwili, gdy strona jest na samej górze (model nie odjeżdża z hero, tylko dokuje) */
+  let heroHome: Box | null = null;
   const measure = () => {
     vw = fx.clientWidth || innerWidth;
     vh = fx.clientHeight || innerHeight;
-    phone = phoneMq.matches;
-    // nagłówek jest stały (fixed) i zasłania górny pas ekranu: 64 px na desktopie, 56 px poniżej 1200 px
-    const hpos = header ? getComputedStyle(header).position : '';
-    headH = header && (hpos === 'fixed' || hpos === 'sticky') ? header.getBoundingClientRect().height : 0;
+    wide = wideMq.matches;
+    const cs = getComputedStyle(root);
+    gut = parseFloat(cs.getPropertyValue('--gut')) || 24;
+    stickyTop = scene ? parseFloat(getComputedStyle(scene).top) || 72 : 72;
     const y = scrollY;
     tops = secs.map((el) => (el ? el.getBoundingClientRect().top + y : 0));
     bots = secs.map((el) => (el ? el.getBoundingClientRect().bottom + y : 0));
-    const r = main.getBoundingClientRect();
-    const pad = parseFloat(getComputedStyle(main).paddingLeft) || 0;
-    col = { l: r.left + pad, w: r.width - 2 * pad };
+    if (heroEl) { const r = heroEl.getBoundingClientRect(); heroHome = { x: r.left + r.width / 2, y: r.top + y + r.height / 2, w: r.width, h: r.height }; }
     overlay.setAttribute('viewBox', `0 0 ${vw} ${vh}`);
-    gl?.resize(vw, vh, Math.min(devicePixelRatio || 1, phone ? 1.5 : 2));
+    gl?.resize(vw, vh, Math.min(devicePixelRatio || 1, wide ? 2 : 1.5));
   };
+  const headBottom = () => (headBg ? Math.max(0, headBg.getBoundingClientRect().bottom) : 0);
 
-  /** Docelowe t (indeks ujęcia z częścią ułamkową) i postęp w bieżącej sekcji. */
+  /** Docelowe t sceny (indeks ujęcia z częścią ułamkową, 0 … iCompare). */
   const timeline = () => {
-    const a = scrollY + vh * 0.5;
-    const n = SHOTS.length;
+    const s = scrollY;
+    // hero → „Co to jest”: dokowanie przy pierwszym scrollu (60 % wysokości okna)
+    const D = vh * 0.6;
+    if (s < D) return smooth(clamp(s / D));
+    const a = s + vh * 0.5;
     const m = (i: number) => Math.min(0.35 * vh, 0.3 * (bots[i] - tops[i]));
-    const hs = (i: number) => (i === 0 ? -Infinity : tops[i] + m(i));
-    const he = (i: number) => (i === n - 1 ? Infinity : bots[i] - m(i));
-    for (let i = 0; i < n; i++) {
+    const hs = (i: number) => (i === iAbout ? -Infinity : tops[i] + m(i));
+    const he = (i: number) => (i === iCompare ? Infinity : bots[i] - m(i));
+    for (let i = iAbout; i <= iCompare; i++) {
       if (a < hs(i)) {
-        const e = he(i - 1), s = hs(i);
-        return { t: i - 1 + smooth(clamp((a - e) / Math.max(1, s - e))), local: 1 };
+        const e = he(i - 1), st = hs(i);
+        return i - 1 + smooth(clamp((a - e) / Math.max(1, st - e)));
       }
-      if (a <= he(i)) return { t: i, local: clamp((a - hs(i)) / Math.max(1, he(i) - hs(i))) };
+      if (a <= he(i)) return i;
     }
-    return { t: n - 1, local: 1 };
+    return iCompare;
   };
 
   // ── stan ──
   let gl: GlStage | null = null;
-  let ts = 0, last = 0, raf = 0, userHot: PartKey | null = null, frameIdx = -1;
+  let ts = 0, last = 0, raf = 0, frameIdx = -1, alpha = 1;
   let anchors: AnchorsFile | null = null;
-  const reducedSway = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  const placeBox = (p: Box): Box => ({ x: col.l + p.x * col.w, y: p.y * vh, w: p.w * col.w, h: p.h * vh });
-  const square = (b: Box) => { const s = Math.min(b.w, b.h); return { x: b.x - s / 2, y: b.y - s / 2, s }; };
   /** Punkt kotwicy w klatce WebP → ekran. */
-  const fromFrame = (fi: number, a: Anchor, sq: { x: number; y: number; s: number }): [number, number] | null => {
+  const fromFrame = (fi: number, a: Anchor, sq: { x: number; y: number; s: number }): Pt | null => {
     const p = anchors?.anchors[fi]?.[a];
     return p ? [sq.x + p[0] * sq.s, sq.y + p[1] * sq.s] : null;
   };
 
   /** Ścieżka ortogonalna przez wolny pas między kolumnami. */
-  const route = (pts: [number, number][]) => 'M' + pts.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join(' L');
-  /** cap: miejsce podpisu (domyślnie tuż nad złączem; obwódka w kolorze tła trzyma czytelność na modelu) */
-  const setSig = (k: number, src: [number, number] | null, pts: [number, number][] | null, reveal: number, cap?: [number, number]) => {
+  const route = (pts: Pt[]) => 'M' + pts.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join(' L');
+  /** cap: miejsce podpisu (domyślnie tuż nad złączem; obwódka w kolorze tła trzyma czytelność) */
+  const setSig = (k: number, src: Pt | null, pts: Pt[] | null, reveal: number, cap?: Pt) => {
     const s = sigs[k];
     if (!src || !pts || reveal <= 0.01) { s.g.style.opacity = '0'; return; }
     s.g.style.opacity = '1';
@@ -178,158 +195,198 @@ export function initStage() {
     s.dot.setAttribute('cx', src[0].toFixed(1));
     s.dot.setAttribute('cy', src[1].toFixed(1));
     const c = cap ?? [src[0] + 10, src[1] - 10];
-    s.txt.setAttribute('x', c[0].toFixed(1));
+    // podpis nigdy nie wychodzi poza okno (na telefonie złącze bywa blisko krawędzi)
+    s.txt.setAttribute('x', clamp(c[0], 6, vw - 96).toFixed(1));
     s.txt.setAttribute('y', c[1].toFixed(1));
   };
 
-  const hide = () => {
-    sigs.forEach((s) => (s.g.style.opacity = '0'));
-    dots.forEach((d) => (d.g.style.opacity = '0'));
-    leader.style.opacity = '0';
-  };
-
-  const showDots = (project: (a: Anchor) => [number, number] | null, alpha: number, hot: PartKey | null) => {
-    let hp: [number, number] | null = null;
+  const showDots = (project: (a: Anchor) => Pt | null, a: number, hot: PartKey | null, top: number) => {
+    let hp: Pt | null = null;
     for (const d of dots) {
-      const p = alpha > 0.01 ? project(d.key) : null;
-      if (!p) { d.g.style.opacity = '0'; continue; }
-      d.g.style.opacity = String(alpha);
+      const p = a > 0.01 ? project(d.key) : null;
+      if (!p || p[1] - 16 < top + 12) { d.g.style.opacity = '0'; continue; }
+      d.g.style.opacity = String(a);
       d.g.setAttribute('transform', `translate(${p[0].toFixed(1)} ${(p[1] - 16).toFixed(1)})`);
       d.g.classList.toggle('on', d.key === hot);
       if (d.key === hot) hp = [p[0], p[1] - 16];
     }
     const btn = hot && parts.find((b) => b.dataset.part === hot);
-    if (!phone && hp && btn && alpha > 0.5) {
+    if (wide && hp && btn && a > 0.5) {
       const r = btn.getBoundingClientRect();
       const y0 = r.top + r.height / 2;
-      if (y0 > headH && y0 < vh) {
-        const gx = (r.right + hp[0]) / 2;
+      if (y0 > top && y0 < vh) {
+        const gx = Math.min(hp[0] - 24, r.right + gut);
         leader.setAttribute('d', route([[r.right + 6, y0], [gx, y0], [gx, hp[1]], [hp[0] - 12, hp[1]]]));
-        leader.style.opacity = String(alpha);
+        leader.style.opacity = String(a);
         return;
       }
     }
     leader.style.opacity = '0';
   };
 
-  const hotPart = (t: number, local: number): PartKey | null => {
-    if (userHot) return userHot;
-    if (Math.abs(t - iBuild) > 0.5) return null;
-    return PARTS[Math.min(PARTS.length - 1, Math.floor(local * PARTS.length))].key;
-  };
-  let shownHot: PartKey | null = null;
-  const markButtons = (hot: PartKey | null) => {
-    if (hot === shownHot) return;
-    shownHot = hot;
-    parts.forEach((b) => b.classList.toggle('is-hot', b.dataset.part === hot));
-  };
-
-  // ── komputer: jedno ujęcie w ramce ──
-  const renderDesktop = (now: number, local: number) => {
-    const v: View = viewAt(ts);
-    const box = placeBox(v.place);
-    const sway = !reducedSway && v.sway > 0.01 ? v.sway * Math.sin((now / SWAY_PERIOD) * Math.PI * 2) : 0;
-    const hot = hotPart(ts, local);
-    markButtons(hot);
-    const layer = mode === 'gl' ? canvas : frameImg;
-    layer.style.opacity = String(1 - 0.8 * v.dim);
-    let project: (a: Anchor) => [number, number] | null;
+  /** Rysuje ujęcie w ramce `box`, przycięte do `clip`; zwraca rzutowanie kotwic. */
+  const drawAt = (v: View, t: number, box: Box, clip: Clip, sway: number, hot: PartKey | null, img: HTMLImageElement | null) => {
     if (mode === 'gl' && gl) {
-      const cut = col.l + col.w * SAFE;
-      gl.clear();
-      gl.draw(v, box, { swayDeg: sway, hot, scissor: { x: (cut + vw) / 2, y: vh / 2, w: vw - cut, h: vh } });
-      project = (a) => gl!.project(a);
-    } else {
-      const fi = Math.round(clamp(ts, 0, SHOTS.length - 1) * FRAMES_PER_SEGMENT);
-      const sq = square(box);
-      if (fi !== frameIdx) { frameIdx = fi; frameImg.src = frameUrl(fi); }
-      frameImg.style.transform = `translate(${sq.x.toFixed(1)}px, ${sq.y.toFixed(1)}px) scale(${(sq.s / 720).toFixed(4)})`;
-      project = (a) => fromFrame(fi, a, sq);
+      const w = Math.max(0, clip.r - clip.l), h = Math.max(0, clip.b - clip.t);
+      if (w < 1 || h < 1) return () => null;
+      gl.draw(v, box, { swayDeg: sway, hot, scissor: { x: clip.l + w / 2, y: clip.t + h / 2, w, h } });
+      return (a: Anchor) => gl!.project(a);
     }
-    // sygnał DE-9 → wykres Nyquista (sekcja 02)
-    const ra = clamp(1.6 - Math.abs(ts - iAbout) * 2.2);
-    if (ra > 0 && nyq) {
-      const src = project('de9');
-      const r = nyq.getBoundingClientRect();
-      const left = box.x - Math.min(box.w, box.h) / 2;
-      const gx = Math.min(src ? src[0] - 24 : 0, (r.right + Math.max(left, r.right + 40)) / 2);
-      const ty = clamp(r.top + r.height * 0.5, headH + 8, vh - 8);
-      setSig(0, src && src[0] > r.right + 30 ? src : null, [[gx, src ? src[1] : 0], [gx, ty], [r.right + 4, ty]], clamp(ra));
-    } else setSig(0, null, null, 0);
-    // sygnał DE-9 → przycisk w cenie (sekcja 08): kończy się podkreśleniem przycisku
-    const rp = clamp(1.6 - Math.abs(ts - iPrice) * 2.2);
-    if (rp > 0 && endBtn) {
-      const src = project('de9');
-      const r = endBtn.getBoundingClientRect();
-      const gx = src ? Math.max(r.right + 24, Math.min(src[0] - 24, col.l + col.w * 0.5)) : 0;
-      const y = r.bottom + 5;
-      setSig(1, src && src[0] > r.right + 40 ? src : null, [[gx, src ? src[1] : 0], [gx, y], [r.left, y]], clamp(rp));
-    } else setSig(1, null, null, 0);
-    // numery części (sekcja 03)
-    showDots(project, clamp(1.4 - Math.abs(ts - iBuild) * 2.4), hot);
-    return sway !== 0;
+    const fi = Math.round(clamp(t, 0, SHOTS.length - 1) * FRAMES_PER_SEGMENT);
+    const sq = square(box);
+    if (img) {
+      // telefon: klatka w obrazku miejsca modelu
+      const src = frameUrl(fi);
+      if (!img.src.endsWith(src)) img.src = src;
+    } else {
+      // komputer: jedna klatka na płótnie, przycięta jak scissor
+      if (fi !== frameIdx) { frameIdx = fi; frameImg.src = frameUrl(fi); }
+      const k = sq.s / 720;
+      frameImg.style.transform = `translate(${sq.x.toFixed(1)}px, ${sq.y.toFixed(1)}px) scale(${k.toFixed(4)})`;
+      const ins = [(clip.t - sq.y) / k, (sq.x + sq.s - clip.r) / k, (sq.y + sq.s - clip.b) / k, (clip.l - sq.x) / k].map((v) => `${Math.max(0, v).toFixed(1)}px`);
+      frameImg.style.clipPath = `inset(${ins.join(' ')})`;
+    }
+    return (a: Anchor) => fromFrame(fi, a, sq);
   };
 
-  // ── telefon: model tylko w widocznych pasach ──
-  const renderPhone = (local: number) => {
-    let any = false;
-    const hot = hotPart(ts, local);
-    markButtons(hot);
+  const hotNow = (): PartKey | null => (scene?.dataset.hot as PartKey | undefined) ?? null;
+  const scopeVis = () => (tech ? parseFloat(tech.style.getPropertyValue('--scope-vis')) || 0 : 0);
+
+  // ── komputer: scena (hero → dok) i finał w Cenie ──
+  const renderWide = (now: number, dt: number) => {
+    const head = headBottom();
+    let animating = false;
     if (mode === 'gl' && gl) gl.clear();
-    sigs.forEach((s) => (s.g.style.opacity = '0'));
-    dots.forEach((d) => (d.g.style.opacity = '0'));
-    leader.style.opacity = '0';
-    for (const s of slots) {
-      const r = s.el.getBoundingClientRect();
-      if (r.bottom + (s.shot === 0 ? r.height * 0.45 : 0) <= headH || r.top >= vh || r.height === 0) continue;
-      any = true;
-      const pin = headH;
-      const p = s.shot <= 0 ? 1 : clamp((vh - r.top) / Math.max(1, vh - pin));
-      const t = s.shot <= 0 ? 0 : s.shot - 1 + smooth(p);
-      const v = viewAt(t);
-      // hero: model większy i niżej (jak .stage-box w CSS), wystaje poza dolną krawędź ekranu
-      const k = s.shot === 0 ? 1.3 : 1;
-      const box: Box = s.shot === 0
-        ? { x: r.left + r.width / 2, y: r.top + r.height * (0.14 + 0.5 * k), w: r.width * k, h: r.height * k }
-        : { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height };
-      let project: (a: Anchor) => [number, number] | null;
-      if (mode === 'gl' && gl) {
-        const top = Math.max(r.top, pin), bot = Math.min(s.shot === 0 ? r.top + r.height * 1.45 : r.bottom, vh);
-        gl.draw(v, box, { scissor: { x: box.x, y: (top + bot) / 2, w: r.width, h: bot - top }, hot: s.shot === iBuild ? hot : null });
-        project = (a) => gl!.project(a);
-      } else {
-        const fi = Math.round(clamp(t, 0, SHOTS.length - 1) * FRAMES_PER_SEGMENT);
-        const src = frameUrl(fi);
-        if (!s.img.src.endsWith(src)) s.img.src = src;
-        const sq = square(box);
-        project = (a) => fromFrame(fi, a, sq);
+
+    // przejrzystość sceny: gaśnie przy szerokich tabelach i od Ceny; w Technikach przenika w oscyloskop
+    const off = !!scene?.classList.contains('is-off');
+    const target = (off ? 0 : 1) * (1 - clamp(scopeVis()));
+    alpha += (target - alpha) * (1 - Math.exp(-dt / TAU));
+    if (Math.abs(target - alpha) < 0.01) alpha = target;
+    else animating = true;
+
+    // finał w Cenie
+    const pr = priceEl?.getBoundingClientRect();
+    const ps = priceSec?.getBoundingClientRect();
+    const priceOn = !!pr && !!ps && pr.width > 0 && pr.bottom > head && pr.top < vh && alpha < 0.05;
+
+    // ── scena: hero → dok → … → Porównanie ──
+    if (alpha > 0.01 && heroHome && dockEl) {
+      const v = viewAt(ts);
+      const dr = dockEl.getBoundingClientRect();
+      // miejsce w scenie: jak po przyklejeniu (model czeka, aż karta dojedzie), a pod koniec odjeżdża z nią
+      const dTop = Math.min(dr.top, stickyTop);
+      const dock: Box = { x: dr.left + dr.width / 2, y: dTop + dr.height / 2, w: dr.width, h: dr.height };
+      const dockClip: Clip = { l: dr.left - gut / 2, t: Math.max(head, dTop), r: vw, b: dTop + dr.height + 8 };
+      const k = clamp(ts);
+      let box = dock, clip = dockClip;
+      if (k < 1) {
+        const ht = heroText?.getBoundingClientRect();
+        const heroClip: Clip = { l: (ht ? ht.right : dr.left) + gut / 2, t: head, r: vw, b: vh };
+        box = lerpBox(heroHome, dock, k);
+        clip = lerpClip(heroClip, dockClip, k);
       }
-      if (s.shot === iBuild) showDots((a) => { const q = project(a); return q && q[1] > pin + 12 ? q : null; }, clamp(p * 2 - 1), hot);
-      if (s.shot === iAbout && nyq) {
+      const swing = v.sway > 0.01 ? v.sway * Math.sin((now / SWAY_PERIOD) * Math.PI * 2) : 0;
+      if (swing) animating = true;
+      const hot = Math.abs(ts - iBuild) < 0.5 ? hotNow() : null;
+      const project = drawAt(v, ts, box, clip, swing, hot, null);
+      // sygnał DE-9 → ekran przyrządu w hero (gaśnie z początkiem dokowania)
+      const ra = clamp(1 - k * 3);
+      if (ra > 0 && screenPlot) {
         const src = project('de9');
-        const f = nyq.getBoundingClientRect();
-        setSig(0, src && f.top > r.bottom ? src : null, [[src ? src[0] : 0, f.top - 4]], clamp(p * 2 - 1));
-      }
-      if (s.shot === iPrice && endBtn) {
-        const src = project('de9');
-        const b = endBtn.getBoundingClientRect();
-        const gx = 6, y = b.bottom + 5;
-        setSig(1, src && b.top > r.bottom ? src : null, [[gx, src ? src[1] : 0], [gx, y], [b.right, y]], clamp(p * 2 - 1));
-      }
+        const r = screenPlot.getBoundingClientRect();
+        const ty = clamp(r.top + r.height * 0.45, head + 8, vh - 8);
+        const gx = src ? Math.max(r.right + 14, Math.min(src[0] - 20, clip.l - 4)) : 0;
+        setSig(0, src && src[0] > r.right + 24 ? src : null, [[gx, src ? src[1] : 0], [gx, ty], [r.right + 4, ty]], ra);
+      } else setSig(0, null, null, 0);
+      // numery części w Budowie
+      showDots(project, alpha * clamp(1.4 - Math.abs(ts - iBuild) * 2.4), hot, Math.max(head, dTop));
+    } else {
+      setSig(0, null, null, 0);
+      showDots(() => null, 0, null, 0);
+      if (mode === 'frames') frameImg.style.clipPath = 'inset(50%)';
     }
-    return any;
+
+    if (priceOn && pr && ps) {
+      const v = viewAt(iPrice);
+      const box = boxOf(pr);
+      const tx = priceText?.getBoundingClientRect();
+      const clip: Clip = { l: Math.max(tx ? tx.right + gut / 2 : 0, pr.left - gut / 2), t: Math.max(head, ps.top), r: vw, b: Math.min(vh, ps.bottom) };
+      const swing = SHOTS[iPrice].sway * Math.sin((now / SWAY_PERIOD) * Math.PI * 2);
+      animating = true;
+      let project: (a: Anchor) => Pt | null;
+      if (mode === 'gl' && gl) project = drawAt(v, iPrice, box, clip, swing, null, null);
+      else { const sq = square(box); project = (a) => fromFrame(keyFrame('price'), a, sq); } // klatki: finał to obrazek w miejscu
+      // sygnał DE-9 → przycisk w cenie: kończy się podkreśleniem przycisku
+      if (endBtn) {
+        const src = project('de9');
+        const r = endBtn.getBoundingClientRect();
+        const reveal = clamp((vh - ps.top) / (vh * 0.6));
+        const gx = src ? Math.max(r.right + 24, Math.min(src[0] - 24, clip.l)) : 0;
+        const y = r.bottom + 5;
+        setSig(1, src && src[0] > r.right + 40 && y < vh ? src : null, [[gx, src ? src[1] : 0], [gx, y], [r.left, y]], reveal);
+      }
+    } else setSig(1, null, null, 0);
+
+    const layer = mode === 'gl' ? canvas : frameImg;
+    layer.style.opacity = priceOn ? '1' : alpha.toFixed(3);
+    leader.style.visibility = priceOn ? 'hidden' : '';
+    return animating;
+  };
+
+  // ── telefon i tablet: model w hero i w pasie Budowy ──
+  const renderNarrow = () => {
+    const head = headBottom();
+    if (mode === 'gl' && gl) gl.clear();
+    canvas.style.opacity = '1';
+    leader.style.opacity = '0';
+    setSig(1, null, null, 0);
+    let animating = false, any = false;
+    // hero: duży model wystaje poza dolną krawędź pierwszego ekranu (jak .stage-box w CSS)
+    if (heroEl && heroImg) {
+      const r = heroEl.getBoundingClientRect();
+      const f = screenFig?.getBoundingClientRect();
+      const bottom = Math.min(vh, f ? f.top : r.bottom + r.height * 0.45);
+      if (r.top < vh && bottom > head) {
+        any = true;
+        const box = boxOf(heroImg.getBoundingClientRect());
+        const clip: Clip = { l: r.left, t: Math.max(head, r.top), r: r.right, b: bottom };
+        const sway = SHOTS[0].sway * Math.sin((performance.now() / SWAY_PERIOD) * Math.PI * 2);
+        animating = mode === 'gl';
+        const project = drawAt(viewAt(0), 0, box, clip, mode === 'gl' ? sway : 0, null, mode === 'gl' ? null : heroImg);
+        // sygnał DE-9 → ekran przyrządu pod modelem
+        const src = project('de9');
+        if (src && f && f.top > src[1] + 20 && src[1] > head) {
+          setSig(0, src, [[src[0], f.top - 4]], clamp((vh - f.top) / (vh * 0.4) + 0.4));
+        } else setSig(0, null, null, 0);
+      } else setSig(0, null, null, 0);
+    }
+    // Budowa: pas przypięty pod nagłówkiem; przy wjeździe płytka obraca się i rozkłada
+    if (stripEl && stripImg) {
+      const r = stripEl.getBoundingClientRect();
+      if (r.bottom > head && r.top < vh && r.height > 0) {
+        any = true;
+        const p = clamp((vh - r.top) / Math.max(1, vh - head));
+        const t = iBuild - 1 + smooth(p);
+        const box = boxOf(stripImg.getBoundingClientRect());
+        const clip: Clip = { l: r.left, t: Math.max(head, r.top), r: r.right, b: Math.min(vh, r.bottom) };
+        const hot = hotNow();
+        const project = drawAt(viewAt(t), t, box, clip, 0, hot, mode === 'gl' ? null : stripImg);
+        showDots(project, clamp(p * 2 - 1), hot, clip.t);
+      } else showDots(() => null, 0, null, 0);
+    }
+    if (!any) { setSig(0, null, null, 0); }
+    return animating;
   };
 
   const frame = (now: number) => {
     raf = 0;
     const dt = last ? Math.min(100, now - last) : 16;
     last = now;
-    const { t, local } = timeline();
+    const t = wide ? timeline() : 0;
     ts += (t - ts) * (1 - Math.exp(-dt / TAU));
     if (Math.abs(t - ts) < 0.0005) ts = t;
-    let animating = false;
-    if (phone) renderPhone(local);
-    else animating = renderDesktop(now, local);
+    const animating = wide ? renderWide(now, dt) : renderNarrow();
     if (ts !== t || animating) kick();
     else last = 0;
   };
@@ -347,24 +404,18 @@ export function initStage() {
   // ── zdarzenia ──
   addEventListener('scroll', kick, { passive: true });
   addEventListener('resize', () => { measure(); kick(); });
-  phoneMq.addEventListener('change', () => { measure(); kick(); });
+  wideMq.addEventListener('change', () => { measure(); kick(); });
   new ResizeObserver(() => { measure(); kick(); }).observe(document.body);
   document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; last = 0; } else kick(); });
-  for (const b of parts) {
-    const on = () => { userHot = b.dataset.part as PartKey; kick(); };
-    const off = () => { userHot = null; kick(); };
-    b.addEventListener('pointerenter', on);
-    b.addEventListener('focus', on);
-    b.addEventListener('pointerleave', off);
-    b.addEventListener('blur', off);
-    b.addEventListener('click', on);
-  }
+  // aktywna część (scene.ts) i stan sceny zmieniają się bez scrolla
+  if (scene) new MutationObserver(kick).observe(scene, { attributes: true, attributeFilter: ['data-hot', 'class'] });
+  if (tech) new MutationObserver(kick).observe(tech, { attributes: true, attributeFilter: ['style'] });
 
   measure();
-  ts = timeline().t;
+  ts = wide ? timeline() : 0;
 
   // klatki: kotwice zawsze (do numerów i sygnału), sama sekwencja tylko w trybie frames
-  const loadAnchors = fetch('/frames/anchors.json').then((r) => r.json() as Promise<AnchorsFile>).then((a) => { anchors = a; });
+  const loadAnchors = fetch('/frames/anchors.json').then((r) => r.json() as Promise<AnchorsFile>).then((a) => { anchors = a; kick(); });
 
   const start = async () => {
     if (mode === 'frames') {
@@ -395,5 +446,7 @@ export function initStage() {
   };
   if (document.readyState === 'complete') idleStart();
   else addEventListener('load', idleStart, { once: true });
-  hide();
+  sigs.forEach((s) => (s.g.style.opacity = '0'));
+  dots.forEach((d) => (d.g.style.opacity = '0'));
+  leader.style.opacity = '0';
 }
