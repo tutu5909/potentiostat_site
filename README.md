@@ -3,7 +3,7 @@
 Strona produktu potencjostatu AD5941 + RP2040: **https://potentiostat.wavecross.eu** (PL), **/en/** (EN).
 Aplikacja jest osobno: https://app.potentiostat.wavecross.eu (repo `ad5940_app`).
 
-Strona jest statyczna, zbudowana w [Astro](https://astro.build). Wynik to zwykłe pliki HTML z wklejonym CSS i kilkoma małymi skryptami (przekierowanie, motyw), bez frameworka w przeglądarce. Lighthouse: 100 w każdej kategorii, CI pilnuje progu 90.
+Strona jest statyczna, zbudowana w [Astro](https://astro.build). Wynik to zwykłe pliki HTML z wklejonym CSS i małymi skryptami bez frameworka. Przez całą stronę w tle jest model 3D płytki sterowany scrollem (three.js, ładowany dopiero po treści). Lighthouse lokalnie: 98–100 w każdej kategorii, CI pilnuje progu 90.
 
 ## Gdzie co zmienić
 
@@ -14,7 +14,11 @@ Strona jest statyczna, zbudowana w [Astro](https://astro.build). Wynik to zwykł
 | Porównanie z Rodeostat / Ossila / Sensit Smart | `src/data/comparison.ts` |
 | Wygląd, kolory jasne i ciemne, fonty | `src/styles/site.css` |
 | Układ sekcji | `src/components/Home.astro` |
-| Model celki Randlesa (Rys. 1 i Tab. 1) | `src/data/randles.ts` |
+| Model celki Randlesa (Rys. 1) | `src/data/randles.ts` |
+| Model 3D płytki, elementy do podpisów (U1, J2…) | `assets-src/kicad/`, `src/data/board.ts` (niżej: „Model 3D płytki”) |
+| Ujęcia kamery w każdej sekcji | `src/data/shots.ts` |
+| Kształty przebiegów w sekcji Techniki | `src/data/techniques.ts` |
+| Zasady odbioru strony, storyboard, test 5 sekund | `docs/UX-ZASADY.md`, `docs/STORYBOARD.md`, `docs/TEST-5S.md` |
 | schema.org/Product | `src/seo.ts` |
 
 **Cena** jest w jednej stałej `PRICE`. Strona, schema.org i obrazek podglądu linku biorą ją stamtąd. Sprzedawca jest zwolniony z VAT, więc nigdzie nie ma „netto” ani „net” (pilnuje tego test).
@@ -32,21 +36,82 @@ NODE_PATH=$(npm root -g) node scripts/make-og.mjs
 npm run build
 ```
 
-**Zdjęcia:** na razie są ramki rycin z podpisami (Rys. 2–4, `plate-frame` w `Home.astro`). Gdy będą zdjęcia płytki, wrzuć je do `src/assets/` i podmień `<div class="plate-frame">` na komponent `<Image>` z Astro. Astro samo zmniejszy pliki i zrobi wersje WebP. Podpisy są w `content.ts` (`figures.items`).
+**Zrzuty aplikacji** (sekcja „Start”) są w `public/shots/` (`pl-` / `en-`, 1280 i 2560 px, WebP), zrobione z aplikacji `ad5940_app` w trybie `?demo`.
 
-## Wygląd: karta katalogowa
+## Wygląd
 
-Strona udaje kartę katalogową przyrządu pomiarowego. Kilka zasad, których warto się trzymać przy zmianach:
+Papier, tusz, linie włosowe i model płytki w tle. Kilka zasad, których warto się trzymać przy zmianach (uzasadnienie i źródła: `docs/UX-ZASADY.md`):
 
-- **Siatka:** 12 kolumn. Lewe 3 to margines z numerem sekcji (01–07), reszta to treść. Podziały to linie włosowe 1 px; zaokrąglenia 0–2 px. Nie ma cieni, gradientów ani kart.
+- **Siatka:** 12 kolumn. Tekst i przyciski w kolumnach 1–6, model w prawej połowie (strefa bezpieczna; na komputerze płótno jest przycięte do niej, stała `SAFE` w `src/scripts/stage.ts`). Na telefonie model jest pasem przypiętym pod nagłówkiem sekcji. Podziały to linie włosowe 1 px; zaokrąglenia 0–2 px. Nie ma cieni, gradientów, „szkła” ani kart.
+- **Struktura sekcji:** etykieta (mono) → H2 (do 7 słów, najważniejsze słowo na początku) → jedno zdanie (do 25 słów) → wizual → szczegóły w rozwijanym bloku. Same H2 czytane po kolei mają opowiadać o produkcie. Budżet: 450 widocznych słów na język (pilnuje test).
 - **Fonty:** Karta Sans i Karta Mono, czyli IBM Plex Sans i Plex Mono (licencja SIL OFL 1.1) przycięte do łaciny, łaciny rozszerzonej (polskie znaki) i symboli jednostek (Ω, µ, ≤, →…). Nazwa jest zmieniona, bo licencja OFL zabrania używać nazwy „Plex” w zmodyfikowanej wersji. Pliki leżą w `public/fonts/` razem z `OFL.txt`. Żeby dodać znak, dopisz go w `scripts/subset-fonts.py` i uruchom skrypt (potrzebne `pip install fonttools brotli` i paczki npm `@ibm/plex-sans-variable` i `@ibm/plex-mono` rozpakowane do jednego katalogu):
   ```bash
   python3 scripts/subset-fonts.py /ścieżka/do/rozpakowanych/paczek
   ```
 - **Liczby i jednostki:** wartości są w monospace, cyfry mają stałą szerokość, więc kolumny liczb się wyrównują. Między liczbą a jednostką jest wąska twarda spacja (U+202F, stała `N` w plikach z danymi), a minus to prawdziwy minus (−). Indeks dolny zapisujesz jako `R_ct` (zamienia go `Sub.astro`).
 - **Polskie „sierotki”:** pojedyncze litery (a, i, o, u, w, z) łączą się z następnym słowem twardą spacją automatycznie (`fixOrphans` w `content.ts`).
-- **Kolor:** jeden akcent, zielony sygnałowy (`#00704a` na papierze, `#3ee08f` na ciemnym tle, jak ślad oscyloskopu). Używaj go tylko do przebiegów na wykresach, linków i głównego przycisku. Wszystkie pary kolorów spełniają WCAG AA.
-- **Ruch:** jedyna animacja to jednorazowe rysowanie wykresu na Rys. 1. Wyłącza ją systemowe ustawienie „ogranicz ruch”.
+- **Kolor:** jeden akcent, zielony sygnałowy (`#00704a` na papierze, `#3ee08f` na ciemnym tle, jak ślad oscyloskopu). Tylko na przyciskach głównej akcji (`.btn-primary`) i na danych (przebiegi, wykresy, nasz znacznik w porównaniu). Linki są w kolorze tekstu. Na ekranie może być najwyżej jeden zielony przycisk (pilnuje test). Wszystkie pary kolorów spełniają WCAG AA (axe-core w obu motywach).
+- **Przyciski i cele dotyku:** przycisk 52 px wysokości, każdy inny cel co najmniej 44 px. Etykieta mówi, co się stanie („Wypróbuj demo”, „Zapisz się na listę”).
+
+## Język ruchu
+
+Ruch ma prowadzić do celu albo coś tłumaczyć. Jeśli nie pomaga szybciej zrozumieć produktu, wypada.
+
+- **Rodzaje ruchu (tylko trzy):**
+  - **skan:** odsłonięcie przez `clip-path`, np. wejście H2 albo postęp czytania w nagłówku;
+  - **wejście tekstu:** krótkie, tekst czytelny najpóźniej 400 ms po wejściu;
+  - **scrub:** stan zależny od pozycji przewinięcia, tylko w scenach (model w tle, techniki, zbliżenie zrzutów).
+- **Tokeny w `site.css`:**
+  - `--dur-1` 150 ms, `--dur-2` 300 ms, `--dur-3` 600 ms;
+  - `--ease-out` cubic-bezier(0.16, 1, 0.3, 1), `--ease-in-out` cubic-bezier(0.65, 0, 0.35, 1).
+- **Animuje się tylko** `transform`, `opacity` i `clip-path`, plus `stroke-dashoffset` w liniach SVG.
+- **Jedna główna animacja na ekranie.** Nic nie rusza się obok czytanego tekstu: model stoi w prawej strefie, a powolny obrót jest tylko w hero.
+- **Zakazane:**
+  - przejmowanie scrolla (scroll-jacking) i biblioteki „gładkiego scrolla”;
+  - preloader, własny kursor, liczniki od zera;
+  - gradienty, plamy (blobs), glassmorphism, cienie;
+  - pętle przy tekście.
+- **Przejścia:** zmiana języka PL ↔ EN przez View Transitions, zmiana motywu odsłania się kołem od przycisku. Obie tylko w przeglądarkach, które to umieją.
+- **„Ogranicz ruch” (prefers-reduced-motion):** wszystko statyczne. Zamiast WebGL są statyczne rendery płytki z numerami, zamiast oscyloskopu siatka 7 technik, wykres od razu pełny. Bez JS jest tak samo.
+- **Wydajność:**
+  - model rysuje się tylko, gdy coś się zmienia;
+  - DPR najwyżej 2 (1,5 na telefonie);
+  - pauza, gdy karta jest niewidoczna;
+  - three.js ładuje się po zdarzeniu `load`, w wolnej chwili przeglądarki.
+  - Bez GPU (programowy renderer, np. SwiftShader), przy oszczędzaniu danych, małej pamięci albo < 4 rdzeniach strona używa sekwencji klatek WebP zamiast WebGL. Przy CPU spowolnionym 4× klatki trzymają 60 fps.
+- **Wymuszenie trybu do testów:** w konsoli przeglądarki `localStorage.stage = 'gl'` (albo `'frames'`, `'static'`) i odśwież; `delete localStorage.stage` przywraca automat. Parametr w adresie się nie nadaje, bo każdy nieznany parametr przekierowuje do aplikacji.
+
+## Model 3D płytki
+
+Teraz w tle jest model zastępczy (`assets-src/placeholder/board.glb`, generuje go `scripts/make-placeholder-glb.mjs`). Podmiana na prawdziwy model z KiCada to podmiana jednego pliku:
+
+1. W folderze projektu KiCad (Windows, KiCad 9+):
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File ścieżka\do\scripts\export-kicad.ps1
+   ```
+2. Skopiuj wynik (`export-web\<płytka>\board.glb`) do `assets-src/kicad/<płytka>/board.glb`.
+3. Przygotuj model i przerenderuj klatki zapasowe:
+   ```bash
+   npm run model
+   ```
+   Komenda uruchamia `scripts/prepare-glb.mjs`:
+   - wypisuje drzewo węzłów i materiały;
+   - sprawdza, czy U1, U2, U5, J1, J2, J3 są osobnymi węzłami (od tego zależą widok rozstrzelony i numery części);
+   - kompresuje model (meshopt) do `public/models/board.glb`, limit 2 MB.
+
+   Potem uruchamia `scripts/render-frames.mjs`, który renderuje 49 klatek WebP i pozycje części do `public/frames/` (potrzebny Playwright: `npm ci` go instaluje).
+4. Jeśli nazwy elementów w GLB są inne niż oznaczenia na płytce, wpisz je w polu `node` w `src/data/board.ts`.
+
+Przy wczytaniu `src/scripts/stage-gl.ts` sam:
+- normalizuje model: metry → mm, oś Z w górę → Y w górę, środek płytki w (0, 0, 0);
+- podmienia materiały na studyjne (rozpoznaje je po nazwie albo kolorze):
+  - satynowa soldermaska;
+  - złote pady ENIG;
+  - biały sitodruk;
+  - czarne tworzywo złącz;
+  - metal obudów i pinów.
+
+Światło studyjne bez pliku HDRI (RoomEnvironment), tone mapping AgX. Ujęcia kamery: `src/data/shots.ts`.
 
 ## Uruchomienie
 Potrzebny Node.js 22 (co najmniej 22.23.4, tego wymaga Astro 7).
@@ -66,6 +131,21 @@ npm run build
 npm test
 ```
 Testy sprawdzają przekierowanie starych linków (`tests/app-redirect.test.mjs`) i gotowe pliki w `dist/` (`tests/build.test.mjs`): SEO w `<head>`, hreflang, sitemap, schema.org, brak „netto”, przyciski i stopkę.
+
+Testy w przeglądarce (`tests/browser.test.mjs`, Playwright + Chromium):
+```bash
+npm run test:browser
+```
+Sprawdzają:
+- jeden H1 i H2 w każdej sekcji, bez przeskoków poziomów;
+- najwyżej 450 widocznych słów na język;
+- że bez JS i przy „ogranicz ruch” cała treść jest widoczna;
+- axe-core bez błędów w motywie jasnym i ciemnym;
+- CLS < 0,02 przy przewinięciu całej strony;
+- najwyżej jeden zielony przycisk na ekranie;
+- rozmiar JS bez three.js (≤ 120 KB gzip), modelu (≤ 2 MB) i klatek (≤ 1 MB).
+
+Jeśli Chromium z Playwright nie jest zainstalowany: `npx playwright install chromium` albo `CHROMIUM_PATH=/ścieżka/do/chrome`.
 
 Lighthouse lokalnie (z przeglądarką Chrome lub Chromium):
 ```bash
@@ -109,15 +189,29 @@ src/data/comparison.ts     porównanie z konkurencją (źródła i daty w koment
 src/seo.ts                 schema.org/Product
 src/scripts/app-redirect.js  przekierowanie starych linków do aplikacji
 src/layouts/Base.astro     <head>: SEO, Open Graph, hreflang, skrypty
-src/data/randles.ts        model celki Randlesa (wykres i tabela punktów)
-src/components/            nagłówek, kolofon, strona główna, wykres Nyquista, piktogramy przebiegów
+src/data/randles.ts        model celki Randlesa (Rys. 1)
+src/data/board.ts          płytka: wymiary, elementy (U1, J2…), adres modelu
+src/data/shots.ts          ujęcia kamery w sekcjach + przejścia między nimi
+src/data/techniques.ts     kształty przebiegów 7 technik (proste symulacje)
+src/scripts/stage.ts       model w tle: tryby, oś czasu scrolla, sygnał z DE-9, numery części
+src/scripts/stage-gl.ts    scena three.js: wczytanie GLB, materiały, kamera
+src/scripts/tech.ts        sekcja Techniki (oscyloskop, morfing, uchwyt EIS)
+src/scripts/ui.ts          pasek CTA na telefonie, postęp czytania, wejścia nagłówków
+src/components/            nagłówek, kolofon, strona główna, wykres Nyquista, porównanie na osiach, techniki
+assets-src/                modele źródłowe (kicad/ – eksport z KiCada, placeholder/)
+public/models/, frames/    model dla strony i klatki zapasowe (generowane: npm run model)
+public/shots/              zrzuty aplikacji w trybie demo
+scripts/export-kicad.ps1   eksport GLB i renderów z KiCada (Windows)
+scripts/prepare-glb.mjs    sprawdzenie i kompresja modelu
+scripts/render-frames.mjs  klatki WebP z modelu (ta sama scena co na stronie)
 public/fonts/              Karta Sans / Karta Mono (IBM Plex, OFL) + tekst licencji
 src/pages/                 /, /en/, 404, sitemap.xml
 public/                    CNAME, robots.txt, favicon, og.png
 scripts/make-og.mjs        generator obrazka podglądu linku
 scripts/subset-fonts.py    przycinanie fontów do potrzebnych znaków
 docs/screenshots/          zrzuty ekranu przed i po przeprojektowaniu
-tests/                     testy (node --test)
+docs/                      zasady UX, storyboard, test 5 sekund, zrzuty
+tests/                     testy (node --test; browser.test.mjs w Chromium)
 ```
 
 ## Licencja

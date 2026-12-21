@@ -15,8 +15,8 @@ const { chromium } = require('playwright');
 const root = new URL('..', import.meta.url);
 const html = readFileSync(new URL('dist/index.html', root), 'utf8');
 const svg = html.match(/<svg class="nyq nyq-full"[\s\S]*?<\/svg>/)?.[0];
-const price = html.match(/<span class="price-amount">([^<]+)<\/span>/)?.[1];
-const note = html.match(/<span class="buy-note">([^<]+)<\/span>/)?.[1];
+const price = html.match(/<span class="h2-price"[^>]*>([^<]+)<\/span>/)?.[1];
+const note = html.match(/<p class="price-note"[^>]*>([^<]+)<\/p>/)?.[1];
 if (!svg || !price || !note) throw new Error('Brak wykresu albo ceny w dist/index.html: najpierw npm run build');
 
 // fonty jako data: URL – strona z setContent() nie może czytać plików z dysku
