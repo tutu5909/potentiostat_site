@@ -1,0 +1,11 @@
+---
+// Akordeon na <details>: działa bez JS, Esc/Enter/spacja z przeglądarki.
+// Ikona + obraca się w × po otwarciu. `name` łączy pozycje (otwarta jedna naraz).
+import Icon from './Icon.astro';
+interface Props { name?: string; open?: boolean; id?: string; class?: string; state?: string }
+const { name, open = false, id, class: cls, state } = Astro.props;
+---
+<details class:list={['acc', cls]} name={name} open={open} id={id}>
+  <summary data-state={state}><slot name="summary" /><span class="acc-ico" aria-hidden="true"><Icon name="plus" /></span></summary>
+  <div class="acc-body"><slot /></div>
+</details>

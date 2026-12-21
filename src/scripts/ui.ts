@@ -1,10 +1,13 @@
 // Drobne zachowania interfejsu (wszystkie tylko wzmacniają stronę – bez JS
-// treść jest kompletna):
-//  • pasek „Wypróbuj demo” u dołu ekranu na telefonie (po hero; chowa się,
-//    gdy widać inny główny przycisk, cenę albo stopkę),
-//  • postęp czytania jako przebieg w nagłówku + bieżąca sekcja w spisie,
+// treść jest kompletna, a menu na telefonie działa jako zwykły popover):
+//  • nagłówek: przezroczysty nad hero, po przewinięciu tło i linia, 64 → 56 px,
+//  • kreska bieżącej sekcji w nawigacji (scroll-spy) przesuwa się też przy najechaniu,
+//  • przycisk „Wypróbuj demo” w nawigacji (≥ 1200 px) i dolny pasek z ceną (< 1200 px)
+//    pojawiają się dopiero, gdy z ekranu zniknie przycisk z hero; na ekranie jest
+//    zawsze najwyżej jeden przycisk główny,
+//  • menu na telefonie: blokada tła, zamknięcie po wyborze pozycji,
 //  • wejście nagłówków sekcji „skanem” (clip-path, 300 ms),
-//  • „multimetr”: wartości w sekcji Liczby ustalają się w ≤ 360 ms,
+//  • „multimetr”: wartości w sekcji Specyfikacja ustalają się w ≤ 360 ms,
 //  • zbliżenie zrzutów aplikacji w trakcie przewijania.
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -12,8 +15,11 @@ const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 export function initUi() {
   const root = document.documentElement;
   const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-  stickyCta();
-  navProgress();
+  masthead();
+  ctas();
+  navSpy();
+  menu();
+  faqLinks();
   if (!motion) return;
   root.classList.add('ui-motion');
   scanIn();
@@ -21,52 +27,146 @@ export function initUi() {
   shotZoom();
 }
 
-function stickyCta() {
-  const bar = document.querySelector<HTMLElement>('[data-sticky-cta]');
-  const hero = document.querySelector<HTMLElement>('.hero');
-  if (!bar || !hero) return;
-  const blockers = [
-    ...document.querySelectorAll<HTMLElement>('main .btn-primary'),
-    document.getElementById('price'),
-    document.querySelector<HTMLElement>('.colophon'),
-  ].filter(Boolean) as HTMLElement[];
-  const seen = new Set<Element>();
-  let heroGone = false;
-  const price = document.getElementById('price');
-  const update = () => {
-    // za ceną (pytania, stopka) pasek już nie wraca
-    const past = !!price && price.getBoundingClientRect().top < innerHeight;
-    const on = heroGone && seen.size === 0 && !past;
-    bar.classList.toggle('is-on', on);
-    bar.inert = !on;
-    document.body.classList.toggle('has-sticky-cta', on);
-  };
-  new IntersectionObserver(([e]) => { heroGone = !e.isIntersecting; update(); }, { rootMargin: '0px 0px -40% 0px' }).observe(hero);
-  const io = new IntersectionObserver((es) => {
-    for (const e of es) e.isIntersecting ? seen.add(e.target) : seen.delete(e.target);
-    update();
-  }, { rootMargin: '0px 0px 120px 0px' }); // chowa się, zanim przycisk w treści wejdzie na ekran
-  blockers.forEach((b) => io.observe(b));
-}
-
-function navProgress() {
-  const wave = document.querySelector<HTMLElement>('[data-progress]');
-  const links = [...document.querySelectorAll<HTMLAnchorElement>('.toc a[href^="#"]')];
-  const secs = links.map((a) => document.getElementById(a.hash.slice(1)));
-  let raf = 0, cur = -1;
-  const run = () => {
-    raf = 0;
-    const max = document.documentElement.scrollHeight - innerHeight;
-    wave?.style.setProperty('--p', clamp(scrollY / Math.max(1, max)).toFixed(4));
-    let i = -1;
-    secs.forEach((s, k) => { if (s && s.getBoundingClientRect().top < innerHeight * 0.45) i = k; });
-    if (i !== cur) {
-      cur = i;
-      links.forEach((a, k) => (k === i ? a.setAttribute('aria-current', 'location') : a.removeAttribute('aria-current')));
-    }
-  };
+function masthead() {
+  const head = document.querySelector<HTMLElement>('[data-masthead]');
+  if (!head) return;
+  let raf = 0;
+  const run = () => { raf = 0; head.classList.toggle('is-scrolled', scrollY > 8); };
   addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(run); }, { passive: true });
   run();
+}
+
+function ctas() {
+  const head = document.querySelector<HTMLElement>('[data-masthead]');
+  const navCta = head?.querySelector<HTMLElement>('[data-nav-cta]');
+  const bar = document.querySelector<HTMLElement>('[data-sticky-cta]');
+  const hero = document.querySelector<HTMLElement>('.hero');
+  const price = document.getElementById('price');
+  if (!hero || (!navCta && !bar)) return;
+  // przesunięcie narzędzi w nagłówku o szerokość przycisku (transformacja, bez zmiany układu)
+  const fit = () => { if (navCta && head) head.style.setProperty('--cta-shift', `${navCta.offsetWidth + 12}px`); };
+  fit();
+  document.fonts?.ready.then(fit);
+  addEventListener('resize', fit);
+
+  const buttons = new Set<Element>(); // główne przyciski w treści na ekranie (z zapasem 120 px u dołu)
+  const ends = new Set<Element>(); // sekcja Cena i stopka
+  let heroGone = false;
+  const update = () => {
+    const pastPrice = !!price && price.getBoundingClientRect().top < innerHeight;
+    // nawigacja: gdy przycisk z hero zniknął i żaden inny główny przycisk nie jest widoczny
+    head?.classList.toggle('cta-on', buttons.size === 0);
+    // dolny pasek: dodatkowo po całym hero, a od sekcji Cena do końca strony już nie wraca
+    const on = heroGone && buttons.size === 0 && ends.size === 0 && !pastPrice;
+    if (bar) {
+      bar.classList.toggle('is-on', on);
+      bar.inert = !on;
+    }
+  };
+  new IntersectionObserver(([e]) => { heroGone = !e.isIntersecting; update(); }, { rootMargin: '0px 0px -40% 0px' }).observe(hero);
+  const watch = (set: Set<Element>, els: Element[]) => {
+    const io = new IntersectionObserver((es) => {
+      for (const e of es) e.isIntersecting ? set.add(e.target) : set.delete(e.target);
+      update();
+    }, { rootMargin: '0px 0px 120px 0px' }); // chowa się, zanim przycisk w treści wejdzie na ekran
+    els.forEach((el) => io.observe(el));
+  };
+  watch(buttons, [...document.querySelectorAll('main .btn-primary')]);
+  watch(ends, [price, document.querySelector('.colophon')].filter(Boolean) as Element[]);
+}
+
+function navSpy() {
+  const nav = document.querySelector<HTMLElement>('[data-nav]');
+  const ind = nav?.querySelector<HTMLElement>('[data-nav-ind]');
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-nav] a[href^="#"]')];
+  const menuLinks = [...document.querySelectorAll<HTMLAnchorElement>('[data-menu] a[href^="#"]')];
+  const secs = links.map((a) => document.getElementById(a.hash.slice(1)));
+  if (!nav || !ind || !links.length) return;
+  let cur = -1, hover = -1, raf = 0;
+  const place = (i: number) => {
+    if (i < 0) { ind.classList.remove('is-on'); return; }
+    const r = links[i].getBoundingClientRect();
+    const n = nav.getBoundingClientRect();
+    const inset = parseFloat(getComputedStyle(links[i]).paddingLeft) || 0;
+    const first = !ind.classList.contains('is-on');
+    // z ukrycia: kreska pojawia się na miejscu, bez przejazdu od lewej krawędzi
+    if (first) ind.classList.add('no-anim');
+    ind.style.setProperty('--x', `${(r.left - n.left + inset).toFixed(1)}px`);
+    ind.style.setProperty('--s', ((r.width - 2 * inset) / 100).toFixed(4));
+    if (first) { void ind.offsetWidth; ind.classList.remove('no-anim'); }
+    ind.classList.add('is-on');
+  };
+  const show = () => place(hover >= 0 ? hover : cur);
+  const run = () => {
+    raf = 0;
+    // bieżąca sekcja: ta, która przecina linię na 40 % wysokości okna
+    const y = innerHeight * 0.4;
+    let i = -1;
+    secs.forEach((s, k) => {
+      if (!s) return;
+      const r = s.getBoundingClientRect();
+      if (r.top <= y && r.bottom > y) i = k;
+    });
+    if (i !== cur) {
+      cur = i;
+      [links, menuLinks].forEach((list) => list.forEach((a) => (a.hash === links[i]?.hash ? a.setAttribute('aria-current', 'location') : a.removeAttribute('aria-current'))));
+      show();
+    }
+  };
+  links.forEach((a, k) => {
+    a.addEventListener('pointerenter', () => { hover = k; show(); });
+    a.addEventListener('focus', () => { hover = k; show(); });
+    a.addEventListener('blur', () => { hover = -1; show(); });
+  });
+  nav.addEventListener('pointerleave', () => { hover = -1; show(); });
+  addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(run); }, { passive: true });
+  addEventListener('resize', () => { ind.classList.add('no-anim'); show(); requestAnimationFrame(() => ind.classList.remove('no-anim')); });
+  document.fonts?.ready.then(() => { ind.classList.add('no-anim'); show(); requestAnimationFrame(() => ind.classList.remove('no-anim')); });
+  run();
+}
+
+function menu() {
+  const head = document.querySelector<HTMLElement>('[data-masthead]');
+  const pop = document.querySelector<HTMLElement>('[data-menu]');
+  const btn = document.querySelector<HTMLButtonElement>('[data-menu-btn]');
+  if (!head || !pop || !btn || !('showPopover' in pop)) return;
+  const away = () => [document.querySelector('main'), document.querySelector('.colophon'), document.querySelector('[data-sticky-cta]'), document.querySelector('.skip')]
+    .filter(Boolean) as HTMLElement[];
+  const set = (open: boolean) => {
+    head.classList.toggle('menu-open', open);
+    btn.setAttribute('aria-expanded', String(open));
+    // treść pod menu: niedostępna dla Tab i czytnika, dopóki menu jest otwarte
+    for (const el of away()) {
+      if (open) { if (!el.inert) { el.inert = true; el.dataset.menuInert = ''; } }
+      else if ('menuInert' in el.dataset) { el.inert = false; delete el.dataset.menuInert; }
+    }
+    // dolny pasek wraca do własnego stanu (schowany = niedostępny)
+    const bar = document.querySelector<HTMLElement>('[data-sticky-cta]');
+    if (!open && bar) bar.inert = !bar.classList.contains('is-on');
+  };
+  btn.setAttribute('aria-expanded', 'false');
+  pop.addEventListener('toggle', (e) => set((e as ToggleEvent).newState === 'open'));
+  // wybór pozycji: menu się zamyka, strona przewija do sekcji
+  pop.addEventListener('click', (e) => {
+    const a = (e.target as Element).closest('a');
+    if (a && a.getAttribute('href')?.startsWith('#')) pop.hidePopover();
+  });
+  // szerokie okno: menu znika razem z przyciskiem
+  const wide = matchMedia('(min-width: 1200px)');
+  wide.addEventListener('change', () => { if (wide.matches && pop.matches(':popover-open')) pop.hidePopover(); });
+}
+
+/** Link do pytania (np. „Jakie elektrody pasują?”) otwiera to pytanie. */
+function faqLinks() {
+  const open = (hash: string) => {
+    const d = hash.length > 1 ? document.getElementById(hash.slice(1)) : null;
+    if (d instanceof HTMLDetailsElement) d.open = true;
+  };
+  document.addEventListener('click', (e) => {
+    const a = (e.target as Element).closest<HTMLAnchorElement>('a[href^="#faq-"]');
+    if (a) open(a.hash);
+  });
+  open(location.hash);
 }
 
 function scanIn() {

@@ -1,0 +1,197 @@
+---
+// Katalog komponentów – tylko w trybie deweloperskim (`npm run dev` → /dev/components).
+// W produkcji getStaticPaths nie zwraca żadnej ścieżki, więc strona nie powstaje
+// (nie ma jej w dist/ ani w sitemap.xml). Każdy komponent we wszystkich stanach
+// (spoczynek, najechanie, wciśnięcie, fokus, wyłączony) w obu motywach; stany
+// wymusza atrybut data-state (te same reguły co :hover / :active / :focus-visible).
+import Base from '../../layouts/Base.astro';
+import Button from '../../components/ui/Button.astro';
+import Icon from '../../components/ui/Icon.astro';
+import ExtLink from '../../components/ui/ExtLink.astro';
+import Segmented from '../../components/ui/Segmented.astro';
+import ThemeToggle from '../../components/ui/ThemeToggle.astro';
+import Accordion from '../../components/ui/Accordion.astro';
+import Num from '../../components/ui/Num.astro';
+import { CONTENT } from '../../i18n/content';
+import { PRICE } from '../../config';
+
+export function getStaticPaths() {
+  return import.meta.env.DEV ? [{ params: { page: 'components' } }] : [];
+}
+
+const t = CONTENT.pl;
+const N = '\u202f';
+const STATES = [
+  { id: 'rest', name: 'spoczynek' },
+  { id: 'hover', name: 'najechanie' },
+  { id: 'active', name: 'wciśnięcie' },
+  { id: 'focus', name: 'fokus' },
+  { id: 'disabled', name: 'wyłączony' },
+] as const;
+type St = (typeof STATES)[number]['id'];
+const ds = (s: St) => (s === 'rest' || s === 'disabled' ? undefined : s);
+const dis = (s: St) => (s === 'disabled' ? 'true' : undefined);
+const [h1a, ...h1rest] = t.hero.h1.split(/(?<=\.)\s+/);
+const swatches = [
+  ['--bg', 'tło'], ['--surface', 'powierzchnia'], ['--raised', 'podniesiona'],
+  ['--ink', 'tekst'], ['--muted', 'przygaszony'], ['--faint', 'ozdoby'],
+  ['--line', 'linia ~10 %'], ['--line-strong', 'linia mocna'],
+  ['--accent', 'akcent'], ['--accent-hover', 'akcent: najechanie'], ['--accent-tint', 'akcent: tło'],
+];
+const langs = (state?: string) => [
+  { label: 'PL', current: true },
+  { label: 'EN', href: '#', lang: 'en', ariaLabel: 'EN – English version', state },
+];
+---
+<Base lang="pl" title="Katalog komponentów (dev)" description="Katalog komponentów strony – tylko tryb deweloperski." noindex>
+  <main class="cat">
+    {(['light', 'dark'] as const).map((theme) => (
+      <section class="cat-theme" data-theme={theme} id={`cat-${theme}`}>
+        <div class="wrap">
+          <header class="cat-head">
+            <p class="label">Katalog komponentów · tylko tryb deweloperski</p>
+            <h2>Motyw {theme === 'light' ? 'jasny' : 'ciemny'}</h2>
+          </header>
+
+          <h3 class="cat-h">Tokeny: powierzchnie, tekst, linie, akcent</h3>
+          <div class="cat-swatches">
+            {swatches.map(([v, name]) => (
+              <figure class="cat-sw"><span style={`background: var(${v})`}></span><figcaption><code>{v}</code><br />{name}</figcaption></figure>
+            ))}
+          </div>
+          <p class="cat-note">Zaokrąglenie: <code>--radius</code> 8 px (wewnątrz: 5 px). Wysokości: przycisk 48 px, w hero i w cenie 52 px, w pasku nawigacji 40 px; przycisk-ikona 40 px, dotyk ≥ 44 px. Przejścia: 180 ms (<code>--dur-ui</code>), przy „ogranicz ruch” 0 ms.</p>
+
+          <h3 class="cat-h">Typografia: Fala Sans (Mona Sans) i Fala Mono (Monaspace Neon)</h3>
+          <div class="cat-type">
+            <p class="cat-k">H1 · 600 · −0,035em · szerokość 100 %</p>
+            <h1 class="cat-h1"><span class="h1-a">{h1a}</span> <span class="h1-b">{h1rest.join(' ')}</span></h1>
+            <p class="cat-k">H1 · szerokość 112 %</p>
+            <h1 class="cat-h1" data-h1="wide"><span class="h1-a">{h1a}</span> <span class="h1-b">{h1rest.join(' ')}</span></h1>
+            <p class="cat-k">Etykieta · 600 · szerokość 125 % · wersaliki · +0,06em</p>
+            <p class="kicker">{t.build.kicker}</p>
+            <p class="cat-k">H2 · 560 · szerokość 104 % · −0,02em</p>
+            <h2>{t.build.h2}</h2>
+            <p class="cat-k">Lead · 21 px</p>
+            <p class="lead">{t.about.lead}</p>
+            <p class="cat-k">Tekst · 17 px / 1,6 · do 65 znaków</p>
+            <p class="cat-body">{t.faq.items[0].a} Znaki: ąćęłńóśźż ĄĆĘŁŃÓŚŹŻ „cudzysłów” – — Ω µ ± − × ≤ ≈ ∥ ′ ″ ° ² → ↗</p>
+            <p class="cat-k">Liczby (cyfry o stałej szerokości, jednostki przygaszone)</p>
+            <p class="cat-nums">{t.numbers.items.slice(0, 4).map((it) => <Num text={it.value} />)}</p>
+            <p class="cat-k">Odczyt na żywo (Fala Mono – jedyne miejsce poza kodem)</p>
+            <div class="readout"><span class="ro-k">f</span><span class="ro-v">159,2{N}Hz</span><span class="ro-k">Z′</span><span class="ro-v">5,10{N}kΩ</span><span class="ro-k">−Z″</span><span class="ro-v">5,00{N}kΩ</span></div>
+            <p class="cat-k">Kod / protokół</p>
+            <p class="cat-body"><code>{'{"cmd":"eis","f_start":200000,"f_stop":0.1}'}</code> · <code>potctl --port COM3 eis</code></p>
+          </div>
+
+          <h3 class="cat-h">Przyciski</h3>
+          <div class="cat-grid">
+            <span></span>{STATES.map((s) => <span class="cat-k">{s.name}</span>)}
+            <span class="cat-k">Główny 52 px (hero, cena)</span>
+            {STATES.map((s) => <div><Button href="#" size="lg" data-state={ds(s.id)} aria-disabled={dis(s.id)}>{t.hero.demo}</Button></div>)}
+            <span class="cat-k">Główny 48 px</span>
+            {STATES.map((s) => <div><Button href="#" data-state={ds(s.id)} aria-disabled={dis(s.id)}>{t.hero.demo}</Button></div>)}
+            <span class="cat-k">Główny 40 px (nawigacja)</span>
+            {STATES.map((s) => <div><Button href="#" size="sm" data-state={ds(s.id)} aria-disabled={dis(s.id)}>{t.hero.demo}</Button></div>)}
+            <span class="cat-k">Drugorzędny 52 px</span>
+            {STATES.map((s) => <div><Button href="#" variant="secondary" size="lg" icon="none" data-state={ds(s.id)} aria-disabled={dis(s.id)}>{t.price.list}</Button></div>)}
+            <span class="cat-k">Drugorzędny 48 px, zewnętrzny</span>
+            {STATES.map((s) => <div><Button href="#" variant="secondary" icon="external" data-state={ds(s.id)} aria-disabled={dis(s.id)}>{t.nav.openApp}</Button></div>)}
+          </div>
+
+          <h3 class="cat-h">Przycisk-ikona (40 × 40 px, dotyk 44 px) z podpowiedzią</h3>
+          <div class="cat-grid">
+            <span></span>{STATES.map((s) => <span class="cat-k">{s.name}</span>)}
+            <span class="cat-k">Motyw</span>
+            {STATES.map((s) => <div class="cat-tipcell"><ThemeToggle lang="pl" visible mode="auto" state={ds(s.id)} aria-disabled={dis(s.id)} /></div>)}
+            <span class="cat-k">Menu na telefonie</span>
+            {STATES.map((s) => <div><button type="button" class="icon-btn" aria-label="Menu" data-state={ds(s.id)} aria-disabled={dis(s.id)}><span class="burger" aria-hidden="true"><span></span><span></span></span></button></div>)}
+          </div>
+          <div class="cat-row cat-row-tight">
+            <div><p class="cat-k">Motyw: auto · jasny · ciemny</p><div class="cat-icons"><ThemeToggle lang="pl" visible mode="auto" /><ThemeToggle lang="pl" visible mode="light" /><ThemeToggle lang="pl" visible mode="dark" /></div></div>
+            <div><p class="cat-k">Menu: zamknięte → otwarte (ikona płynnie zmienia się w ×)</p><div class="cat-icons"><button type="button" class="icon-btn" aria-label="Menu"><span class="burger" aria-hidden="true"><span></span><span></span></span></button><button type="button" class="icon-btn" aria-label="Menu" data-state="open"><span class="burger" aria-hidden="true"><span></span><span></span></span></button></div></div>
+          </div>
+
+          <h3 class="cat-h">Linki</h3>
+          <div class="cat-grid cat-grid-4">
+            <span></span><span class="cat-k">spoczynek</span><span class="cat-k">najechanie</span><span class="cat-k">fokus</span><span class="cat-k">bieżący</span>
+            <span class="cat-k">W tekście</span>
+            <p><a href="#">Jakie elektrody pasują?</a></p><p><a href="#" data-state="hover">Jakie elektrody pasują?</a></p><p><a href="#" data-state="focus">Jakie elektrody pasują?</a></p><span></span>
+            <span class="cat-k">Zewnętrzny ↗</span>
+            <p><ExtLink href="#">Cennik Ossila</ExtLink></p><p><ExtLink href="#" data-state="hover">Cennik Ossila</ExtLink></p><p><ExtLink href="#" data-state="focus">Cennik Ossila</ExtLink></p><span></span>
+            <span class="cat-k">Nawigacja</span>
+            <div><a class="nav-link" href="#">Specyfikacja</a></div><div><a class="nav-link" href="#" data-state="hover">Specyfikacja</a></div><div><a class="nav-link" href="#" data-state="focus">Specyfikacja</a></div><div class="cat-navcur"><a class="nav-link" href="#" aria-current="location">Specyfikacja</a><span class="cat-ind" aria-hidden="true"></span></div>
+            <span class="cat-k">Stopka</span>
+            <p><a class="foot-link" href="#">potentiostat@wavecross.eu</a></p><p><a class="foot-link" href="#" data-state="hover">potentiostat@wavecross.eu</a></p><p><a class="foot-link" href="#" data-state="focus">potentiostat@wavecross.eu</a></p><span></span>
+          </div>
+
+          <h3 class="cat-h">Przełącznik segmentowy (PL / EN)</h3>
+          <div class="cat-row">
+            <div><p class="cat-k">spoczynek</p><Segmented items={langs()} label="Język" /></div>
+            <div><p class="cat-k">najechanie na EN</p><Segmented items={langs('hover')} label="Język" /></div>
+            <div><p class="cat-k">fokus na EN</p><Segmented items={langs('focus')} label="Język" /></div>
+          </div>
+
+          <h3 class="cat-h">Akordeon (FAQ, „Pełna specyfikacja”)</h3>
+          <div class="cat-acc faq">
+            <Accordion><span slot="summary">{t.faq.items[1].q} <span class="cat-k cat-inline">spoczynek</span></span><p>{t.faq.items[1].a}</p></Accordion>
+            <Accordion state="hover"><span slot="summary">{t.faq.items[3].q} <span class="cat-k cat-inline">najechanie</span></span><p>{t.faq.items[3].a}</p></Accordion>
+            <Accordion state="focus"><span slot="summary">{t.faq.items[4].q} <span class="cat-k cat-inline">fokus</span></span><p>{t.faq.items[4].a}</p></Accordion>
+            <Accordion open><span slot="summary">{t.faq.items[0].q} <span class="cat-k cat-inline">otwarte</span></span><p>{t.faq.items[0].a}</p></Accordion>
+          </div>
+
+          <h3 class="cat-h">Tabela (wiersz pod kursorem podświetlony)</h3>
+          <div class="cat-table">
+            <table class="dt spec">
+              <thead><tr><th scope="col">{t.specs.colParam}</th><th scope="col">{t.specs.colCond}</th><th scope="col" class="num">{t.specs.colValue}</th><th scope="col">{t.specs.colUnit}</th></tr></thead>
+              <tbody>
+                <tr class="grp"><th scope="colgroup" colspan="4">{t.specs.groups[0].title}</th></tr>
+                {t.specs.groups[0].rows.map((r, i) => (
+                  <tr data-state={i === 1 ? 'hover' : undefined}><th scope="row">{r.name}</th><td class="cond">{r.cond ?? ''}</td><td class="num">{r.value}</td><td class="unit">{r.unit && r.unit !== '—' ? r.unit : ''}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <h3 class="cat-h">Dolny pasek (telefon i tablet, &lt; 1200 px)</h3>
+          <div class="cat-bar"><p class="sticky-price"><b>{PRICE.label.pl}</b><span>{PRICE.noteShort.pl}</span></p><Button href="#">{t.hero.demo}</Button></div>
+        </div>
+      </section>
+    ))}
+  </main>
+</Base>
+
+<style is:global>
+  .cat-theme { background: var(--bg); color: var(--ink); padding: 56px 0 72px; }
+  .cat-theme + .cat-theme { border-top: 1px solid var(--line); }
+  .cat-head { display: flex; flex-direction: column; gap: 8px; margin-bottom: 40px; }
+  .cat-h { margin: 48px 0 18px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 17px; }
+  .cat-k { font-size: 12px; font-weight: 600; font-stretch: 125%; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+  .cat-inline { margin-left: 10px; font-size: 10.5px; }
+  .cat-note { margin-top: 16px; font-size: 14px; color: var(--muted); max-width: 70ch; }
+  .cat-swatches { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 10px; }
+  .cat-sw { margin: 0; font-size: 11.5px; line-height: 1.35; color: var(--muted); }
+  .cat-sw span { display: block; height: 56px; border-radius: var(--radius); box-shadow: inset 0 0 0 1px var(--line); margin-bottom: 6px; }
+  .cat-sw code { font-size: 11px; color: var(--ink); }
+  .cat-type { display: flex; flex-direction: column; gap: 10px; max-width: 900px; }
+  .cat-type .cat-k { margin-top: 14px; }
+  .cat-h1 { max-width: 10.5em; }
+  .cat-body { max-width: 65ch; }
+  .cat-nums { display: flex; flex-wrap: wrap; gap: 8px 40px; font-size: 34px; font-weight: 600; letter-spacing: -0.025em; }
+  .cat-type .readout { max-width: 560px; }
+  .cat-grid { display: grid; grid-template-columns: 220px repeat(5, minmax(0, 1fr)); gap: 18px 16px; align-items: center; }
+  .cat-grid-4 { grid-template-columns: 220px repeat(4, minmax(0, 1fr)); }
+  .cat-grid > div, .cat-grid > p { min-height: 52px; display: flex; align-items: center; gap: 8px; }
+  .cat-tipcell { min-height: 92px !important; align-items: flex-start !important; }
+  .cat-row { display: flex; gap: 48px; }
+  .cat-row-tight { margin-top: 28px; }
+  .cat-icons { display: flex; gap: 12px; }
+  .cat-row > div { display: flex; flex-direction: column; gap: 10px; }
+  .cat-navcur { position: relative; }
+  .cat-ind { position: absolute; left: 11px; right: auto; bottom: 3px; width: 86px; height: 2px; border-radius: 1px; background: var(--accent); }
+  .cat-acc { max-width: 760px; border-top: 1px solid var(--line-strong); }
+  .cat-table { max-width: 900px; padding: 0 12px; }
+  .cat-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; max-width: 390px; min-height: 64px; padding: 8px 16px; background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); }
+  .cat-bar .sticky-price { display: flex; flex-direction: column; line-height: 1.2; }
+  .cat-bar .sticky-price b { font-size: 18px; font-weight: 650; }
+  .cat-bar .sticky-price span { font-size: 12.5px; color: var(--muted); }
+</style>

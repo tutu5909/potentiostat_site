@@ -122,7 +122,9 @@ export function initStage() {
     vw = fx.clientWidth || innerWidth;
     vh = fx.clientHeight || innerHeight;
     phone = phoneMq.matches;
-    headH = header && getComputedStyle(header).position === 'sticky' ? header.getBoundingClientRect().height : 0;
+    // nagłówek jest stały (fixed) i zasłania górny pas ekranu: 64 px na desktopie, 56 px poniżej 1200 px
+    const hpos = header ? getComputedStyle(header).position : '';
+    headH = header && (hpos === 'fixed' || hpos === 'sticky') ? header.getBoundingClientRect().height : 0;
     const y = scrollY;
     tops = secs.map((el) => (el ? el.getBoundingClientRect().top + y : 0));
     bots = secs.map((el) => (el ? el.getBoundingClientRect().bottom + y : 0));

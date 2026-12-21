@@ -27,6 +27,11 @@ test('sitemap.xml ma obie wersje językowe z hreflang', () => {
   assert.match(xml, /hreflang="x-default"/);
 });
 
+test('katalog komponentów (/dev/) nie trafia na produkcję ani do sitemap', () => {
+  assert.ok(!existsSync(new URL('dev/', dist)), 'dist/dev/ istnieje');
+  assert.doesNotMatch(read('sitemap.xml'), /\/dev\//);
+});
+
 for (const [lang, html] of Object.entries(pages)) {
   test(`${lang}: SEO w <head>`, () => {
     assert.match(html, new RegExp(`<html lang="${lang}"`));
@@ -43,7 +48,8 @@ for (const [lang, html] of Object.entries(pages)) {
   });
 
   test(`${lang}: nagłówki pod frazę „low cost / tani potencjostat EIS”`, () => {
-    const h1 = html.match(/<h1>([^<]+)<\/h1>/)[1].toLowerCase();
+    // H1 ma dwa tony (dwa <span>), więc porównujemy sam tekst bez znaczników
+    const h1 = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)[1].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').toLowerCase();
     if (lang === 'pl') assert.match(h1, /tani potencjostat z eis/);
     else assert.match(h1, /low-cost potentiostat with eis/);
   });

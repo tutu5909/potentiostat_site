@@ -57,7 +57,7 @@ Gdzie wniosek idzie dalej niż źródło, jest to napisane wprost. Która zasada
 **Wniosek**
 - Tekst i przyciski stoją w lewej kolumnie, model w prawej. Na komputerze płótno jest przycięte do prawej strefy (`SAFE` w `src/scripts/stage.ts`), więc model nie wejdzie pod tekst.
 - Same H2 czytane po kolei opowiadają o produkcie (lista w `STORYBOARD.md`).
-- Liczby z jednostkami są w krojach mono.
+- Liczby z jednostkami są w Mona Sans z cyframi o stałej szerokości (`tabular-nums`), jednostki są przygaszone. Monaspace Neon jest tylko w odczycie przy wykresie i w kodzie.
 
 **Pilnuje:** test „jeden H1, każda sekcja ma H2” (`tests/browser.test.mjs`), lista H2 w PR.
 
@@ -95,7 +95,8 @@ Gdzie wniosek idzie dalej niż źródło, jest to napisane wprost. Która zasada
 **Wniosek**
 - Kolor akcentu jest prawie wyłącznie na przyciskach głównej akcji i na danych (przebiegi, wykresy, nasz znacznik w porównaniu). Linki są w kolorze tekstu.
 - Na ekranie jest najwyżej jeden zielony przycisk.
-- Przycisk ma 52 px wysokości, pozostałe cele co najmniej 44 px.
+- Przycisk główny ma 48 px wysokości, w hero i w cenie 52 px, w pasku nawigacji 40 px z obszarem dotyku 44 px. Pozostałe cele mają co najmniej 44 px.
+- Przycisk „Wypróbuj demo” w nawigacji pojawia się dopiero, gdy na ekranie nie ma innego przycisku głównego (najpierw znika przycisk z hero).
 - Etykiety mówią, co się stanie: „Wypróbuj demo”, „Zapisz się na listę”.
 - „Wypróbuj demo” powtarza się w trzech miejscach decyzji: w hero, po osiach porównania i przy cenie.
 
@@ -112,7 +113,7 @@ Gdzie wniosek idzie dalej niż źródło, jest to napisane wprost. Która zasada
 **Nie sprawdziłem w źródle:** twierdzeń „kciuk najłatwiej sięga dołu ekranu” i „wzrok trzyma się środka”. Pasek u dołu to nasz wniosek z obsługi jedną ręką, nie wynik badania.
 
 **Wniosek**
-- Po zjechaniu z hero na telefonie pojawia się przyklejony u dołu pasek „Wypróbuj demo”.
+- Po zjechaniu z hero na telefonie i tablecie (poniżej 1200 px) pojawia się przyklejony u dołu pasek z ceną i przyciskiem „Wypróbuj demo”.
 - Chowa się, gdy na ekranie jest inny główny przycisk, i nie wraca od sekcji ceny do końca strony.
 - Stopka ma zapas na dole, więc pasek nie zasłania końca treści.
 
@@ -135,7 +136,7 @@ Gdzie wniosek idzie dalej niż źródło, jest to napisane wprost. Która zasada
 - Źródła z linkami są przy porównaniu, razem z datą sprawdzenia i kursem EBC.
 - Imię, nazwisko i e-mail autora są przy cenie i w stopce.
 - Data wydania strony jest w stopce.
-- Szczery status „Prototyp rev A · testy 01.2027” jest w nagłówku i w FAQ.
+- Szczery status „Prototyp rev A · testy w styczniu 2027” stoi przy cenie, a pełne zdanie jest w FAQ („Na jakim etapie jest projekt?”).
 - Nie ma wymyślonych opinii, liczników ani „zostały 3 sztuki”.
 
 **Pilnuje:** `comparison.ts` (źródło i data przy każdej wartości), test ceny bez „netto”.

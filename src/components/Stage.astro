@@ -18,7 +18,7 @@ const pts = (anchors.anchors[frame] ?? {}) as Record<string, [number, number] | 
   <div class="stage-box">
     <img class="stage-img" src={src} width="720" height="720" alt="" loading={eager ? 'eager' : 'lazy'} fetchpriority={eager ? 'high' : undefined} decoding="async" />
     {numbered && PARTS.map((p, i) => pts[p.key] && (
-      <span class="stage-dot mono" style={`left:${(pts[p.key]![0] * 100).toFixed(2)}%;top:${(pts[p.key]![1] * 100).toFixed(2)}%`}>{i + 1}</span>
+      <span class="stage-dot" style={`left:${(pts[p.key]![0] * 100).toFixed(2)}%;top:${(pts[p.key]![1] * 100).toFixed(2)}%`}>{i + 1}</span>
     ))}
   </div>
 </div>

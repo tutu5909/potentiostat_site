@@ -1,0 +1,21 @@
+---
+// Przycisk: główny (pełny akcent) albo drugorzędny (obrys). Jedna wysokość na rozmiar
+// (sm 40 px tylko w pasku nawigacji, md 48 px, lg 52 px w hero i w cenie), jedno
+// zaokrąglenie. Strzałka przesuwa się o 3 px przy najechaniu. Link, gdy jest href.
+import Icon from './Icon.astro';
+interface Props {
+  href?: string;
+  variant?: 'primary' | 'secondary';
+  size?: 'sm' | 'md' | 'lg';
+  icon?: 'arrow' | 'external' | 'none';
+  class?: string;
+  [attr: string]: unknown;
+}
+const { href, variant = 'primary', size = 'md', icon = 'arrow', class: cls, ...rest } = Astro.props;
+const classes = ['btn', `btn-${variant}`, size !== 'md' && `btn-${size}`, cls];
+---
+{href ? (
+  <a href={href} class:list={classes} {...rest}><slot />{icon === 'arrow' && <Icon name="arrow-right" class="ico-arrow" />}{icon === 'external' && <Icon name="arrow-up-right" class="ico-arrow ico-arrow-ext" />}</a>
+) : (
+  <button type="button" class:list={classes} {...rest}><slot />{icon === 'arrow' && <Icon name="arrow-right" class="ico-arrow" />}{icon === 'external' && <Icon name="arrow-up-right" class="ico-arrow ico-arrow-ext" />}</button>
+)}

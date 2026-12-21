@@ -1,0 +1,350 @@
+/* Komponenty: etykieta, liczba z jednostką, przyciski, przycisk-ikona z podpowiedzią,
+   linki, przełącznik segmentowy, akordeon, tabela, nagłówek strony z menu na telefonie,
+   dolny pasek. Stany: spoczynek, najechanie, wciśnięcie, fokus, wyłączony.
+   [data-state] wymusza stan w katalogu komponentów (src/pages/dev/[page].astro). */
+
+/* ── Etykieta (nad H2, nagłówki kolumn, podpisy) ──────────── */
+
+.label, .kicker {
+  font-size: var(--fs-label); font-weight: 600; font-stretch: 125%;
+  line-height: 1.35; letter-spacing: 0.06em; text-transform: uppercase;
+  font-feature-settings: 'case' 1;
+  color: var(--muted);
+}
+/* jednostki w etykietach zostają w oryginalnej wielkości liter (mA ≠ MA, kHz ≠ KHZ) */
+.nocase { text-transform: none; letter-spacing: 0.02em; }
+
+/* ── Liczby: stała szerokość cyfr, jednostka przygaszona ──── */
+
+.num, .tnum { font-variant-numeric: tabular-nums lining-nums; }
+.u { color: var(--muted); }
+
+/* ── Ikony ────────────────────────────────────────────────── */
+
+.ico { display: block; flex: none; width: 16px; height: 16px; }
+.ico-ext {
+  display: inline-block; width: 0.7em; height: 0.7em; margin-left: 0.22em;
+  vertical-align: 0.02em; transition: transform var(--dur-ui) var(--ease-out);
+}
+a:is(:hover, [data-state='hover']) .ico-ext { transform: translate(1px, -1px); }
+.nowrap { white-space: nowrap; }
+
+/* ── Przyciski ────────────────────────────────────────────── */
+
+.btn {
+  --h: var(--btn-h);
+  position: relative;
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  height: var(--h); padding: 0 20px;
+  border: 1px solid transparent; border-radius: var(--radius);
+  font-family: var(--sans); font-size: 16px; font-weight: 600; font-stretch: 100%;
+  line-height: 1; letter-spacing: -0.005em; white-space: nowrap;
+  text-decoration: none; cursor: pointer; user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color var(--dur-ui) linear, border-color var(--dur-ui) linear,
+    color var(--dur-ui) linear, transform var(--dur-ui) var(--ease-out);
+}
+.btn-lg { --h: var(--btn-h-lg); padding: 0 24px; font-size: 17px; }
+.btn-sm { --h: var(--btn-h-sm); padding: 0 14px; font-size: 15px; gap: 8px; }
+.btn-sm::before { content: ''; position: absolute; inset: -3px 0; } /* obszar dotyku ≥ 44 px */
+.btn .ico { transition: transform var(--dur-ui) var(--ease-out); }
+.btn:is(:hover, [data-state='hover']) .ico-arrow { transform: translateX(3px); }
+.btn:is(:hover, [data-state='hover']) .ico-arrow-ext { transform: translate(2px, -2px); }
+.btn:is(:active, [data-state='active']) { transform: translateY(1px); }
+
+.btn-primary { background: var(--accent); color: var(--accent-ink); }
+.btn-primary:is(:hover, [data-state='hover']) { background: var(--accent-hover); }
+
+.btn-secondary { background: transparent; color: var(--ink); border-color: var(--line-strong); }
+.btn-secondary:is(:hover, [data-state='hover']) { background: var(--fill); border-color: var(--line-strong); }
+.btn-secondary:is(:active, [data-state='active']) { background: var(--fill-2); }
+
+.btn:is([aria-disabled='true'], :disabled),
+.icon-btn:is([aria-disabled='true'], :disabled) {
+  opacity: 0.42; cursor: not-allowed; pointer-events: none; transform: none;
+}
+
+/* fokus: obwódka 2 px z odstępem 2 px w kolorze tekstu – widać ją w obu motywach */
+[data-state='focus'] { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* ── Przycisk-ikona z podpowiedzią ────────────────────────── */
+
+.icon-btn {
+  position: relative; display: inline-grid; place-items: center; flex: none;
+  width: var(--icon-btn); height: var(--icon-btn); padding: 0;
+  border: 0; border-radius: var(--radius); background: transparent; color: var(--muted);
+  font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--dur-ui) linear, color var(--dur-ui) linear, transform var(--dur-ui) var(--ease-out);
+}
+.icon-btn::before { content: ''; position: absolute; inset: -2px; } /* 44 × 44 px */
+.icon-btn[data-state='hover'] { background: var(--fill); color: var(--ink); }
+@media (hover: hover) { .icon-btn:hover { background: var(--fill); color: var(--ink); } }
+.menu-open .menu-btn { background: var(--fill); }
+.icon-btn:is(:active, [data-state='active']) { background: var(--fill-2); color: var(--ink); transform: translateY(1px); }
+
+.tip {
+  position: absolute; top: calc(100% + 8px); left: 50%; z-index: 5;
+  padding: 6px 9px; border-radius: var(--radius-in);
+  background: var(--ink); color: var(--bg);
+  font-family: var(--sans); font-size: 12.5px; font-weight: 500; font-stretch: 100%;
+  line-height: 1.2; letter-spacing: 0; text-transform: none; white-space: nowrap;
+  pointer-events: none; opacity: 0; transform: translate(-50%, -3px);
+  transition: opacity var(--dur-ui) linear, transform var(--dur-ui) var(--ease-out);
+}
+.tip-end { left: auto; right: 0; transform: translate(0, -3px); }
+.has-tip:is(:hover, :focus-visible, [data-state='hover'], [data-state='focus']) .tip {
+  opacity: 1; transform: translate(-50%, 0); transition-delay: 320ms;
+}
+.has-tip:is(:hover, :focus-visible, [data-state='hover'], [data-state='focus']) .tip-end { transform: none; }
+.has-tip[data-state] .tip { transition-delay: 0ms; }
+
+/* ikona motywu: auto / jasny / ciemny */
+.theme-ico { display: none; }
+[data-mode='auto'] > .theme-ico-auto, [data-mode='light'] > .theme-ico-light, [data-mode='dark'] > .theme-ico-dark,
+:not([data-mode]) > .theme-ico-auto { display: block; }
+
+/* ── Linki w nawigacji i stopce ───────────────────────────── */
+
+.nav-link {
+  position: relative; display: inline-flex; align-items: center; gap: 2px;
+  min-height: var(--icon-btn); padding: 0 11px; border-radius: var(--radius);
+  color: var(--muted); font-size: 14.5px; font-weight: 500; line-height: 1.2;
+  text-decoration: none; white-space: nowrap;
+  transition: color var(--dur-ui) linear, background-color var(--dur-ui) linear;
+}
+.nav-link:is(:hover, [data-state='hover']), .nav-link[aria-current] { color: var(--ink); }
+.nav-link::after { content: ''; position: absolute; inset: -2px 0; } /* 44 px */
+
+.foot-link {
+  color: var(--muted); text-decoration: none;
+  transition: color var(--dur-ui) linear;
+}
+.foot-link:is(:hover, [data-state='hover']) { color: var(--ink); }
+
+/* ── Przełącznik segmentowy (PL / EN) ─────────────────────── */
+
+.seg {
+  display: inline-flex; width: max-content; gap: 2px; margin: 0; padding: 2px; list-style: none;
+  border: 1px solid var(--line); border-radius: var(--radius);
+}
+.seg li { display: flex; }
+.seg-item {
+  position: relative; display: grid; place-items: center;
+  min-width: 36px; height: 30px; padding: 0 8px; border-radius: var(--radius-in);
+  color: var(--muted); font-size: 12px; font-weight: 600; font-stretch: 112%;
+  line-height: 1; letter-spacing: 0.05em; text-decoration: none;
+  transition: color var(--dur-ui) linear, background-color var(--dur-ui) linear;
+}
+.seg-item::after { content: ''; position: absolute; inset: -7px -1px; } /* 44 px */
+a.seg-item:is(:hover, [data-state='hover']) { color: var(--ink); background: var(--fill); }
+.seg-item[aria-current] { color: var(--ink); background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); }
+
+/* ── Akordeon (FAQ, „Pełna specyfikacja”, „Pokaż tabelę”) ──── */
+
+.acc { border-bottom: 1px solid var(--line); }
+.acc > summary {
+  position: relative; list-style: none; cursor: pointer;
+  display: flex; align-items: center; gap: 16px; min-height: 60px; padding: 14px 0;
+  font-size: 17px; font-weight: 560; line-height: 1.35; letter-spacing: -0.005em;
+  border-radius: var(--radius); -webkit-tap-highlight-color: transparent;
+}
+.acc > summary::-webkit-details-marker { display: none; }
+.acc-ico {
+  margin-left: auto; flex: none; display: grid; place-items: center;
+  width: 32px; height: 32px; border-radius: var(--radius); color: var(--muted);
+  transition: transform var(--dur-2) var(--ease-out), background-color var(--dur-ui) linear, color var(--dur-ui) linear;
+}
+.acc > summary:is(:hover, [data-state='hover']) .acc-ico { background: var(--fill); color: var(--ink); }
+.acc > summary:is(:active, [data-state='active']) .acc-ico { background: var(--fill-2); }
+.acc[open] > summary .acc-ico { transform: rotate(45deg); color: var(--ink); } /* + obraca się w × */
+.acc-body { padding: 0 48px 22px 0; display: flex; flex-direction: column; gap: 10px; }
+
+/* płynne rozwijanie tam, gdzie przeglądarka to umie */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (interpolate-size: allow-keywords) {
+    :root { interpolate-size: allow-keywords; }
+    details::details-content {
+      height: 0; overflow: clip;
+      transition: height var(--dur-2) var(--ease-out), content-visibility var(--dur-2) allow-discrete;
+    }
+    details[open]::details-content { height: auto; }
+  }
+}
+
+/* ── Tabela ───────────────────────────────────────────────── */
+
+.dt {
+  width: calc(100% + 24px); margin: 0 -12px;
+  border-collapse: collapse; font-size: var(--fs-small); line-height: 1.45;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.dt th, .dt td { padding: 13px 12px; border-bottom: 1px solid var(--line); vertical-align: baseline; text-align: left; }
+.dt thead th, .dt thead td {
+  padding-top: 0; padding-bottom: 10px; vertical-align: bottom; border-bottom-color: var(--line-strong);
+  font-size: var(--fs-label); font-weight: 600; font-stretch: 125%; line-height: 1.35;
+  letter-spacing: 0.06em; text-transform: uppercase; font-feature-settings: 'case' 1; color: var(--muted);
+}
+.dt tbody th { font-weight: 500; }
+.dt tbody tr > * { transition: background-color var(--dur-ui) linear; }
+.dt tbody tr:is(:hover, [data-state='hover']) > * { background-color: var(--fill); }
+.dt .num { text-align: right; white-space: nowrap; }
+.dt .u { padding-left: 0; }
+
+/* ── Link „Przejdź do treści” ─────────────────────────────── */
+
+.skip {
+  position: fixed; left: 12px; top: 10px; z-index: 60;
+  display: inline-flex; align-items: center; height: var(--btn-h-sm); padding: 0 14px;
+  border-radius: var(--radius); background: var(--ink); color: var(--bg);
+  font-size: 15px; font-weight: 600; text-decoration: none;
+  transform: translateY(-160%);
+}
+.skip:focus, .skip[data-state='focus'] { transform: none; }
+
+/* ── Nagłówek strony ──────────────────────────────────────── */
+/* Stały u góry. Nad hero przezroczysty; po przewinięciu tło i linia 1 px, wysokość
+   64 → 56 px. Zmiana tylko transformacjami, więc nic na stronie się nie przesuwa. */
+
+.masthead {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 40;
+  height: var(--head);
+  pointer-events: none; /* pas pod paskiem nie łapie kliknięć */
+  view-transition-name: masthead;
+}
+.masthead-bg {
+  position: absolute; inset: 0;
+  background: var(--bg); border-bottom: 1px solid var(--line);
+  opacity: 0;
+  transition: opacity var(--dur-ui) linear, transform var(--dur-2) var(--ease-out);
+}
+html:not(.js) .masthead-bg, .masthead.is-scrolled .masthead-bg, .masthead.menu-open .masthead-bg { opacity: 1; }
+.masthead.is-scrolled:not(.menu-open) .masthead-bg { transform: translateY(calc(var(--head-min) - var(--head))); }
+
+.bar {
+  position: relative; height: var(--head);
+  display: flex; align-items: center; gap: 20px;
+  transition: transform var(--dur-2) var(--ease-out);
+}
+.masthead.is-scrolled:not(.menu-open) .bar { transform: translateY(calc((var(--head-min) - var(--head)) / 2)); }
+.bar > * { pointer-events: auto; }
+
+.brand {
+  display: inline-flex; align-items: center; gap: 10px; min-height: var(--hit); margin-right: 8px;
+  color: var(--ink); text-decoration: none; white-space: nowrap;
+  font-size: 15px; font-weight: 650; font-stretch: 108%; letter-spacing: -0.01em;
+}
+.brand-mark { width: 24px; height: 24px; flex: none; }
+
+.nav { position: relative; }
+.nav ol { display: flex; gap: 2px; list-style: none; margin: 0; padding: 0; }
+/* wskaźnik bieżącej sekcji: jedna kreska, przesuwa się między pozycjami */
+.nav-ind {
+  position: absolute; left: 0; bottom: 3px; width: 100px; height: 2px; border-radius: 1px;
+  background: var(--accent); pointer-events: none; transform-origin: 0 50%;
+  transform: translateX(var(--x, 0px)) scaleX(var(--s, 0));
+  opacity: 0;
+  transition: transform var(--dur-2) var(--ease-out), opacity var(--dur-ui) linear;
+}
+.nav-ind.is-on { opacity: 1; }
+.nav-ind.no-anim { transition: none; }
+
+.tools { position: relative; margin-left: auto; display: flex; align-items: center; }
+.tools-row {
+  display: flex; align-items: center; gap: 8px;
+  transition: transform var(--dur-2) var(--ease-out);
+}
+.tools-row .nav-link { margin-left: 4px; }
+.masthead.cta-on .tools-row { transform: translateX(calc(-1 * var(--cta-shift, 0px))); }
+.nav-cta {
+  position: absolute; right: 0; top: 50%; margin-top: calc(var(--btn-h-sm) / -2);
+  opacity: 0; visibility: hidden; transform: translateX(10px);
+  transition: opacity var(--dur-ui) linear, transform var(--dur-2) var(--ease-out), visibility 0s linear var(--dur-2), background-color var(--dur-ui) linear;
+}
+.masthead.cta-on .nav-cta {
+  opacity: 1; visibility: visible; transform: none;
+  transition: opacity var(--dur-ui) linear var(--dur-1), transform var(--dur-2) var(--ease-out), visibility 0s, background-color var(--dur-ui) linear;
+}
+
+.menu-btn { display: none; }
+.burger { position: relative; width: 18px; height: 12px; }
+.burger span {
+  position: absolute; left: 0; right: 0; height: 1.5px; border-radius: 1px; background: currentColor;
+  transition: transform var(--dur-2) var(--ease-out);
+}
+.burger span:first-child { top: 2px; }
+.burger span:last-child { bottom: 2px; }
+.menu-open .burger span:first-child, [data-state='open'] .burger span:first-child { transform: translateY(3.25px) rotate(45deg); }
+.menu-open .burger span:last-child, [data-state='open'] .burger span:last-child { transform: translateY(-3.25px) rotate(-45deg); }
+
+/* menu na telefonie i tablecie: pełny ekran pod paskiem (popover: Esc, powrót fokusu) */
+.menu {
+  position: fixed; inset: var(--head) 0 0 0; width: auto; height: auto; max-width: none; max-height: none;
+  margin: 0; padding: 8px var(--pad) calc(20px + env(safe-area-inset-bottom));
+  border: 0; background: var(--bg); color: var(--ink);
+  overflow-y: auto; overscroll-behavior: contain;
+  pointer-events: auto; /* nagłówek ma pointer-events: none, a popover dziedziczy style z DOM */
+}
+.menu:popover-open { display: flex; flex-direction: column; }
+.menu-list { list-style: none; margin: 0; padding: 0; }
+.menu-link {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  min-height: 60px; border-bottom: 1px solid var(--line);
+  color: var(--ink); text-decoration: none;
+  font-size: 24px; font-weight: 560; font-stretch: 104%; letter-spacing: -0.02em;
+}
+.menu-link .ico { color: var(--muted); transition: transform var(--dur-ui) var(--ease-out); }
+.menu-link:is(:hover, [data-state='hover']) .ico { transform: translateX(3px); color: var(--ink); }
+.menu-link[aria-current] { color: var(--ink); }
+.menu-link[aria-current]::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); order: 2; margin-left: auto; }
+.menu-app {
+  margin-top: 20px; align-self: flex-start; min-height: var(--hit); display: inline-flex; align-items: center;
+  color: var(--muted); font-size: 17px; font-weight: 500; text-decoration: none;
+}
+.menu-app:is(:hover, [data-state='hover']) { color: var(--ink); }
+.menu-cta { margin-top: 12px; width: 100%; }
+.menu-foot {
+  margin-top: auto; padding-top: 28px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.menu-theme { display: inline-flex; align-items: center; gap: 8px; width: auto; padding: 0 12px 0 10px; color: var(--ink); font-size: 15px; }
+html:has(.menu:popover-open) { overflow: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .menu {
+    opacity: 0; transform: translateY(-6px);
+    transition: opacity var(--dur-ui) linear, transform var(--dur-2) var(--ease-out),
+      overlay var(--dur-2) allow-discrete, display var(--dur-2) allow-discrete;
+  }
+  .menu:popover-open { opacity: 1; transform: none; }
+  @starting-style { .menu:popover-open { opacity: 0; transform: translateY(-6px); } }
+}
+
+@media (max-width: 1199px) {
+  .nav, .tools { display: none; }
+  .menu-btn { display: inline-grid; margin-left: auto; margin-right: -8px; color: var(--ink); }
+}
+@media (min-width: 1200px) {
+  .menu { display: none !important; }
+}
+
+/* ── Dolny pasek: cena + „Wypróbuj demo” (< 1200 px) ──────── */
+
+.sticky-cta { display: none; }
+@media (max-width: 1199px) {
+  .sticky-cta {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    min-height: 64px; padding: 8px var(--pad) calc(8px + env(safe-area-inset-bottom));
+    background: var(--bg); border-top: 1px solid var(--line);
+    transform: translateY(110%); transition: transform var(--dur-2) var(--ease-out);
+  }
+  .sticky-cta.is-on { transform: none; }
+  .sticky-price { display: flex; flex-direction: column; line-height: 1.2; }
+  .sticky-price b { font-size: 18px; font-weight: 650; letter-spacing: -0.01em; }
+  .sticky-price span { font-size: 12.5px; color: var(--muted); }
+}
+
+@media print {
+  .masthead .tools, .skip, .nav, .menu-btn, .sticky-cta { display: none !important; }
+  .masthead { position: static; }
+}

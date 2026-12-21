@@ -1,0 +1,13 @@
+---
+// Link do innej strony: tekst + jednolita ikona ↗ (SVG, nie znak z fontu).
+// Ostatnie słowo i ikona są nierozdzielne, żeby ↗ nie spadała sama do nowej linii.
+import Icon from './Icon.astro';
+interface Props { href: string; class?: string; [attr: string]: unknown }
+const { href, class: cls, ...rest } = Astro.props;
+const html = Astro.slots.has('default') ? (await Astro.slots.render('default')).trim() : '';
+// tylko gdy ostatnie „słowo” to zwykły tekst (bez znaczników), inaczej zostaje bez zmian
+const m = html.match(/^([\s\S]*?)([^\s<>]+)$/);
+const head = m ? m[1] : html;
+const last = m ? m[2] : '';
+---
+<a href={href} class:list={[cls]} rel="noopener" {...rest}><Fragment set:html={head} />{last ? <span class="nowrap"><Fragment set:html={last} /><Icon name="arrow-up-right" class="ico-ext" /></span> : <Icon name="arrow-up-right" class="ico-ext" />}</a>

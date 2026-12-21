@@ -12,7 +12,10 @@ Strona jest statyczna, zbudowana w [Astro](https://astro.build). Wynik to zwykł
 | Cena, dopisek „Cena końcowa – sprzedawca zwolniony z VAT”, skład zestawu, adresy, stan projektu, dostępność w schema.org | `src/config.ts` |
 | Teksty PL i EN (nagłówki, FAQ, opisy, meta title/description) | `src/i18n/content.ts` |
 | Porównanie z Rodeostat / Ossila / Sensit Smart | `src/data/comparison.ts` |
-| Wygląd, kolory jasne i ciemne, fonty | `src/styles/site.css` |
+| Kolory jasne i ciemne, typografia, rozmiary, czasy przejść (tokeny) | `src/styles/tokens.css` |
+| Przyciski, linki, nawigacja, menu, akordeon, tabele (komponenty) | `src/styles/components.css`, `src/components/ui/` |
+| Wygląd sekcji | `src/styles/site.css` |
+| Fonty (@font-face i zapasowe kroje o dopasowanych metrykach) | `src/styles/fonts.css` |
 | Układ sekcji | `src/components/Home.astro` |
 | Model celki Randlesa (Rys. 1) | `src/data/randles.ts` |
 | Model 3D płytki, elementy do podpisów (U1, J2…) | `assets-src/kicad/`, `src/data/board.ts` (niżej: „Model 3D płytki”) |
@@ -43,26 +46,26 @@ npm run build
 Papier, tusz, linie włosowe i model płytki w tle. Kilka zasad, których warto się trzymać przy zmianach (uzasadnienie i źródła: `docs/UX-ZASADY.md`):
 
 - **Siatka:** 12 kolumn. Tekst i przyciski w kolumnach 1–6, model w prawej połowie (strefa bezpieczna; na komputerze płótno jest przycięte do niej, stała `SAFE` w `src/scripts/stage.ts`). Na telefonie model jest pasem przypiętym pod nagłówkiem sekcji. Podziały to linie włosowe 1 px; zaokrąglenia 0–2 px. Nie ma cieni, gradientów, „szkła” ani kart.
-- **Struktura sekcji:** etykieta (mono) → H2 (do 7 słów, najważniejsze słowo na początku) → jedno zdanie (do 25 słów) → wizual → szczegóły w rozwijanym bloku. Same H2 czytane po kolei mają opowiadać o produkcie. Budżet: 450 widocznych słów na język (pilnuje test).
-- **Fonty:** Karta Sans i Karta Mono, czyli IBM Plex Sans i Plex Mono (licencja SIL OFL 1.1) przycięte do łaciny, łaciny rozszerzonej (polskie znaki) i symboli jednostek (Ω, µ, ≤, →…). Nazwa jest zmieniona, bo licencja OFL zabrania używać nazwy „Plex” w zmodyfikowanej wersji. Pliki leżą w `public/fonts/` razem z `OFL.txt`. Żeby dodać znak, dopisz go w `scripts/subset-fonts.py` i uruchom skrypt (potrzebne `pip install fonttools brotli` i paczki npm `@ibm/plex-sans-variable` i `@ibm/plex-mono` rozpakowane do jednego katalogu):
+- **Struktura sekcji:** etykieta (wersaliki, szerokość 125 %) → H2 (do 7 słów, najważniejsze słowo na początku) → jedno zdanie (do 25 słów) → wizual → szczegóły w rozwijanym bloku. Same H2 czytane po kolei mają opowiadać o produkcie. Budżet: 450 widocznych słów na język (pilnuje test).
+- **Fonty:** dwa kroje GitHuba, oba na licencji SIL OFL 1.1. **Mona Sans** do wszystkiego (nagłówki, tekst, nawigacja, przyciski, etykiety, tabele); charakter daje oś szerokości: H1 600 / szerokość 100 %, H2 560 / 104 %, etykiety 600 / 125 % wersalikami. **Monaspace Neon** tylko w odczycie przy wykresie (f, Z′, −Z″) i we fragmentach kodu (`<code>`); test pilnuje, żeby nie pojawił się nigdzie indziej. Pliki są przycięte (łacina + łacina rozszerzona A, czyli polskie znaki, i symbole jednostek) i mają zmienione nazwy „Fala Sans” i „Fala Mono”, bo licencje zastrzegają nazwy „Mona” i „Monaspace” dla wersji zmodyfikowanych. Znaki, których Mona Sans nie ma (Ω, Δ, ′, ″, ∥, ↗), dochodzą z Monaspace Neon przez `unicode-range`. Zapasowe kroje (Arial z dopasowanymi `size-adjust` i `ascent-override`) sprawiają, że wczytanie fontu nie przesuwa układu. Pliki leżą w `public/fonts/` razem z tekstami licencji `OFL-MonaSans.txt` i `OFL-Monaspace.txt`. Żeby dodać znak, dopisz go w `scripts/subset-fonts.py` i uruchom skrypt (instrukcja pobrania oryginałów jest na początku skryptu; potrzebne `pip install fonttools brotli`):
   ```bash
-  python3 scripts/subset-fonts.py /ścieżka/do/rozpakowanych/paczek
+  python3 scripts/subset-fonts.py /ścieżka/do/katalogu/z/oryginałami
   ```
-- **Liczby i jednostki:** wartości są w monospace, cyfry mają stałą szerokość, więc kolumny liczb się wyrównują. Między liczbą a jednostką jest wąska twarda spacja (U+202F, stała `N` w plikach z danymi), a minus to prawdziwy minus (−). Indeks dolny zapisujesz jako `R_ct` (zamienia go `Sub.astro`).
+- **Liczby i jednostki:** wartości są w Mona Sans z cyframi o stałej szerokości (`font-variant-numeric: tabular-nums`, klasa `.num`), więc kolumny liczb się wyrównują; jednostki są przygaszone (komponent `Num.astro`). W etykietach pisanych wersalikami jednostka zostaje w oryginalnej wielkości liter (`.nocase`: mA, nie MA). Między liczbą a jednostką jest wąska twarda spacja (U+202F, stała `N` w plikach z danymi), a minus to prawdziwy minus (−). Indeks dolny zapisujesz jako `R_ct` (zamienia go `Sub.astro`).
 - **Polskie „sierotki”:** pojedyncze litery (a, i, o, u, w, z) łączą się z następnym słowem twardą spacją automatycznie (`fixOrphans` w `content.ts`).
 - **Kolor:** jeden akcent, zielony sygnałowy (`#00704a` na papierze, `#3ee08f` na ciemnym tle, jak ślad oscyloskopu). Tylko na przyciskach głównej akcji (`.btn-primary`) i na danych (przebiegi, wykresy, nasz znacznik w porównaniu). Linki są w kolorze tekstu. Na ekranie może być najwyżej jeden zielony przycisk (pilnuje test). Wszystkie pary kolorów spełniają WCAG AA (axe-core w obu motywach).
-- **Przyciski i cele dotyku:** przycisk 52 px wysokości, każdy inny cel co najmniej 44 px. Etykieta mówi, co się stanie („Wypróbuj demo”, „Zapisz się na listę”).
+- **Przyciski i cele dotyku:** jeden zestaw komponentów w `src/components/ui/` (Button, ExtLink, Segmented, ThemeToggle, Accordion, Num, Icon) i jedno zaokrąglenie 8 px. Przycisk główny ma 48 px wysokości, w hero i w cenie 52 px, w pasku nawigacji 40 px (z obszarem dotyku 44 px); każdy inny cel co najmniej 44 px. Etykieta mówi, co się stanie („Wypróbuj demo”, „Zapisz się na listę”). Wszystkie stany (najechanie, wciśnięcie, fokus, wyłączony) w obu motywach pokazuje katalog komponentów: `npm run dev` i adres `/dev/components` (strona istnieje tylko w trybie deweloperskim, nie trafia do `dist/` ani do sitemap; zrzuty: `docs/components-light.png`, `docs/components-dark.png`).
 
 ## Język ruchu
 
 Ruch ma prowadzić do celu albo coś tłumaczyć. Jeśli nie pomaga szybciej zrozumieć produktu, wypada.
 
 - **Rodzaje ruchu (tylko trzy):**
-  - **skan:** odsłonięcie przez `clip-path`, np. wejście H2 albo postęp czytania w nagłówku;
+  - **skan:** odsłonięcie przez `clip-path`, np. wejście H2;
   - **wejście tekstu:** krótkie, tekst czytelny najpóźniej 400 ms po wejściu;
   - **scrub:** stan zależny od pozycji przewinięcia, tylko w scenach (model w tle, techniki, zbliżenie zrzutów).
-- **Tokeny w `site.css`:**
-  - `--dur-1` 150 ms, `--dur-2` 300 ms, `--dur-3` 600 ms;
+- **Tokeny w `tokens.css`:**
+  - `--dur-ui` 180 ms (stany przycisków i linków), `--dur-1` 150 ms, `--dur-2` 300 ms, `--dur-3` 600 ms; przy „ogranicz ruch” wszystkie 0 ms;
   - `--ease-out` cubic-bezier(0.16, 1, 0.3, 1), `--ease-in-out` cubic-bezier(0.65, 0, 0.35, 1).
 - **Animuje się tylko** `transform`, `opacity` i `clip-path`, plus `stroke-dashoffset` w liniach SVG.
 - **Jedna główna animacja na ekranie.** Nic nie rusza się obok czytanego tekstu: model stoi w prawej strefie, a powolny obrót jest tylko w hero.
@@ -196,15 +199,17 @@ src/data/techniques.ts     kształty przebiegów 7 technik (proste symulacje)
 src/scripts/stage.ts       model w tle: tryby, oś czasu scrolla, sygnał z DE-9, numery części
 src/scripts/stage-gl.ts    scena three.js: wczytanie GLB, materiały, kamera
 src/scripts/tech.ts        sekcja Techniki (oscyloskop, morfing, uchwyt EIS)
-src/scripts/ui.ts          pasek CTA na telefonie, postęp czytania, wejścia nagłówków
+src/scripts/ui.ts          nawigacja (scroll-spy, przycisk po hero, menu na telefonie), dolny pasek z ceną, FAQ
 src/components/            nagłówek, kolofon, strona główna, wykres Nyquista, porównanie na osiach, techniki
+src/components/ui/         komponenty: przycisk, link zewnętrzny, przełącznik PL/EN, motyw, akordeon, liczby, ikony
+src/pages/dev/             katalog komponentów (tylko npm run dev)
 assets-src/                modele źródłowe (kicad/ – eksport z KiCada, placeholder/)
 public/models/, frames/    model dla strony i klatki zapasowe (generowane: npm run model)
 public/shots/              zrzuty aplikacji w trybie demo
 scripts/export-kicad.ps1   eksport GLB i renderów z KiCada (Windows)
 scripts/prepare-glb.mjs    sprawdzenie i kompresja modelu
 scripts/render-frames.mjs  klatki WebP z modelu (ta sama scena co na stronie)
-public/fonts/              Karta Sans / Karta Mono (IBM Plex, OFL) + tekst licencji
+public/fonts/              Fala Sans / Fala Mono (Mona Sans i Monaspace Neon, OFL) + teksty licencji
 src/pages/                 /, /en/, 404, sitemap.xml
 public/                    CNAME, robots.txt, favicon, og.png
 scripts/make-og.mjs        generator obrazka podglądu linku
@@ -215,4 +220,4 @@ tests/                     testy (node --test; browser.test.mjs w Chromium)
 ```
 
 ## Licencja
-© Miłosz Krzyżewski. Wszystkie prawa zastrzeżone. Fonty w `public/fonts/`: SIL Open Font License 1.1 (`public/fonts/OFL.txt`).
+© Miłosz Krzyżewski. Wszystkie prawa zastrzeżone. Fonty w `public/fonts/`: Mona Sans i Monaspace Neon (GitHub), SIL Open Font License 1.1 (`public/fonts/OFL-MonaSans.txt`, `public/fonts/OFL-Monaspace.txt`).

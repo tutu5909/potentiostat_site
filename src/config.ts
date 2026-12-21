@@ -27,6 +27,8 @@ export const PRICE = {
     pl: 'Cena końcowa – sprzedawca zwolniony z VAT',
     en: 'Final price – seller is VAT-exempt',
   },
+  /** Krótki dopisek przy cenie w dolnym pasku na telefonie. */
+  noteShort: { pl: 'cena końcowa', en: 'final price' },
 } as const;
 
 /** Skład zestawu (sekcja „Cena”). Elektrod nie dołączamy. */

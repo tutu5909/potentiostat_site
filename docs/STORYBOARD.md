@@ -21,7 +21,7 @@ Numery zasad w kolumnie „Zasady” odnoszą się do `docs/UX-ZASADY.md`.
 | 07 | Porównanie | Jak w 06. | Osie logarytmiczne. Nasz znacznik w akcencie, reszta szara, źródło po najechaniu lub fokusie. Po osiach „Wypróbuj demo”. | 6, 8, 9 |
 | 08 | Zestaw i cena | Płytka złożona z powrotem, najmocniejszy kadr strony. | Sygnał z DE-9 kończy się podkreśleniem przycisku „Wypróbuj demo”. | 6, 8, 9, 10 |
 | 09 | Pytania | Model wraca na bok i gaśnie. | Rozwijanie z płynną wysokością. | 4, 8 |
-| — | Nagłówek | – | Postęp czytania jako przemiatany przebieg, bieżąca sekcja w spisie, status prototypu. | 1, 8 |
+| — | Nagłówek | – | Pięć pozycji bez numerów, bieżąca sekcja podkreślona akcentem (scroll-spy), po zjechaniu z hero przycisk „Wypróbuj demo”; na telefonie menu pełnoekranowe. | 1, 6 |
 | — | Telefon | Pas z modelem pod nagłówkiem sekcji. | Pasek „Wypróbuj demo” u dołu po hero; chowa się przy innym głównym przycisku i od ceny w dół. | 6, 7 |
 
 ## Test nagłówków: same H2 po kolei

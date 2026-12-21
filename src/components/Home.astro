@@ -6,6 +6,9 @@ import Nyquist from './Nyquist.astro';
 import Stage from './Stage.astro';
 import TechScene from './TechScene.astro';
 import CompareAxes from './CompareAxes.astro';
+import Button from './ui/Button.astro';
+import Accordion from './ui/Accordion.astro';
+import Num from './ui/Num.astro';
 import { PARTS } from '../data/board';
 import { CONTENT, type Lang } from '../i18n/content';
 import { DEMO_URL, INTEREST_EMAIL, AUTHOR, KIT, PRICE, STATUS } from '../config';
@@ -19,11 +22,14 @@ const { lang } = Astro.props;
 const t = CONTENT[lang];
 const path = lang === 'pl' ? '/' : '/en/';
 const devices = [OURS, ...COMPETITORS];
-// ostatnie pytanie: stan projektu (link ze znacznika „Prototyp” w nagłówku)
+// H1 w dwóch tonach: pierwsze zdanie pełnym kolorem, drugie przygaszone (fraza SEO zostaje cała)
+const [h1a, ...h1rest] = t.hero.h1.split(/(?<=\.)\s+/);
+// ostatnie pytanie: stan projektu
 const faq = [...t.faq.items, { q: t.faq.statusQ, a: `${STATUS[lang].title} ${STATUS[lang].text}` }];
 const mailto = `mailto:${INTEREST_EMAIL}?subject=${encodeURIComponent(t.price.listSubject)}`;
 let n = 0;
 const srcNo = new Map(COMPETITORS.map((d) => [d.id, d.sources.map(() => ++n)]));
+const numericRows = new Set(['price', 'eis', 'potential', 'current']);
 
 // odczyt pod Rys. 1: wartości w szczycie półokręgu
 const MINUS = '\u2212';
@@ -50,16 +56,16 @@ const shots = [
 
     <section class="sec hero" data-shot="hero">
       <div class="sec-text">
-        <h1>{t.hero.h1}</h1>
+        <h1><span class="h1-a">{h1a}</span> <span class="h1-b">{h1rest.join(' ')}</span></h1>
         <p class="hero-lead">{t.hero.leadA} <span class="price-tag">{PRICE.label[lang]}</span>{t.hero.leadB}</p>
-        <p class="cta"><a class="btn btn-primary" href={DEMO_URL}>{t.hero.demo}<span aria-hidden="true">→</span></a></p>
+        <p class="cta"><Button href={DEMO_URL} size="lg">{t.hero.demo}</Button></p>
       </div>
       <Stage shot="hero" label={t.hero.stageAlt} eager />
     </section>
 
     <section id="about" class="sec" data-shot="about" aria-labelledby="about-h">
       <div class="sec-text">
-        <p class="kicker mono">{t.about.kicker}</p>
+        <p class="kicker">{t.about.kicker}</p>
         <h2 id="about-h">{t.about.h2}</h2>
         <p class="lead">{t.about.lead}</p>
         <Stage shot="about" label={t.hero.stageAlt} phoneOnly />
@@ -68,12 +74,12 @@ const shots = [
             <Nyquist variant="full" axisX={t.about.axisX} axisY={t.about.axisY} alt={t.about.figAlt} />
             <Nyquist variant="compact" axisX={t.about.axisX} axisY={t.about.axisY} alt={t.about.figAlt} />
           </div>
-          <div class="readout mono" id="readout" data-readout data-locale={t.dateLocale}>
+          <div class="readout" id="readout" data-readout data-locale={t.dateLocale}>
             <span class="ro-k">{t.about.readout.f}</span><span class="ro-v" data-ro="f">{ro.f}{'\u202f'}Hz</span>
             <span class="ro-k">{t.about.readout.re}</span><span class="ro-v" data-ro="re">{ro.re}{'\u202f'}kΩ</span>
             <span class="ro-k">{t.about.readout.im}</span><span class="ro-v" data-ro="im">{ro.im}{'\u202f'}kΩ</span>
           </div>
-          <figcaption><span class="fig-no mono">{t.about.fig}</span> {t.about.figNote}</figcaption>
+          <figcaption><span class="fig-no">{t.about.fig}</span> {t.about.figNote}</figcaption>
         </figure>
         <dl class="uses">
           {t.about.uses.map((u) => <div><dt>{u.title}</dt><dd>{u.text}</dd></div>)}
@@ -84,7 +90,7 @@ const shots = [
 
     <section id="build" class="sec" data-shot="build" data-build aria-labelledby="build-h">
       <div class="sec-text">
-        <p class="kicker mono">{t.build.kicker}</p>
+        <p class="kicker">{t.build.kicker}</p>
         <h2 id="build-h">{t.build.h2}</h2>
         <p class="lead">{t.build.lead}</p>
         <Stage shot="build" label={t.build.stageAlt} numbered phoneOnly />
@@ -92,8 +98,8 @@ const shots = [
           {PARTS.map((p, i) => (
             <li>
               <button type="button" class="part" data-part={p.key}>
-                <span class="part-no mono">{i + 1}</span>
-                <span class="part-name">{t.build.parts[p.key].name}<span class="part-ref mono">{p.ref}</span></span>
+                <span class="part-no">{i + 1}</span>
+                <span class="part-name">{t.build.parts[p.key].name}<span class="part-ref">{p.ref}</span></span>
                 <span class="part-text">{t.build.parts[p.key].text}</span>
               </button>
             </li>
@@ -106,13 +112,13 @@ const shots = [
 
     <section id="steps" class="sec" data-shot="steps" aria-labelledby="steps-h">
       <div class="sec-text">
-        <p class="kicker mono">{t.steps.kicker}</p>
+        <p class="kicker">{t.steps.kicker}</p>
         <h2 id="steps-h">{t.steps.h2}</h2>
         <Stage shot="steps" label={t.hero.stageAlt} phoneOnly />
         <ol class="steps">
           {t.steps.items.map((s, i) => (
             <li class="step">
-              <span class="step-no mono" aria-hidden="true">{i + 1}</span>
+              <span class="step-no" aria-hidden="true">{i + 1}</span>
               <h3>{s.title}</h3>
               <p class="step-text">{s.text}</p>
               {i > 0 && (
@@ -139,15 +145,15 @@ const shots = [
 
     <section id="numbers" class="sec sec-wide" data-shot="numbers" aria-labelledby="numbers-h">
       <div class="sec-text">
-        <p class="kicker mono">{t.numbers.kicker}</p>
+        <p class="kicker">{t.numbers.kicker}</p>
         <h2 id="numbers-h">{t.numbers.h2}</h2>
         <p class="lead">{t.numbers.lead}</p>
       </div>
       <dl class="numbers" data-meter>
-        {t.numbers.items.map((it) => <div><dt>{it.label}</dt><dd class="mono" data-value>{it.value}</dd></div>)}
+        {t.numbers.items.map((it) => <div><dt>{it.label}</dt><dd data-value><Num text={it.value} /></dd></div>)}
       </dl>
-      <details class="more">
-        <summary><span>{t.numbers.more}</span></summary>
+      <Accordion class="more">
+        <span slot="summary">{t.numbers.more}</span>
         <div class="more-body">
           <table class="dt spec">
             <thead>
@@ -160,33 +166,33 @@ const shots = [
                   <tr>
                     <th scope="row">{r.name}{r.note && <sup class="fn"><a href={`#spec-note-${r.note}`} aria-label={`${lang === 'pl' ? 'przypis' : 'note'} ${r.note}`}>{r.note}</a></sup>}</th>
                     <td class="cond">{r.cond ?? ''}</td>
-                    <td class="num mono">{r.value}</td>
-                    <td class="unit mono">{r.unit && r.unit !== '—' ? r.unit : ''}</td>
+                    <td class="num">{r.value}</td>
+                    <td class="unit">{r.unit && r.unit !== '—' ? r.unit : ''}</td>
                   </tr>
                 ))}
               </tbody>
             ))}
           </table>
           <ol class="notes">
-            {t.specs.notes.map((note, i) => <li id={`spec-note-${i + 1}`}><span class="mono">{i + 1}</span><span>{note}</span></li>)}
+            {t.specs.notes.map((note, i) => <li id={`spec-note-${i + 1}`}><span>{i + 1}</span><span>{note}</span></li>)}
           </ol>
         </div>
-      </details>
+      </Accordion>
     </section>
 
     <section id="compare" class="sec sec-wide" data-shot="compare" aria-labelledby="compare-h">
       <div class="sec-text">
-        <p class="kicker mono">{t.compare.kicker}</p>
+        <p class="kicker">{t.compare.kicker}</p>
         <h2 id="compare-h">{t.compare.h2}</h2>
         <p class="lead">{t.compare.lead}</p>
       </div>
       <CompareAxes lang={lang} srcNo={srcNo} />
-      <p class="cta"><a class="btn btn-primary" href={DEMO_URL}>{t.hero.demo}<span aria-hidden="true">→</span></a></p>
+      <p class="cta"><Button href={DEMO_URL}>{t.hero.demo}</Button></p>
       <dl class="picks">
         {t.compare.picks.map((p) => <div><dt>{p.strong}</dt><dd>{p.text}</dd></div>)}
       </dl>
-      <details class="more">
-        <summary><span>{t.compare.showTable}</span></summary>
+      <Accordion class="more">
+        <span slot="summary">{t.compare.showTable}</span>
         <div class="more-body">
           <div class="scroll" tabindex="0" role="region" aria-labelledby="compare-h">
             <table class="dt cmp">
@@ -206,59 +212,59 @@ const shots = [
                 {ROWS.map((r) => (
                   <tr>
                     <th scope="row">{r.label[lang]}</th>
-                    {devices.map((d) => <td class:list={{ ours: d.ours, mono: ['price', 'eis', 'potential', 'current'].includes(r.key) }}>{d[r.key][lang]}</td>)}
+                    {devices.map((d) => <td class:list={{ ours: d.ours, tnum: numericRows.has(r.key) }}>{d[r.key][lang]}</td>)}
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <p class="scroll-hint mono" aria-hidden="true">{t.compare.scrollHint}</p>
+          <p class="scroll-hint" aria-hidden="true">{t.compare.scrollHint}</p>
           <p class="note">{t.compare.pricesNote}</p>
         </div>
-      </details>
+      </Accordion>
     </section>
 
     <section id="price" class="sec" data-shot="price" aria-labelledby="price-h">
       <div class="sec-text">
-        <p class="kicker mono">{t.price.kicker}</p>
+        <p class="kicker">{t.price.kicker}</p>
         <h2 id="price-h">{t.price.h2} <span class="h2-price">{PRICE.label[lang]}</span></h2>
         <p class="price-note">{PRICE.note[lang]}</p>
+        <p class="status-tag"><span class="status-dot" aria-hidden="true"></span>{t.nav.status}</p>
         <Stage shot="price" label={t.hero.stageAlt} phoneOnly />
-        <h3 class="kit-title mono">{t.price.kitTitle}</h3>
+        <h3 class="label kit-title">{t.price.kitTitle}</h3>
         <ol class="kit">
-          {KIT[lang].map((k, i) => <li><span class="kit-no mono">{String(i + 1).padStart(2, '0')}</span>{k}</li>)}
+          {KIT[lang].map((k, i) => <li><span class="kit-no">{String(i + 1).padStart(2, '0')}</span>{k}</li>)}
         </ol>
-        <p class="note">{t.price.noElectrodes}</p>
+        <p class="note">{t.price.noElectrodes} <a href="#faq-3" data-open-faq>{t.price.electrodesQ}</a></p>
         <p class="cta cta-final">
-          <a class="btn btn-primary" href={DEMO_URL} data-signal-end>{t.hero.demo}<span aria-hidden="true">→</span></a>
-          <a class="link" href={mailto}>{t.price.list}</a>
+          <Button href={DEMO_URL} size="lg" data-signal-end>{t.hero.demo}</Button>
+          <Button href={mailto} variant="secondary" size="lg" icon="none">{t.price.list}</Button>
         </p>
         <p class="fine">{t.price.listNote}</p>
-        <p class="fine">{t.price.author}: {AUTHOR}, <a class="mono" href={`mailto:${INTEREST_EMAIL}`}>{INTEREST_EMAIL}</a></p>
+        <p class="fine">{t.price.author}: {AUTHOR}, <a href={`mailto:${INTEREST_EMAIL}`}>{INTEREST_EMAIL}</a></p>
       </div>
       <Stage shot="price" label={t.hero.stageAlt} desktopOnly />
     </section>
 
     <section id="faq" class="sec sec-wide" data-shot="faq" aria-labelledby="faq-h">
       <div class="sec-text">
-        <p class="kicker mono">09 — {t.faq.label}</p>
+        <p class="kicker">{t.faq.label}</p>
         <h2 id="faq-h">{t.faq.h2}</h2>
       </div>
       <div class="faq">
         {faq.map((f, i) => (
-          <details name="faq" open={i === 0} id={i === faq.length - 1 ? 'faq-status' : `faq-${i + 1}`}>
-            <summary><span class="faq-no mono">9.{i + 1}</span><span class="faq-q">{f.q}</span></summary>
-            <div class="faq-a">
-              <p>{f.a}</p>
-              {'list' in f && f.list && <ul>{f.list.map((l) => <li><strong>{l.strong}</strong> – {l.text}</li>)}</ul>}
-            </div>
-          </details>
+          <Accordion name="faq" open={i === 0} id={i === faq.length - 1 ? 'faq-status' : `faq-${i + 1}`}>
+            <span slot="summary" class="faq-q">{f.q}</span>
+            <p>{f.a}</p>
+            {'list' in f && f.list && <ul>{f.list.map((l) => <li><strong>{l.strong}</strong> – {l.text}</li>)}</ul>}
+          </Accordion>
         ))}
       </div>
     </section>
   </main>
   <div class="sticky-cta" data-sticky-cta inert>
-    <a class="btn btn-primary" href={DEMO_URL}>{t.hero.demo}<span aria-hidden="true">→</span></a>
+    <p class="sticky-price"><b>{PRICE.label[lang]}</b><span>{PRICE.noteShort[lang]}</span></p>
+    <Button href={DEMO_URL}>{t.hero.demo}</Button>
   </div>
   <Footer lang={lang} edition={EDITION} />
 </Base>

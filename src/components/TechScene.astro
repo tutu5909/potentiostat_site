@@ -37,12 +37,12 @@ const grid = (w: number, h: number, nx: number, ny: number, x0 = 0, y0 = 0) => {
 <section id="tech" class="sec sec-dark tech" data-shot="tech" data-tech aria-labelledby="tech-h">
   <div class="tech-pin">
     <div class="sec-text">
-      <p class="kicker mono">{T.kicker}</p>
+      <p class="kicker">{T.kicker}</p>
       <h2 id="tech-h">{T.h2}</h2>
       <p class="lead">{T.lead}</p>
 
       <div class="tech-live" data-tech-live hidden>
-        <div class="tabs mono" role="tablist" aria-label={T.tabsLabel}>
+        <div class="tabs" role="tablist" aria-label={T.tabsLabel}>
           {T.items.map((it, i) => (
             <button type="button" role="tab" class="tab" id={`tab-${it.code}`} aria-controls="tech-panel" aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1} data-code={it.code}>{it.code}</button>
           ))}
@@ -68,8 +68,8 @@ const grid = (w: number, h: number, nx: number, ny: number, x0 = 0, y0 = 0) => {
               </div>
             ))}
           </div>
-          <p class="tech-name"><span data-tech-name>{first.name}</span> <span class="tech-params mono" data-tech-params>{first.params.join(' · ')}</span></p>
-          <p class="tech-ro mono" data-tech-ro aria-live="polite"><Sub text="R_ct" /> 10{'\u202f'}kΩ · <Sub text="C_dl" /> 100{'\u202f'}nF · f<sub>max</sub> 159{'\u202f'}Hz</p>
+          <p class="tech-name"><span data-tech-name>{first.name}</span> <span class="tech-params" data-tech-params>{first.params.join(' · ')}</span></p>
+          <p class="tech-ro" data-tech-ro aria-live="polite"><Sub text="R_ct" /> 10{'\u202f'}kΩ · <Sub text="C_dl" /> 100{'\u202f'}nF · f<sub>max</sub> 159{'\u202f'}Hz</p>
           <p class="sr-only" id="tech-help">{T.handle.help}</p>
         </div>
       </div>
@@ -79,12 +79,12 @@ const grid = (w: number, h: number, nx: number, ny: number, x0 = 0, y0 = 0) => {
           const d = byCode.get(it.code)!;
           return (
             <li>
-              <p class="tg-name"><span class="tg-code mono">{it.code}</span>{it.name}</p>
+              <p class="tg-name"><span class="tg-code">{it.code}</span>{it.name}</p>
               <div class="tg-plots" aria-hidden="true">
                 <svg viewBox="0 0 160 100"><path class="grat" d={grid(150, 90, 6, 4, 5, 5)} /><path class="trace" d={toPath(d.exc, 150, 90).replace(/(\d+\.?\d*) (\d+\.?\d*)/g, (_, x, y) => `${(+x + 5).toFixed(1)} ${(+y + 5).toFixed(1)}`)} /></svg>
                 <svg viewBox="0 0 160 100"><path class="grat" d={grid(150, 90, 6, 4, 5, 5)} /><path class="trace" d={toPath(d.resp, 150, 90).replace(/(\d+\.?\d*) (\d+\.?\d*)/g, (_, x, y) => `${(+x + 5).toFixed(1)} ${(+y + 5).toFixed(1)}`)} /></svg>
               </div>
-              <p class="tg-params mono">{it.params.join(' · ')}</p>
+              <p class="tg-params">{it.params.join(' · ')}</p>
             </li>
           );
         })}

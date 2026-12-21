@@ -174,6 +174,87 @@ for (const vp of [['komputer', DESKTOP], ['telefon', PHONE]]) {
   });
 }
 
+// ── typografia: dwa kroje, Monaspace tylko w odczycie i w kodzie ──
+for (const [lang, path] of Object.entries(PAGES)) {
+  test(`${lang}: Fala Mono (Monaspace) tylko w odczycie przy wykresie i w kodzie; jednostki nie wpadają w wersaliki`, async () => {
+    const { ctx, page, errors } = await open(DESKTOP, path);
+    const r = await page.evaluate(() => {
+      const mono = [], upper = [], fams = new Set();
+      // jednostka po liczbie, ± albo przecinku; zła, jeśli wersaliki ją zmieniają (mA → MA, kHz → KHZ, s → S)
+      const unit = /(?:\d|±|,)[\s\u202f\u00a0]*(?:[kmµunpM]?(?:Hz|V|A|Ω|W|B|s)|Hz)(?!\p{L})/gu;
+      for (const el of document.querySelectorAll('body *')) {
+        const text = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('');
+        if (!text.trim()) continue;
+        const cs = getComputedStyle(el);
+        fams.add(cs.fontFamily.split(',')[0].replace(/"/g, '').trim());
+        if (/^"?Fala Mono/.test(cs.fontFamily) && !el.closest('.readout, code, pre, kbd, samp')) mono.push(`${el.tagName}.${el.className}`);
+        if (cs.textTransform === 'uppercase') for (const m of text.matchAll(unit)) if (m[0] !== m[0].toUpperCase()) upper.push(text.trim());
+      }
+      return { mono, upper, fams: [...fams] };
+    });
+    await ctx.close();
+    assert.deepEqual(errors, []);
+    assert.deepEqual(r.mono, [], 'Fala Mono poza .readout i <code>');
+    assert.deepEqual(r.upper, [], 'jednostki w tekście pisanym wersalikami');
+    assert.deepEqual(r.fams.filter((f) => !/^Fala (Sans|Mono)$/.test(f)), [], 'kroje inne niż Fala Sans / Fala Mono');
+  });
+}
+
+// ── strona nie jest szersza od ekranu (inaczej telefon pomniejsza cały widok) ──
+for (const [lang, path] of Object.entries(PAGES)) {
+  test(`${lang}: telefon 360 i 390 px, tablet 820 px – bez przewijania w poziomie`, async () => {
+    for (const width of [360, 390, 820]) {
+      const { ctx, page, errors } = await open({ ...PHONE, viewport: { width, height: 844 } }, path);
+      await page.waitForTimeout(300);
+      const w = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
+      await ctx.close();
+      assert.deepEqual(errors, []);
+      assert.equal(w[0], width, `${width} px: szerokość strony ${w[0]} px (okno ${w[1]} px)`);
+    }
+  });
+}
+
+// ── nawigacja ──
+test('nawigacja: najwyżej 5 pozycji, „Przejdź do treści” działa, menu na telefonie zamyka Esc i oddaje fokus', async () => {
+  let { ctx, page, errors } = await open(DESKTOP, '/');
+  const items = await page.locator('[data-nav] a').count();
+  assert.ok(items >= 3 && items <= 5, `${items} pozycji w nawigacji`);
+  await page.keyboard.press('Tab');
+  const skip = await page.evaluate(() => ({ cls: document.activeElement.className, href: document.activeElement.getAttribute('href'), visible: document.activeElement.getBoundingClientRect().top >= 0 }));
+  assert.match(skip.cls, /\bskip\b/, 'pierwszy Tab: link „Przejdź do treści”');
+  assert.ok(skip.visible, 'link „Przejdź do treści” widoczny przy fokusie');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
+  assert.ok(await page.evaluate(() => !!document.activeElement.closest('main')), 'po „Przejdź do treści” następny Tab jest w treści');
+  await ctx.close();
+  assert.deepEqual(errors, []);
+
+  ({ ctx, page, errors } = await open(PHONE, '/'));
+  const open_ = () => page.evaluate(() => document.querySelector('[data-menu]').matches(':popover-open'));
+  await page.locator('[data-menu-btn]').focus();
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(250);
+  assert.equal(await open_(), true, 'menu otwarte');
+  assert.equal(await page.locator('[data-menu-btn]').getAttribute('aria-expanded'), 'true');
+  assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).overflow), 'hidden', 'tło się nie przewija');
+  const big = await page.evaluate(() => [...document.querySelectorAll('.menu-link')].every((a) => a.getBoundingClientRect().height >= 48));
+  assert.ok(big, 'pozycje menu mają co najmniej 48 px');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(250);
+  assert.equal(await open_(), false, 'Esc zamyka menu');
+  assert.equal(await page.evaluate(() => document.activeElement?.hasAttribute('data-menu-btn')), true, 'fokus wraca na przycisk menu');
+  assert.equal(await page.locator('[data-menu-btn]').getAttribute('aria-expanded'), 'false');
+  // kliknięcie pozycji menu przewija do sekcji i zamyka menu
+  await page.locator('[data-menu-btn]').click();
+  await page.waitForTimeout(250);
+  await page.locator('.menu-link').nth(2).click();
+  await page.waitForTimeout(600);
+  assert.equal(await open_(), false, 'kliknięcie pozycji zamyka menu');
+  assert.ok(await page.evaluate(() => scrollY > 500), 'strona przewinięta do sekcji');
+  await ctx.close();
+  assert.deepEqual(errors, []);
+});
+
 // ── budżety plików ──
 test('JS bez three.js ≤ 120 KB gzip, model GLB ≤ 2 MB, klatki ≤ 1 MB', () => {
   const dir = join(DIST, '_astro');

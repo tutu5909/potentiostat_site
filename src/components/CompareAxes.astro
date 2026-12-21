@@ -6,6 +6,7 @@
 // Pełna tabela zostaje w DOM pod „Pokaż tabelę”.
 import { CONTENT, type Lang } from '../i18n/content';
 import { OURS, COMPETITORS, CHECKED, USD_PER_EUR, RATE_DATE, type Device } from '../data/comparison';
+import ExtLink from './ui/ExtLink.astro';
 
 interface Props { lang: Lang; srcNo: Map<string, number[]> }
 const { lang, srcNo } = Astro.props;
@@ -46,17 +47,17 @@ const sources = COMPETITORS.flatMap((d) => d.sources.map((s, i) => ({ d, s, k: s
 <figure class="axes" data-axes>
   {rows.map(({ a, groups }) => (
     <div class="axis-row">
-      <p class="axis-label mono">{a.label}</p>
+      <p class="axis-label label">{(() => { const i = a.label.lastIndexOf(', '); return i < 0 ? a.label : <Fragment>{a.label.slice(0, i + 2)}<span class="nocase">{a.label.slice(i + 2)}</span></Fragment>; })()}</p>
       <div class="axis-track">
         <span class="axis-line" aria-hidden="true"></span>
-        {a.ticks.map(([v, l]) => <span class="tick mono" style={`--x:${pos(a, v).toFixed(4)}`} aria-hidden="true">{l}</span>)}
+        {a.ticks.map(([v, l]) => <span class="tick" style={`--x:${pos(a, v).toFixed(4)}`} aria-hidden="true">{l}</span>)}
         {groups.map((g, gi) => (
           <span class:list={['mk', { ours: g.ds.some((d) => d.ours), none: g.none, below: gi % 2 === 1 }]} style={`--x:${g.x.toFixed(4)}`}>
             <button type="button" class="mk-dot" aria-describedby={`tip-${a.key}-${gi}`}>
               <span class="sr-only">{g.ds.map(short).join(', ')}: {g.ds.map(a.show).join('; ')}</span>
             </button>
             <span class="mk-name" aria-hidden="true">{g.ds.map(short).join(' · ')}</span>
-            <span class="mk-tip mono" role="tooltip" id={`tip-${a.key}-${gi}`}>
+            <span class="mk-tip" role="tooltip" id={`tip-${a.key}-${gi}`}>
               {g.ds.map((d) => (
                 <span>{short(d)}: {a.show(d)}{!d.ours && <span class="fn"> [{srcNo.get(d.id)!.join(', ')}]</span>}</span>
               ))}
@@ -68,8 +69,8 @@ const sources = COMPETITORS.flatMap((d) => d.sources.map((s, i) => ({ d, s, k: s
   ))}
   <figcaption>
     <ol class="sources">
-      {sources.map(({ d, s, k }) => <li id={`src-${k}`}><span class="mono">{k}</span> <a href={s.url} rel="noopener">{s.label}</a></li>)}
+      {sources.map(({ d, s, k }) => <li id={`src-${k}`}><span>{k}</span> <ExtLink href={s.url}>{s.label}</ExtLink></li>)}
     </ol>
-    <p class="fine">{C.sourcesLine} {C.checked} <span class="mono">{CHECKED[lang]}</span>. {C.rateNote}: 1{N}€ = {nf(USD_PER_EUR, 4)}{N}USD ({RATE_DATE[lang]}).</p>
+    <p class="fine">{C.sourcesLine} {C.checked} <span class="tnum">{CHECKED[lang]}</span>. {C.rateNote}: 1{N}€ = {nf(USD_PER_EUR, 4)}{N}USD ({RATE_DATE[lang]}).</p>
   </figcaption>
 </figure>

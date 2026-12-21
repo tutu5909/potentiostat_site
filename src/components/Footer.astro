@@ -1,7 +1,9 @@
 ---
-// Stopka jak kolofon: autor, kontakt, licencje, wydanie.
+// Stopka jak kolofon: autor, kontakt, aplikacja, licencje, wydanie.
+// Linki przygaszone, bez podkreślenia; przy najechaniu pełny kolor.
 import { CONTENT, type Lang } from '../i18n/content';
 import { APP_URL, AUTHOR, GUIDE_URL, INTEREST_EMAIL } from '../config';
+import Icon from './ui/Icon.astro';
 
 interface Props { lang: Lang; edition: string }
 const { lang, edition } = Astro.props;
@@ -10,13 +12,23 @@ const c = t.colophon;
 ---
 <footer class="colophon">
   <div class="wrap">
-    <h2 class="colophon-title mono">{c.title}</h2>
+    <h2 class="label colophon-title">{c.title}</h2>
     <dl class="colophon-grid">
-      <div><dt>{c.author}</dt><dd>© {AUTHOR}</dd></div>
-      <div><dt>{c.contact}</dt><dd><a href={`mailto:${INTEREST_EMAIL}`}>{INTEREST_EMAIL}</a></dd></div>
-      <div><dt>{c.app}</dt><dd><a href={`${APP_URL}/`}>{APP_URL.replace('https://', '')}</a><br /><a href={GUIDE_URL[lang]}>{c.guide}</a></dd></div>
-      <div><dt>{c.licences}</dt><dd>{c.licencesText} <a href="/fonts/OFL.txt">{c.fontLicence}</a></dd></div>
-      <div><dt>{c.edition}</dt><dd><time class="mono" datetime={edition}>{edition}</time>, {c.editionText}</dd></div>
+      <div><dt class="label">{c.author}</dt><dd>© {AUTHOR}</dd></div>
+      <div><dt class="label">{c.contact}</dt><dd><a class="foot-link" href={`mailto:${INTEREST_EMAIL}`}>{INTEREST_EMAIL}</a></dd></div>
+      <div>
+        <dt class="label">{c.app}</dt>
+        <dd class="foot-links">
+          <a class="foot-link" href={`${APP_URL}/`}>{APP_URL.replace('https://', '')}<Icon name="arrow-up-right" class="ico-ext" /></a>
+          <a class="foot-link" href={GUIDE_URL[lang]} rel="noopener">{c.guide}<Icon name="arrow-up-right" class="ico-ext" /></a>
+        </dd>
+      </div>
+      <div>
+        <dt class="label">{c.licences}</dt>
+        <dd>{c.licencesText}</dd>
+        <dd class="foot-links"><a class="foot-link" href="/fonts/OFL-MonaSans.txt">{c.fontLicences[0]}</a><a class="foot-link" href="/fonts/OFL-Monaspace.txt">{c.fontLicences[1]}</a></dd>
+      </div>
+      <div><dt class="label">{c.edition}</dt><dd><time class="tnum" datetime={edition}>{edition}</time>, {c.editionText}</dd></div>
     </dl>
   </div>
 </footer>

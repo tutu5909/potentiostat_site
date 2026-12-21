@@ -25,7 +25,7 @@ export interface Content {
   dateLocale: string;
   meta: { title: string; description: string; ogImageAlt: string };
   doc: { kind: string; rev: string; edition: string };
-  nav: { label: string; items: { id: string; label: string }[]; app: string; switchLang: string; theme: string; themeNames: { auto: string; light: string; dark: string }; skip: string; status: string; statusShort: string };
+  nav: { label: string; items: { id: string; label: string }[]; app: string; openApp: string; switchLang: string; langLabel: string; menu: string; theme: string; themeNames: { auto: string; light: string; dark: string }; skip: string; status: string };
   hero: { h1: string; leadA: string; leadB: string; demo: string; stageAlt: string };
   about: { kicker: string; h2: string; lead: string; fig: string; figNote: string; figAlt: string; axisX: string; axisY: string; readout: { f: string; re: string; im: string }; uses: { title: string; text: string }[] };
   build: { kicker: string; h2: string; lead: string; parts: Record<PartKey, { name: string; text: string }>; placeholder: string; stageAlt: string };
@@ -34,9 +34,9 @@ export interface Content {
   numbers: { kicker: string; h2: string; lead: string; items: { value: string; label: string }[]; more: string };
   specs: { label: string; h2: string; lead: string; colParam: string; colCond: string; colValue: string; colUnit: string; groups: SpecGroup[]; notes: string[] };
   compare: { kicker: string; h2: string; lead: string; axes: { price: string; eis: string; potential: string; current: string }; noEis: string; oursName: string; sourcesLine: string; checked: string; rateNote: string; showTable: string; caption: string; scrollHint: string; sourcesTitle: string; pricesNote: string; picks: { strong: string; text: string }[] };
-  price: { kicker: string; h2: string; note2: string; kitTitle: string; noElectrodes: string; list: string; listSubject: string; listNote: string; author: string };
+  price: { kicker: string; h2: string; note2: string; kitTitle: string; noElectrodes: string; electrodesQ: string; list: string; listSubject: string; listNote: string; author: string };
   faq: { label: string; h2: string; items: Faq[]; statusQ: string };
-  colophon: { title: string; author: string; contact: string; app: string; guide: string; licences: string; licencesText: string; fontLicence: string; edition: string; editionText: string };
+  colophon: { title: string; author: string; contact: string; app: string; guide: string; licences: string; licencesText: string; fontLicences: [string, string]; edition: string; editionText: string };
   notFound: { title: string; h1: string; text: string; home: string };
 }
 
@@ -67,32 +67,31 @@ const RAW: Record<Lang, Content> = {
     nav: {
       label: 'Spis treści',
       items: [
-        { id: 'about', label: 'Co to jest' },
         { id: 'build', label: 'Budowa' },
-        { id: 'steps', label: 'Start' },
         { id: 'tech', label: 'Techniki' },
-        { id: 'numbers', label: 'Liczby' },
+        { id: 'numbers', label: 'Specyfikacja' },
         { id: 'compare', label: 'Porównanie' },
         { id: 'price', label: 'Cena' },
-        { id: 'faq', label: 'Pytania' },
       ],
       app: 'Aplikacja',
+      openApp: 'Otwórz aplikację',
       switchLang: 'English version',
+      langLabel: 'Język',
+      menu: 'Menu',
       theme: 'Motyw',
       themeNames: { auto: 'auto', light: 'jasny', dark: 'ciemny' },
       skip: 'Przejdź do treści',
-      status: 'Prototyp rev A · testy 01.2027',
-      statusShort: 'Prototyp',
+      status: 'Prototyp rev A · testy w\u00a0styczniu 2027',
     },
     hero: {
       h1: 'Tani potencjostat z EIS. Mierzy w\u00a0przeglądarce.',
-      leadA: 'Woltamperometria i EIS do 200 kHz przez USB-C, bez instalacji. Dla laboratoriów, uczelni i pracowni,',
+      leadA: `Woltamperometria i EIS do 200${N}kHz przez USB-C, bez instalacji. Dla laboratoriów, uczelni i pracowni,`,
       leadB: '.',
       demo: 'Wypróbuj demo',
       stageAlt: 'Płytka potencjostatu: AD5941, RP2040, USB-C, złącza DE-9 i DE-15 HD',
     },
     about: {
-      kicker: '02 — Co to jest',
+      kicker: 'Co to jest',
       h2: 'Potencjostat zadaje napięcie i mierzy prąd',
       lead: 'Z kształtu prądu odczytasz stężenie, korozję albo stan powłoki.',
       fig: 'Rys. 1',
@@ -108,7 +107,7 @@ const RAW: Record<Lang, Content> = {
       ],
     },
     build: {
-      kicker: '03 — Budowa',
+      kicker: 'Budowa',
       h2: 'W środku: AD5941 i RP2040',
       lead: 'Sześć części robi cały pomiar.',
       placeholder: 'Model zastępczy – render z KiCada wkrótce.',
@@ -116,14 +115,14 @@ const RAW: Record<Lang, Content> = {
       parts: {
         afe: { name: 'AD5941', text: 'potencjostat i EIS w jednym układzie' },
         mcu: { name: 'RP2040', text: 'prowadzi pomiar, rozmawia przez USB' },
-        flash: { name: 'Flash 16 MB', text: 'firmware i kalibracja zakresów' },
+        flash: { name: `Flash 16${N}MB`, text: 'firmware i kalibracja zakresów' },
         usb: { name: 'USB-C', text: `zasilanie i dane, bezpiecznik 500${N}mA` },
         de9: { name: 'DE-9', text: 'elektrody WE, RE i CE' },
         de15: { name: 'DE-15 HD', text: `rozszerzenia: AIN, I²C, 3,3${N}V` },
       },
     },
     steps: {
-      kicker: '04 — Start',
+      kicker: 'Start',
       h2: 'Pomiar w trzech krokach, bez instalacji',
       items: [
         { title: 'Podłącz USB-C', text: 'Płytka zgłasza się jako port szeregowy. Bez sterowników.' },
@@ -134,7 +133,7 @@ const RAW: Record<Lang, Content> = {
       shotNote: 'Zrzuty z trybu demo.',
     },
     tech: {
-      kicker: '05 — Techniki',
+      kicker: 'Techniki',
       h2: 'Siedem technik, od CV po EIS',
       lead: 'Po lewej zadany przebieg, po prawej typowa odpowiedź.',
       tabsLabel: 'Technika',
@@ -160,7 +159,7 @@ const RAW: Record<Lang, Content> = {
       ],
     },
     numbers: {
-      kicker: '06 — Liczby',
+      kicker: 'Specyfikacja',
       h2: `EIS do 200${N}kHz, prąd do ±3${N}mA`,
       lead: 'Granice z firmware 0.1.0. Zmierzoną dokładność podamy po testach.',
       items: [
@@ -233,7 +232,7 @@ const RAW: Record<Lang, Content> = {
       ],
     },
     compare: {
-      kicker: '07 — Porównanie',
+      kicker: 'Porównanie',
       h2: 'Najtańszy z EIS w tym zestawieniu',
       lead: 'Ceny i zakresy ze stron producentów. Każdy wygrywa w czymś innym.',
       axes: { price: 'Cena, €', eis: 'EIS do, Hz', potential: 'Potencjał, ±V', current: 'Prąd, ±mA' },
@@ -254,11 +253,12 @@ const RAW: Record<Lang, Content> = {
       ],
     },
     price: {
-      kicker: '08 — Zestaw',
+      kicker: 'Cena i zestaw',
       h2: 'Cały zestaw',
       note2: '',
       kitTitle: 'W zestawie',
-      noElectrodes: 'Elektrod nie dołączamy: pasuje każda celka trójelektrodowa (pytanie 9.3).',
+      noElectrodes: 'Elektrod nie dołączamy: pasuje każda celka trójelektrodowa.',
+      electrodesQ: 'Jakie elektrody pasują?',
       list: 'Zapisz się na listę',
       listSubject: 'Potencjostat AD5941: lista zainteresowanych',
       listNote: 'Otwiera program pocztowy. Strona niczego nie zapisuje.',
@@ -293,8 +293,8 @@ const RAW: Record<Lang, Content> = {
       app: 'Aplikacja',
       guide: 'Instrukcja',
       licences: 'Licencje',
-      licencesText: 'Aplikacja: MIT. Krój: IBM Plex (SIL OFL 1.1), podzbiór jako Karta Sans i Karta Mono.',
-      fontLicence: 'Tekst licencji OFL',
+      licencesText: 'Aplikacja: MIT. Kroje: Mona Sans i Monaspace Neon (GitHub, SIL OFL 1.1), przycięte jako Fala Sans i Fala Mono.',
+      fontLicences: ['Licencja Mona Sans', 'Licencja Monaspace'],
       edition: 'Wydanie',
       editionText: 'dane z firmware 0.1.0',
     },
@@ -315,32 +315,31 @@ const RAW: Record<Lang, Content> = {
     nav: {
       label: 'Contents',
       items: [
-        { id: 'about', label: 'What it is' },
         { id: 'build', label: 'Inside' },
-        { id: 'steps', label: 'Start' },
         { id: 'tech', label: 'Techniques' },
-        { id: 'numbers', label: 'Numbers' },
+        { id: 'numbers', label: 'Specs' },
         { id: 'compare', label: 'Comparison' },
         { id: 'price', label: 'Price' },
-        { id: 'faq', label: 'Questions' },
       ],
       app: 'App',
+      openApp: 'Open the app',
       switchLang: 'Wersja polska',
+      langLabel: 'Language',
+      menu: 'Menu',
       theme: 'Theme',
       themeNames: { auto: 'auto', light: 'light', dark: 'dark' },
       skip: 'Skip to content',
-      status: 'Prototype rev A · tests 01/2027',
-      statusShort: 'Prototype',
+      status: 'Prototype rev A · testing in January 2027',
     },
     hero: {
       h1: 'Low-cost potentiostat with EIS. Measures in your browser.',
-      leadA: 'Voltammetry and EIS up to 200 kHz over USB-C, nothing to install. For labs, universities and makers,',
+      leadA: `Voltammetry and EIS up to 200${N}kHz over USB-C, nothing to install. For labs, universities and makers,`,
       leadB: '.',
       demo: 'Try the demo',
       stageAlt: 'Potentiostat board: AD5941, RP2040, USB-C, DE-9 and DE-15 HD connectors',
     },
     about: {
-      kicker: '02 — What it is',
+      kicker: 'What it is',
       h2: 'A potentiostat sets voltage, measures current',
       lead: 'The current’s shape tells you a concentration, corrosion or a coating’s state.',
       fig: 'Fig. 1',
@@ -356,7 +355,7 @@ const RAW: Record<Lang, Content> = {
       ],
     },
     build: {
-      kicker: '03 — Inside',
+      kicker: 'Inside',
       h2: 'Inside: AD5941 and RP2040',
       lead: 'Six parts do the whole measurement.',
       placeholder: 'Placeholder model – KiCad render coming.',
@@ -364,14 +363,14 @@ const RAW: Record<Lang, Content> = {
       parts: {
         afe: { name: 'AD5941', text: 'potentiostat and EIS in one chip' },
         mcu: { name: 'RP2040', text: 'runs the measurement, talks USB' },
-        flash: { name: '16 MB flash', text: 'firmware and range calibration' },
+        flash: { name: `16${N}MB flash`, text: 'firmware and range calibration' },
         usb: { name: 'USB-C', text: `power and data, 500${N}mA fuse` },
         de9: { name: 'DE-9', text: 'electrodes WE, RE and CE' },
         de15: { name: 'DE-15 HD', text: `expansion: AIN, I²C, 3.3${N}V` },
       },
     },
     steps: {
-      kicker: '04 — Start',
+      kicker: 'Start',
       h2: 'Measure in three steps, nothing to install',
       items: [
         { title: 'Plug in USB-C', text: 'The board shows up as a serial port. No drivers.' },
@@ -382,7 +381,7 @@ const RAW: Record<Lang, Content> = {
       shotNote: 'Screenshots from demo mode.',
     },
     tech: {
-      kicker: '05 — Techniques',
+      kicker: 'Techniques',
       h2: 'Seven techniques, from CV to EIS',
       lead: 'Left: the applied waveform. Right: a typical response.',
       tabsLabel: 'Technique',
@@ -408,7 +407,7 @@ const RAW: Record<Lang, Content> = {
       ],
     },
     numbers: {
-      kicker: '06 — Numbers',
+      kicker: 'Specs',
       h2: `EIS to 200${N}kHz, current to ±3${N}mA`,
       lead: 'Limits from firmware 0.1.0. Measured accuracy will follow the tests.',
       items: [
@@ -481,7 +480,7 @@ const RAW: Record<Lang, Content> = {
       ],
     },
     compare: {
-      kicker: '07 — Comparison',
+      kicker: 'Comparison',
       h2: 'Cheapest with EIS in this comparison',
       lead: 'Prices and ranges from the makers’ pages. Each one wins at something.',
       axes: { price: 'Price, €', eis: 'EIS up to, Hz', potential: 'Potential, ±V', current: 'Current, ±mA' },
@@ -502,11 +501,12 @@ const RAW: Record<Lang, Content> = {
       ],
     },
     price: {
-      kicker: '08 — Kit',
+      kicker: 'Price and kit',
       h2: 'The complete kit',
       note2: '',
       kitTitle: 'In the kit',
-      noElectrodes: 'Electrodes are not included: any three-electrode cell fits (question 9.3).',
+      noElectrodes: 'Electrodes are not included: any three-electrode cell fits.',
+      electrodesQ: 'Which electrodes fit?',
       list: 'Join the list',
       listSubject: 'AD5941 potentiostat: interest list',
       listNote: 'Opens your e-mail program. This page stores nothing.',
@@ -541,8 +541,8 @@ const RAW: Record<Lang, Content> = {
       app: 'App',
       guide: 'User guide',
       licences: 'Licences',
-      licencesText: 'App: MIT. Typeface: IBM Plex (SIL OFL 1.1), subset as Karta Sans and Karta Mono.',
-      fontLicence: 'OFL licence text',
+      licencesText: 'App: MIT. Typefaces: Mona Sans and Monaspace Neon (GitHub, SIL OFL 1.1), subset as Fala Sans and Fala Mono.',
+      fontLicences: ['Mona Sans licence', 'Monaspace licence'],
       edition: 'Edition',
       editionText: 'data from firmware 0.1.0',
     },
