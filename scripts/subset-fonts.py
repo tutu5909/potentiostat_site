@@ -22,7 +22,13 @@ Wynik:
   fala-symbols.woff2 Znaki, których Mona Sans nie ma (Ω Δ ′ ″ ∥ ↗), wzięte z Monaspace Neon
                      (ten sam „dom” krojów GitHuba, więc nadal tylko dwa kroje na stronie)
                      i rozstawione proporcjonalnie zamiast w stałej komórce. CSS dokłada je
-                     do rodziny „Fala Sans” przez unicode-range.
+                     do rodziny „Fala Sans” przez unicode-range. Grubość idzie za font-weight
+                     (kreska Ω, ↗ i ∥ w granicach ±6 % kreski Mona Sans przy 400–700), a szerokość
+                     za font-stretch: Ω ma stałe ok. 0,87 szerokości „O” od tekstu (100 %) po H1 (112 %).
+
+Jedna poprawka w Mona Sans: pauza (—) jest w oryginale tylko 1,4× dłuższa od półpauzy (–),
+więc w małych i dużych stopniach wygląda jak półpauza. Wydłużamy ją do 2× półpauzy przy każdej
+grubości i szerokości; wysokość i boczne odstępy zostają jak w oryginale.
   fala-mono.woff2    Monaspace Neon 400 tylko do odczytów przy wykresach i kodu: ASCII,
                      cyfry, jednostki.
 
@@ -38,6 +44,7 @@ from pathlib import Path
 from fontTools import subset
 from fontTools.ttLib import TTFont
 from fontTools.varLib import instancer
+from fontTools.varLib.iup import iup_delta
 
 SRC = Path(sys.argv[1] if len(sys.argv) > 1 else '/tmp/fonts')
 OUT = Path(__file__).resolve().parent.parent / 'public' / 'fonts'
@@ -62,7 +69,8 @@ MONO = ('U+0020-007E,U+00A0,U+00B0,U+00B1,U+00B2,U+00B5,U+00B7,U+00D7,U+0394,U+0
 NEON_COPYRIGHT = ('Copyright (c) 2023, GitHub https://github.com/githubnext/monaspace with Reserved Font Name '
                   '"Monaspace", including subfamilies: "Argon", "Neon", "Xenon", "Radon", and "Krypton"')
 
-SANS_FEATURES = ['kern', 'liga', 'calt', 'ccmp', 'locl', 'mark', 'mkmk', 'tnum', 'pnum', 'lnum', 'case', 'rlig']
+# bez 'tnum': cyfry tabelaryczne Mona Sans (przekreślone zero, „1” ze stopką) nie są używane
+SANS_FEATURES = ['kern', 'liga', 'calt', 'ccmp', 'locl', 'mark', 'mkmk', 'pnum', 'lnum', 'case', 'rlig']
 MONO_FEATURES = ['kern', 'ccmp', 'locl', 'mark', 'mkmk', 'case']
 
 
@@ -136,22 +144,78 @@ def rename(font: TTFont, family: str, based_on: str, copyright: str | None = Non
             assert not bad, f'zastrzeżona nazwa {bad} w nameID {rec.nameID}: {rec.toUnicode()}'
 
 
+def full_deltas(glyf, name: str, tv) -> list:
+    """Przesunięcia wszystkich punktów (z punktami fantomowymi), także tych, które gvar
+    zostawia do interpolacji (IUP) – żeby można je było zmieniać punkt po punkcie."""
+    coords, ends, _ = glyf[name].getCoordinates(glyf)
+    deltas = iup_delta(list(tv.coordinates), list(coords) + [(0, 0)] * 4, list(ends))
+    return [(round(x), round(y)) for x, y in deltas]
+
+
 def respace(font: TTFont, sidebearings: dict) -> None:
-    """Glify z fontu o stałej szerokości → odstępy jak w składzie proporcjonalnym."""
+    """Glify z fontu o stałej szerokości → odstępy jak w składzie proporcjonalnym.
+    Boczne odstępy są stałe przy każdej grubości i szerokości: rysunek zaczyna się zawsze
+    w tym samym miejscu, a szerokość znaku rośnie razem z nim (zamiast z komórką monospace)."""
     upm = font['head'].unitsPerEm
     best = font.getBestCmap()
     glyf, hmtx = font['glyf'], font['hmtx']
+    gvar = font['gvar'].variations if 'gvar' in font else {}
     for cp, sb in sidebearings.items():
         n = best[cp]
         g = glyf[n]
-        g.recalcBounds(glyf)
+        xs = [x for x, _ in g.coordinates]
+        lo, hi = xs.index(min(xs)), xs.index(max(xs))
+        for tv in gvar.get(n, []):
+            d = full_deltas(glyf, n, tv)
+            dl, dr = d[lo][0], d[hi][0]
+            tv.coordinates = [(x - dl, y) for x, y in d[:-4]] + [(0, 0), (dr - dl, 0), (0, 0), (0, 0)]
         side = round(sb * upm)
+        g.recalcBounds(glyf)
         g.coordinates.translate((side - g.xMin, 0))
         g.recalcBounds(glyf)
         hmtx[n] = (g.xMax - g.xMin + 2 * side, g.xMin)
-    # stała szerokość przy każdej grubości: bez HVAR szerokość bierze się z gvar (tu bez zmian)
+    # szerokości znaków bierze się z punktów fantomowych w gvar (ustawionych wyżej), nie z HVAR
     if 'HVAR' in font:
         del font['HVAR']
+
+
+def relabel_axis(font: TTFont, tag: str, lo: float, hi: float) -> None:
+    """Nowe wartości osi w CSS dla tego samego zakresu rysunków: domyślny rysunek ma wartość lo,
+    najszerszy – hi. Przeglądarka ustawia oś wdth z font-stretch, więc tak dobieramy, która
+    szerokość symboli odpowiada której szerokości tekstu."""
+    for axis in font['fvar'].axes:
+        if axis.axisTag == tag:
+            axis.minValue = axis.defaultValue = lo
+            axis.maxValue = hi
+
+
+def lengthen_emdash(font: TTFont) -> None:
+    """Pauza (—) = 2 × półpauza (–) w każdym miejscu przestrzeni osi; wysokość i odstępy jak były.
+    W oryginale Mona Sans pauza ma tylko 1,4 długości półpauzy i wygląda jak półpauza."""
+    glyf, gvar, hmtx = font['glyf'], font['gvar'].variations, font['hmtx']
+
+    def edges(name):
+        xs = [x for x, _ in glyf[name].coordinates]
+        return min(xs), max(xs), xs.index(min(xs)), xs.index(max(xs)), [i for i, x in enumerate(xs) if x == max(xs)]
+
+    en_l, en_r, en_lo, en_hi, _ = edges('endash')
+    em_l, em_r, em_lo, em_hi, em_right = edges('emdash')
+    length = 2 * (en_r - en_l)
+    en_tuples = {tuple(sorted(tv.axes.items())): tv for tv in gvar['endash']}
+    for tv in gvar['emdash']:
+        en = full_deltas(glyf, 'endash', en_tuples[tuple(sorted(tv.axes.items()))])
+        em = full_deltas(glyf, 'emdash', tv)
+        right = em[em_lo][0] + 2 * (en[en_hi][0] - en[en_lo][0])
+        points = [((right if i in em_right else dx), dy) for i, (dx, dy) in enumerate(em[:-4])]
+        phantom = em[-4:]
+        phantom[1] = (phantom[1][0] - em[em_hi][0] + right, phantom[1][1])
+        tv.coordinates = points + phantom
+    g = glyf['emdash']
+    for i in em_right:
+        g.coordinates[i] = (em_l + length, g.coordinates[i][1])
+    g.recalcBounds(glyf)
+    advance, lsb = hmtx['emdash']
+    hmtx['emdash'] = (advance + length - (em_r - em_l), lsb)
 
 
 def save(font: TTFont, dst: str) -> None:
@@ -167,6 +231,7 @@ neon = SRC / 'MonaspaceNeonVar.ttf'
 # 1. Fala Sans (Mona Sans)
 sans = cut(mona, subset.parse_unicodes(','.join([LATIN, LATIN_EXT_A, SANS_SYMBOLS])), SANS_FEATURES)
 sans = instancer.instantiateVariableFont(sans, {'wght': (400, 700), 'wdth': (100, 125), 'opsz': 20})
+lengthen_emdash(sans)
 # µ (znak mikro) jak greckie μ, wąska twarda spacja (U+202F) i spacja cienka jak twarda spacja
 alias(sans, {0x00B5: 0x03BC, 0x202F: 0x00A0, 0x2009: 0x00A0})
 rename(sans, 'Fala Sans', 'Mona Sans by GitHub (https://github.com/github/mona-sans)')
@@ -174,8 +239,11 @@ save(sans, 'fala-sans.woff2')
 
 # 2. Fala Symbols (Monaspace Neon, rozstawione proporcjonalnie)
 sym = cut(neon, list(SYMBOLS), [])
-sym = instancer.instantiateVariableFont(sym, {'slnt': 0, 'wdth': 112.5, 'wght': (400, 700)})
+# szerokość Monaspace 112,5–125: tekst (font-stretch 100 %) dostaje 112,5, H1 (112 %) ok. 121,5,
+# a od 116,7 % w górę 125 – tak Ω ma stałe ok. 0,87 szerokości „O” z Mona Sans
+sym = instancer.instantiateVariableFont(sym, {'slnt': 0, 'wdth': (112.5, 112.5, 125), 'wght': (400, 700)})
 respace(sym, SYMBOLS)
+relabel_axis(sym, 'wdth', 100, round(100 + (125 - 112.5) / 0.75, 2))
 rename(sym, 'Fala Symbols', 'Monaspace Neon by GitHub Next (https://github.com/githubnext/monaspace)', NEON_COPYRIGHT)
 save(sym, 'fala-symbols.woff2')
 

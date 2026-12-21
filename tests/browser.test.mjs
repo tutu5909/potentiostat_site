@@ -176,10 +176,10 @@ for (const vp of [['komputer', DESKTOP], ['telefon', PHONE]]) {
 
 // ── typografia: dwa kroje, Monaspace tylko w odczycie i w kodzie ──
 for (const [lang, path] of Object.entries(PAGES)) {
-  test(`${lang}: Fala Mono (Monaspace) tylko w odczycie przy wykresie i w kodzie; jednostki nie wpadają w wersaliki`, async () => {
+  test(`${lang}: Fala Mono (Monaspace) tylko w odczytach przy wykresach i w kodzie; cyfry Mona Sans zwykłe; jednostki nie wpadają w wersaliki`, async () => {
     const { ctx, page, errors } = await open(DESKTOP, path);
     const r = await page.evaluate(() => {
-      const mono = [], upper = [], fams = new Set();
+      const mono = [], upper = [], tab = [], fams = new Set();
       // jednostka po liczbie, ± albo przecinku; zła, jeśli wersaliki ją zmieniają (mA → MA, kHz → KHZ, s → S)
       const unit = /(?:\d|±|,)[\s\u202f\u00a0]*(?:[kmµunpM]?(?:Hz|V|A|Ω|W|B|s)|Hz)(?!\p{L})/gu;
       for (const el of document.querySelectorAll('body *')) {
@@ -187,18 +187,67 @@ for (const [lang, path] of Object.entries(PAGES)) {
         if (!text.trim()) continue;
         const cs = getComputedStyle(el);
         fams.add(cs.fontFamily.split(',')[0].replace(/"/g, '').trim());
-        if (/^"?Fala Mono/.test(cs.fontFamily) && !el.closest('.readout, code, pre, kbd, samp')) mono.push(`${el.tagName}.${el.className}`);
+        if (/^"?Fala Mono/.test(cs.fontFamily) && !el.closest('.readout, .tech-ro, code, pre, kbd, samp')) mono.push(`${el.tagName}.${el.className}`);
+        // cyfry tabelaryczne Mona Sans (przekreślone zero, „1” ze stopką) nigdzie: decyzja z punktu kontrolnego
+        if (/^"?Fala Sans/.test(cs.fontFamily) && /\d/.test(text) && (/tabular-nums/.test(cs.fontVariantNumeric) || /tnum/.test(cs.fontFeatureSettings))) tab.push(`${el.tagName}.${el.className}: ${text.trim().slice(0, 30)}`);
         if (cs.textTransform === 'uppercase') for (const m of text.matchAll(unit)) if (m[0] !== m[0].toUpperCase()) upper.push(text.trim());
       }
-      return { mono, upper, fams: [...fams] };
+      return { mono, upper, tab, fams: [...fams] };
     });
     await ctx.close();
     assert.deepEqual(errors, []);
-    assert.deepEqual(r.mono, [], 'Fala Mono poza .readout i <code>');
+    assert.deepEqual(r.mono, [], 'Fala Mono poza odczytami i <code>');
+    assert.deepEqual(r.tab, [], 'cyfry tabelaryczne w Fala Sans');
     assert.deepEqual(r.upper, [], 'jednostki w tekście pisanym wersalikami');
     assert.deepEqual(r.fams.filter((f) => !/^Fala (Sans|Mono)$/.test(f)), [], 'kroje inne niż Fala Sans / Fala Mono');
   });
 }
+
+// ── efekt „odczytu” w Specyfikacji: pole ma od początku szerokość wyniku, nic obok nie drga ──
+test('Specyfikacja: efekt „odczytu” nie przesuwa znaków ani pola (cyfry zwykłe, bez stałej szerokości)', async () => {
+  const { ctx, page, errors } = await open(DESKTOP, '/');
+  const r = await page.evaluate(async () => {
+    const frame = () => new Promise(requestAnimationFrame);
+    const dds = [...document.querySelectorAll('[data-meter] [data-value]')];
+    const chars = (dd) => {
+      const box = dd.getBoundingClientRect(), out = [], range = document.createRange();
+      const walk = document.createTreeWalker(dd, NodeFilter.SHOW_TEXT);
+      for (let t = walk.nextNode(); t; t = walk.nextNode()) {
+        if (t.parentElement.closest('.meter-fx')) continue;
+        for (let i = 0; i < t.data.length; i++) {
+          if (/\s/.test(t.data[i])) continue;
+          range.setStart(t, i); range.setEnd(t, i + 1);
+          out.push({ ch: t.data[i], l: range.getBoundingClientRect().left - box.left });
+        }
+      }
+      return out;
+    };
+    const before = dds.map((dd) => ({ w: dd.getBoundingClientRect().width, chars: chars(dd) }));
+    document.querySelector('[data-meter]').scrollIntoView({ block: 'center' });
+    const t0 = performance.now();
+    while (!document.querySelector('.meter-fx') && performance.now() - t0 < 3000) await frame();
+    await frame();
+    const mid = dds.map((dd) => ({
+      w: dd.getBoundingClientRect().width,
+      spans: [...dd.querySelectorAll('.meter-fx > span')].map((s) => ({ t: s.textContent, l: parseFloat(s.style.left), random: s.classList.contains('is-random') })),
+    }));
+    await new Promise((res) => setTimeout(res, 700));
+    return { before, mid, left: document.querySelectorAll('.meter-fx, .is-settling').length };
+  });
+  await ctx.close();
+  assert.deepEqual(errors, []);
+  assert.ok(r.mid.some((m) => m.spans.some((s) => s.random)), 'efekt nie wystartował');
+  r.mid.forEach((m, i) => {
+    const b = r.before[i];
+    assert.ok(Math.abs(m.w - b.w) < 0.5, `pole ${i}: szerokość ${m.w} ≠ ${b.w}`);
+    assert.equal(m.spans.length, b.chars.length, `pole ${i}: liczba znaków`);
+    m.spans.forEach((s, j) => {
+      assert.ok(Math.abs(s.l - b.chars[j].l) < 0.5, `pole ${i}, znak ${j} („${b.chars[j].ch}”): ${s.l} ≠ ${b.chars[j].l}`);
+      if (!/\d/.test(b.chars[j].ch)) assert.equal(s.t, b.chars[j].ch, `pole ${i}: znak niebędący cyfrą zmienił się`);
+    });
+  });
+  assert.equal(r.left, 0, 'nakładka została po efekcie');
+});
 
 // ── strona nie jest szersza od ekranu (inaczej telefon pomniejsza cały widok) ──
 for (const [lang, path] of Object.entries(PAGES)) {

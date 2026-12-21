@@ -71,6 +71,6 @@ const sources = COMPETITORS.flatMap((d) => d.sources.map((s, i) => ({ d, s, k: s
     <ol class="sources">
       {sources.map(({ d, s, k }) => <li id={`src-${k}`}><span>{k}</span> <ExtLink href={s.url}>{s.label}</ExtLink></li>)}
     </ol>
-    <p class="fine">{C.sourcesLine} {C.checked} <span class="tnum">{CHECKED[lang]}</span>. {C.rateNote}: 1{N}€ = {nf(USD_PER_EUR, 4)}{N}USD ({RATE_DATE[lang]}).</p>
+    <p class="fine">{C.sourcesLine} {C.checked} {CHECKED[lang]}. {C.rateNote}: 1{N}€ = {nf(USD_PER_EUR, 4)}{N}USD ({RATE_DATE[lang]}).</p>
   </figcaption>
 </figure>

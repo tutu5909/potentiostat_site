@@ -93,9 +93,9 @@
   --fs-note: 13.5px;
   --fs-label: 12px;
   --fs-lead: clamp(18px, calc(14.4px + 0.5vw), 21px);
-  --fs-h1: clamp(46px, 6vw, 92px);
+  --fs-h1: clamp(42px, 5.5vw, 84px);   /* H1 szerszy (112 %), więc o stopień mniejszy */
   --fs-h2: clamp(32px, 3.6vw, 54px);
-  --h1-wdth: 100%;
+  --h1-wdth: 112%;
 
   /* rozmiary i układ */
   --radius: 8px;             /* jedno zaokrąglenie dla całej strony */
@@ -194,6 +194,14 @@ a[data-state='hover'] { text-decoration-color: var(--accent); }
 
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 :focus:not(:focus-visible) { outline: none; }
+/* Linki w tekście, w stopce i logo: ta sama obwódka, ale zaokrąglona (4 px) i z odstępem
+   od liter, jak w przyciskach – nie ostry prostokąt. Każdy wiersz łamanego linku dostaje
+   własne zaokrąglone pole. Specyficzność (0,1,0) i miejsce przed components.css: komponenty
+   z własnym zaokrągleniem (przyciski, pozycje nawigacji, PL/EN) zostają przy swoim. */
+:where(a):focus-visible, :where(a)[data-state='focus'] {
+  border-radius: 4px; outline-offset: 3px;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
 
 .sr-only {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
@@ -203,5 +211,3 @@ a[data-state='hover'] { text-decoration-color: var(--accent); }
 
 .wrap { max-width: var(--max); margin: 0 auto; padding: 0 var(--pad); }
 
-/* Punkt kontrolny: drugi wariant szerokości H1 (ok. 112 %). Wybór zapada przy akceptacji. */
-[data-h1='wide'] { --h1-wdth: 112%; --fs-h1: clamp(42px, 5.5vw, 84px); }

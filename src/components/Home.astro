@@ -29,7 +29,6 @@ const faq = [...t.faq.items, { q: t.faq.statusQ, a: `${STATUS[lang].title} ${STA
 const mailto = `mailto:${INTEREST_EMAIL}?subject=${encodeURIComponent(t.price.listSubject)}`;
 let n = 0;
 const srcNo = new Map(COMPETITORS.map((d) => [d.id, d.sources.map(() => ++n)]));
-const numericRows = new Set(['price', 'eis', 'potential', 'current']);
 
 // odczyt pod Rys. 1: wartości w szczycie półokręgu
 const MINUS = '\u2212';
@@ -212,7 +211,7 @@ const shots = [
                 {ROWS.map((r) => (
                   <tr>
                     <th scope="row">{r.label[lang]}</th>
-                    {devices.map((d) => <td class:list={{ ours: d.ours, tnum: numericRows.has(r.key) }}>{d[r.key][lang]}</td>)}
+                    {devices.map((d) => <td class:list={{ ours: d.ours }}>{d[r.key][lang]}</td>)}
                   </tr>
                 ))}
               </tbody>

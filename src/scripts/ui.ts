@@ -190,25 +190,49 @@ function meter() {
     if (!e.isIntersecting) return;
     io.disconnect();
     const t0 = performance.now(), DUR = 360;
-    const overlays = dds.map((dd) => {
-      const text = dd.textContent ?? '';
+    // Wartość końcowa zostaje w układzie (przezroczysta), więc pole od początku ma jej
+    // szerokość. Nakładka stawia każdy znak dokładnie tam, gdzie stoi znak wyniku
+    // (pozycje z Range), losowe cyfry są wyśrodkowane w miejscu cyfry końcowej –
+    // jednostki, przecinki i sąsiednie cyfry nie drgają, a ostatnia klatka = wynik.
+    const fields = dds.map((dd) => {
+      const box = dd.getBoundingClientRect();
       const o = document.createElement('span');
       o.className = 'meter-fx';
       o.setAttribute('aria-hidden', 'true');
+      const digits: { el: HTMLElement; d: string }[] = [];
+      const range = document.createRange();
+      const walk = document.createTreeWalker(dd, NodeFilter.SHOW_TEXT);
+      for (let t = walk.nextNode() as Text | null; t; t = walk.nextNode() as Text | null) {
+        const color = getComputedStyle(t.parentElement!).color;
+        for (let i = 0; i < t.data.length; i++) {
+          const ch = t.data[i];
+          if (/\s/.test(ch)) continue;
+          range.setStart(t, i);
+          range.setEnd(t, i + 1);
+          const r = range.getBoundingClientRect();
+          const el = document.createElement('span');
+          el.textContent = ch;
+          el.style.cssText = `left:${r.left - box.left}px;top:${r.top - box.top}px;width:${r.width}px;color:${color}`;
+          o.appendChild(el);
+          if (/\d/.test(ch)) digits.push({ el, d: ch });
+        }
+      }
       dd.classList.add('is-settling');
       dd.appendChild(o);
-      return { dd, o, text };
+      return { dd, o, digits };
     });
     const tick = (now: number) => {
       const k = (now - t0) / DUR;
-      for (const { o, text } of overlays) {
+      for (const { digits } of fields) {
         // ostatnie cyfry „pływają”, pierwsze już stoją – jak ustalający się odczyt
-        let seen = 0;
-        const digits = (text.match(/\d/g) ?? []).length;
-        o.textContent = text.replace(/\d/g, (d) => (++seen / Math.max(1, digits) > k ? String((Math.random() * 10) | 0) : d));
+        digits.forEach(({ el, d }, i) => {
+          const settled = (i + 1) / digits.length <= k;
+          el.textContent = settled ? d : String((Math.random() * 10) | 0);
+          el.classList.toggle('is-random', !settled);
+        });
       }
       if (k < 1) requestAnimationFrame(tick);
-      else for (const { dd, o } of overlays) { o.remove(); dd.classList.remove('is-settling'); }
+      else for (const { dd, o } of fields) { o.remove(); dd.classList.remove('is-settling'); }
     };
     requestAnimationFrame(tick);
   }, { threshold: 0.6 });

@@ -63,10 +63,8 @@ const langs = (state?: string) => [
 
           <h3 class="cat-h">Typografia: Fala Sans (Mona Sans) i Fala Mono (Monaspace Neon)</h3>
           <div class="cat-type">
-            <p class="cat-k">H1 · 600 · −0,035em · szerokość 100 %</p>
+            <p class="cat-k">H1 · 600 · szerokość 112 % · −0,035em</p>
             <h1 class="cat-h1"><span class="h1-a">{h1a}</span> <span class="h1-b">{h1rest.join(' ')}</span></h1>
-            <p class="cat-k">H1 · szerokość 112 %</p>
-            <h1 class="cat-h1" data-h1="wide"><span class="h1-a">{h1a}</span> <span class="h1-b">{h1rest.join(' ')}</span></h1>
             <p class="cat-k">Etykieta · 600 · szerokość 125 % · wersaliki · +0,06em</p>
             <p class="kicker">{t.build.kicker}</p>
             <p class="cat-k">H2 · 560 · szerokość 104 % · −0,02em</p>
@@ -75,9 +73,11 @@ const langs = (state?: string) => [
             <p class="lead">{t.about.lead}</p>
             <p class="cat-k">Tekst · 17 px / 1,6 · do 65 znaków</p>
             <p class="cat-body">{t.faq.items[0].a} Znaki: ąćęłńóśźż ĄĆĘŁŃÓŚŹŻ „cudzysłów” – — Ω µ ± − × ≤ ≈ ∥ ′ ″ ° ² → ↗</p>
-            <p class="cat-k">Liczby (cyfry o stałej szerokości, jednostki przygaszone)</p>
+            <p class="cat-k">Liczby (zwykłe cyfry Mona Sans, jednostki przygaszone)</p>
             <p class="cat-nums">{t.numbers.items.slice(0, 4).map((it) => <Num text={it.value} />)}</p>
-            <p class="cat-k">Odczyt na żywo (Fala Mono – jedyne miejsce poza kodem)</p>
+            <p class="cat-k">Symbole i pauza w dużym stopniu (Ω ′ ″ z Monaspace, grubość i szerokość jak Mona Sans)</p>
+            <p class="cat-big">10{N}kΩ · Z′ / kΩ · −Z″ · 0–1 · a — b</p>
+            <p class="cat-k">Odczyt na żywo (Fala Mono – tylko przy wykresach i w kodzie)</p>
             <div class="readout"><span class="ro-k">f</span><span class="ro-v">159,2{N}Hz</span><span class="ro-k">Z′</span><span class="ro-v">5,10{N}kΩ</span><span class="ro-k">−Z″</span><span class="ro-v">5,00{N}kΩ</span></div>
             <p class="cat-k">Kod / protokół</p>
             <p class="cat-body"><code>{'{"cmd":"eis","f_start":200000,"f_stop":0.1}'}</code> · <code>potctl --port COM3 eis</code></p>
@@ -177,6 +177,7 @@ const langs = (state?: string) => [
   .cat-h1 { max-width: 10.5em; }
   .cat-body { max-width: 65ch; }
   .cat-nums { display: flex; flex-wrap: wrap; gap: 8px 40px; font-size: 34px; font-weight: 600; letter-spacing: -0.025em; }
+  .cat-big { font-size: 56px; font-weight: 600; font-stretch: 106%; letter-spacing: -0.02em; line-height: 1.1; }
   .cat-type .readout { max-width: 560px; }
   .cat-grid { display: grid; grid-template-columns: 220px repeat(5, minmax(0, 1fr)); gap: 18px 16px; align-items: center; }
   .cat-grid-4 { grid-template-columns: 220px repeat(4, minmax(0, 1fr)); }

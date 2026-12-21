@@ -31,9 +31,9 @@ body{margin:0;width:1200px;height:630px;background:#f6f5f0;color:#131413;font-fa
 .strip i{font-style:normal;color:#8c897f;margin:0 .7em}
 .main{flex:1;display:grid;grid-template-columns:470px 1fr;border-bottom:1px solid #dfdeda}
 .l{padding:40px 36px 34px 0;display:flex;flex-direction:column;justify-content:space-between;border-right:1px solid #dfdeda}
-h1{font-size:52px;line-height:.98;letter-spacing:-.035em;font-weight:600;margin:0;text-wrap:balance}
+h1{font-size:50px;line-height:.98;letter-spacing:-.035em;font-weight:600;font-stretch:112%;margin:0;text-wrap:balance}
 h1 em{font-style:normal;color:#5c5a53}
-h1 span{display:block;color:#5c5a53;font-size:24px;line-height:1.25;letter-spacing:-.01em;margin-top:18px;font-weight:500}
+h1 span{display:block;color:#5c5a53;font-size:24px;font-stretch:100%;line-height:1.25;letter-spacing:-.01em;margin-top:18px;font-weight:500}
 .p{margin:0;font-size:42px;font-weight:600;letter-spacing:-.03em}
 .n{margin:6px 0 0;font-size:17px;color:#5c5a53}
 .r{padding:22px 0 14px 28px;display:flex;flex-direction:column;justify-content:center}
@@ -41,7 +41,7 @@ h1 span{display:block;color:#5c5a53;font-size:24px;line-height:1.25;letter-spaci
 .foot{display:flex;justify-content:space-between;align-items:center;padding:16px 0 24px}
 .foot{font-size:15px;color:#5c5a53}.foot .tech{font-weight:500}
 .foot b{color:#00704a;font-weight:600}
-svg{width:100%;height:auto;display:block;font-family:'Fala Sans',sans-serif;font-size:15px;font-variant-numeric:tabular-nums}
+svg{width:100%;height:auto;display:block;font-family:'Fala Sans',sans-serif;font-size:15px}
 .nyq-grid line{stroke:#e4e1d7}.nyq-axis line{stroke:#131413}.nyq-num text{fill:#5c5a53}
 .nyq-num .nyq-unit,.nyq-dim text{fill:#131413;font-weight:500}
 .nyq-dim line,.nyq-dim path{stroke:#5c5a53;stroke-width:.8;fill:none}.sub{font-size:.75em}

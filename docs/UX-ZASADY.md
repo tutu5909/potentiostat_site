@@ -57,7 +57,7 @@ Gdzie wniosek idzie dalej niż źródło, jest to napisane wprost. Która zasada
 **Wniosek**
 - Tekst i przyciski stoją w lewej kolumnie, model w prawej. Na komputerze płótno jest przycięte do prawej strefy (`SAFE` w `src/scripts/stage.ts`), więc model nie wejdzie pod tekst.
 - Same H2 czytane po kolei opowiadają o produkcie (lista w `STORYBOARD.md`).
-- Liczby z jednostkami są w Mona Sans z cyframi o stałej szerokości (`tabular-nums`), jednostki są przygaszone. Monaspace Neon jest tylko w odczycie przy wykresie i w kodzie.
+- Liczby z jednostkami są w Mona Sans ze zwykłymi (proporcjonalnymi) cyframi, jednostki są przygaszone. Cyfr tabelarycznych Mona Sans (przekreślone zero, „1” ze stopką) nie ma nigdzie: dwa różne zera na jednej stronie to niespójność. Stała szerokość tylko tam, gdzie liczba zmienia się w miejscu: odczyty przy wykresach są w Monaspace Neon (jedyne miejsca poza kodem), a efekt „odczytu” dużych liczb trzyma szerokość pola na szerokości wyniku.
 
 **Pilnuje:** test „jeden H1, każda sekcja ma H2” (`tests/browser.test.mjs`), lista H2 w PR.
 

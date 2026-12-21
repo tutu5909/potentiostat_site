@@ -14,9 +14,11 @@
 /* jednostki w etykietach zostają w oryginalnej wielkości liter (mA ≠ MA, kHz ≠ KHZ) */
 .nocase { text-transform: none; letter-spacing: 0.02em; }
 
-/* ── Liczby: stała szerokość cyfr, jednostka przygaszona ──── */
+/* ── Liczby: zwykłe (proporcjonalne) cyfry Mona Sans, jednostka przygaszona ── */
+/* Cyfry tabelaryczne Mona Sans mają przekreślone zero i „1” ze stopką – na stronie ich nie ma
+   (font nie zawiera nawet tej funkcji). Stała szerokość tylko tam, gdzie liczba zmienia się
+   w miejscu: odczyty przy wykresach (Fala Mono) i efekt „odczytu” w Specyfikacji (ui.ts). */
 
-.num, .tnum { font-variant-numeric: tabular-nums lining-nums; }
 .u { color: var(--muted); }
 
 /* ── Ikony ────────────────────────────────────────────────── */
@@ -65,8 +67,9 @@ a:is(:hover, [data-state='hover']) .ico-ext { transform: translate(1px, -1px); }
   opacity: 0.42; cursor: not-allowed; pointer-events: none; transform: none;
 }
 
-/* fokus: obwódka 2 px z odstępem 2 px w kolorze tekstu – widać ją w obu motywach */
-[data-state='focus'] { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* fokus: obwódka 2 px z odstępem 2 px w kolorze tekstu – widać ją w obu motywach
+   (zerowa specyficzność: linki dostają swój odstęp i zaokrąglenie z tokens.css, jak przy :focus-visible) */
+:where([data-state='focus']) { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* ── Przycisk-ikona z podpowiedzią ────────────────────────── */
 
@@ -177,7 +180,6 @@ a.seg-item:is(:hover, [data-state='hover']) { color: var(--ink); background: var
 .dt {
   width: calc(100% + 24px); margin: 0 -12px;
   border-collapse: collapse; font-size: var(--fs-small); line-height: 1.45;
-  font-variant-numeric: tabular-nums lining-nums;
 }
 .dt th, .dt td { padding: 13px 12px; border-bottom: 1px solid var(--line); vertical-align: baseline; text-align: left; }
 .dt thead th, .dt thead td {
