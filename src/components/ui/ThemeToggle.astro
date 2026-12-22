@@ -1,0 +1,17 @@
+---
+// Motyw: auto (jak system) → jasny → ciemny → auto. Przycisk-ikona 40 × 40 px
+// z podpowiedzią; w menu na telefonie z podpisem. Obsługa: skrypt w Header.astro.
+// Bez JS przycisk jest ukryty, a motyw idzie za ustawieniem systemu.
+import Icon from './Icon.astro';
+import { CONTENT, type Lang } from '../../i18n/content';
+interface Props { lang: Lang; labelled?: boolean; class?: string; state?: string; mode?: 'auto' | 'light' | 'dark'; visible?: boolean; [attr: string]: unknown }
+const { lang, labelled = false, class: cls, state, mode = 'auto', visible = false, ...rest } = Astro.props;
+const t = CONTENT[lang].nav;
+const text = `${t.theme}: ${t.themeNames[mode]}`;
+---
+<button type="button" class:list={['icon-btn', labelled ? 'menu-theme' : 'has-tip', cls]} data-theme-toggle data-mode={mode} aria-label={labelled ? undefined : text} data-state={state} hidden={!visible} {...rest}>
+  <Icon name="auto" class="theme-ico theme-ico-auto" />
+  <Icon name="sun" class="theme-ico theme-ico-light" />
+  <Icon name="moon" class="theme-ico theme-ico-dark" />
+  {labelled ? <span data-theme-text>{text}</span> : <span class="tip tip-end" aria-hidden="true" data-theme-text>{text}</span>}
+</button>

@@ -3,7 +3,7 @@
 Strona produktu potencjostatu AD5941 + RP2040: **https://potentiostat.wavecross.eu** (PL), **/en/** (EN).
 Aplikacja jest osobno: https://app.potentiostat.wavecross.eu (repo `ad5940_app`).
 
-Strona jest statyczna, zbudowana w [Astro](https://astro.build). Wynik to zwykłe pliki HTML z wklejonym CSS i kilkoma małymi skryptami (przekierowanie, motyw), bez frameworka w przeglądarce. Lighthouse: 100 w każdej kategorii, CI pilnuje progu 90.
+Strona jest statyczna, zbudowana w [Astro](https://astro.build). Wynik to zwykłe pliki HTML z wklejonym CSS i małymi skryptami bez frameworka. Obok treści, w scenie po prawej, jest model 3D płytki sterowany scrollem (three.js, ładowany dopiero po treści) i karta produktu. Lighthouse lokalnie: 98–100 w każdej kategorii, CI pilnuje progu 90.
 
 ## Gdzie co zmienić
 
@@ -12,9 +12,16 @@ Strona jest statyczna, zbudowana w [Astro](https://astro.build). Wynik to zwykł
 | Cena, dopisek „Cena końcowa – sprzedawca zwolniony z VAT”, skład zestawu, adresy, stan projektu, dostępność w schema.org | `src/config.ts` |
 | Teksty PL i EN (nagłówki, FAQ, opisy, meta title/description) | `src/i18n/content.ts` |
 | Porównanie z Rodeostat / Ossila / Sensit Smart | `src/data/comparison.ts` |
-| Wygląd, kolory jasne i ciemne, fonty | `src/styles/site.css` |
+| Kolory jasne i ciemne, typografia, rozmiary, czasy przejść (tokeny) | `src/styles/tokens.css` |
+| Przyciski, linki, nawigacja, menu, akordeon, tabele (komponenty) | `src/styles/components.css`, `src/components/ui/` |
+| Wygląd sekcji | `src/styles/site.css` |
+| Fonty (@font-face i zapasowe kroje o dopasowanych metrykach) | `src/styles/fonts.css` |
 | Układ sekcji | `src/components/Home.astro` |
-| Model celki Randlesa (Rys. 1 i Tab. 1) | `src/data/randles.ts` |
+| Model celki Randlesa (Rys. 1) | `src/data/randles.ts` |
+| Model 3D płytki, elementy do podpisów (U1, J2…) | `assets-src/kicad/`, `src/data/board.ts` (niżej: „Model 3D płytki”) |
+| Ujęcia kamery w każdej sekcji | `src/data/shots.ts` |
+| Kształty przebiegów w sekcji Techniki | `src/data/techniques.ts` |
+| Zasady odbioru strony, storyboard, test 5 sekund | `docs/UX-ZASADY.md`, `docs/STORYBOARD.md`, `docs/TEST-5S.md` |
 | schema.org/Product | `src/seo.ts` |
 
 **Cena** jest w jednej stałej `PRICE`. Strona, schema.org i obrazek podglądu linku biorą ją stamtąd. Sprzedawca jest zwolniony z VAT, więc nigdzie nie ma „netto” ani „net” (pilnuje tego test).
@@ -32,21 +39,88 @@ NODE_PATH=$(npm root -g) node scripts/make-og.mjs
 npm run build
 ```
 
-**Zdjęcia:** na razie są ramki rycin z podpisami (Rys. 2–4, `plate-frame` w `Home.astro`). Gdy będą zdjęcia płytki, wrzuć je do `src/assets/` i podmień `<div class="plate-frame">` na komponent `<Image>` z Astro. Astro samo zmniejszy pliki i zrobi wersje WebP. Podpisy są w `content.ts` (`figures.items`).
+**Zrzuty aplikacji** (sekcja „Start”) robi skrypt z trybu demo aplikacji `ad5940_app`: tryb prosty, `?demo`, bez okna przewodnika, PL i EN, jasny i ciemny motyw aplikacji (strona pokazuje ten, który pasuje do jej motywu). Krok 2 to panel techniki (EIS z gotowym ustawieniem „Test: celka Randlesa” i parametrami), krok 3 gotowy wykres EIS. Kadr to cały panel z 16 px tła aplikacji dookoła, więc nic nie jest ucięte, a na stronie zrzut ma skalę 1:1. Pliki: `public/shots/{pl,en}-{setup,result}-{light,dark}-{1x,2x}.webp`; wymiary kadrów i wersja aplikacji, z której są: `src/data/app-shots.json`. Po zmianie wyglądu aplikacji (pomiar w demo trwa ok. 2 min):
+```bash
+cd ../ad5940_app && npm ci && npm run build && cd -
+```
+```bash
+NODE_PATH=$(npm root -g) node scripts/app-shots.mjs --app ../ad5940_app/dist
+```
 
-## Wygląd: karta katalogowa
+## Wygląd
 
-Strona udaje kartę katalogową przyrządu pomiarowego. Kilka zasad, których warto się trzymać przy zmianach:
+Papier, tusz, linie włosowe i model płytki w scenie obok treści. Kilka zasad, których warto się trzymać przy zmianach (uzasadnienie i źródła: `docs/UX-ZASADY.md`):
 
-- **Siatka:** 12 kolumn. Lewe 3 to margines z numerem sekcji (01–07), reszta to treść. Podziały to linie włosowe 1 px; zaokrąglenia 0–2 px. Nie ma cieni, gradientów ani kart.
-- **Fonty:** Karta Sans i Karta Mono, czyli IBM Plex Sans i Plex Mono (licencja SIL OFL 1.1) przycięte do łaciny, łaciny rozszerzonej (polskie znaki) i symboli jednostek (Ω, µ, ≤, →…). Nazwa jest zmieniona, bo licencja OFL zabrania używać nazwy „Plex” w zmodyfikowanej wersji. Pliki leżą w `public/fonts/` razem z `OFL.txt`. Żeby dodać znak, dopisz go w `scripts/subset-fonts.py` i uruchom skrypt (potrzebne `pip install fonttools brotli` i paczki npm `@ibm/plex-sans-variable` i `@ibm/plex-mono` rozpakowane do jednego katalogu):
+- **Siatka i scena:** 12 kolumn. Na komputerze (≥ 1200 px) treść stoi w kolumnach 1–7 od lewego marginesu, a w kolumnach 8–12 jest scena (`Scene.astro`, `<aside aria-label="Produkt">`): model u góry i karta produktu u dołu, przyklejone pod nawigacją. Model rysuje się tylko w prostokącie swojego miejsca, więc tekst nigdy na nim nie leży. Karta ma stałą wysokość; jedna linia zmienia się z sekcją (`src/scripts/scene.ts`), a każde zdanie w niej wynika z `config.ts` albo `comparison.ts`. Po otwarciu szerokiej tabeli (Specyfikacja, Porównanie) scena gaśnie, a tabela dostaje całą szerokość. Od sekcji Cena sceny nie ma, a finał to największe ujęcie płytki obok ceny. Tablet i telefon (< 1200 px): bez sceny, model w hero i jako pas przypięty w Budowie, dolny pasek z ceną. Trzy poziomy tła (tło, powierzchnia, powierzchnia podniesiona) różnią się tylko jasnością; podziały to linie włosowe 1 px. Nie ma cieni pod interfejsem, gradientów ani „szkła”; miękki cień i światło studyjne ma tylko model.
+- **Struktura sekcji:** etykieta (wersaliki, szerokość 125 %) → H2 (do 7 słów, najważniejsze słowo na początku) → jedno zdanie (do 25 słów) → wizual → szczegóły w rozwijanym bloku. Same H2 czytane po kolei mają opowiadać o produkcie. Budżet: 450 widocznych słów na język (pilnuje test).
+- **Fonty:** dwa kroje GitHuba, oba na licencji SIL OFL 1.1. **Mona Sans** do wszystkiego (nagłówki, tekst, nawigacja, przyciski, etykiety, tabele); charakter daje oś szerokości: H1 600 / szerokość 112 %, H2 560 / 104 %, etykiety 600 / 125 % wersalikami. **Monaspace Neon** tylko w odczycie przy wykresie (f, Z′, −Z″) i we fragmentach kodu (`<code>`); test pilnuje, żeby nie pojawił się nigdzie indziej. Pliki są przycięte (łacina + łacina rozszerzona A, czyli polskie znaki, i symbole jednostek) i mają zmienione nazwy „Fala Sans” i „Fala Mono”, bo licencje zastrzegają nazwy „Mona” i „Monaspace” dla wersji zmodyfikowanych. Znaki, których Mona Sans nie ma (Ω, Δ, ′, ″, ∥, ↗), dochodzą z Monaspace Neon przez `unicode-range`; ich grubość idzie za `font-weight`, a szerokość za `font-stretch` (Ω ma ok. 0,9 szerokości „O” od tekstu po H1), więc w dużym stopniu nie odstają od liter. Jedna poprawka w samej Mona Sans: pauza (—) jest wydłużona do 2× półpauzy, bo w oryginale wygląda jak półpauza. Zapasowe kroje (Arial z dopasowanymi `size-adjust` i `ascent-override`) sprawiają, że wczytanie fontu nie przesuwa układu. Pliki leżą w `public/fonts/` razem z tekstami licencji `OFL-MonaSans.txt` i `OFL-Monaspace.txt`. Żeby dodać znak, dopisz go w `scripts/subset-fonts.py` i uruchom skrypt (instrukcja pobrania oryginałów jest na początku skryptu; potrzebne `pip install fonttools brotli`):
   ```bash
-  python3 scripts/subset-fonts.py /ścieżka/do/rozpakowanych/paczek
+  python3 scripts/subset-fonts.py /ścieżka/do/katalogu/z/oryginałami
   ```
-- **Liczby i jednostki:** wartości są w monospace, cyfry mają stałą szerokość, więc kolumny liczb się wyrównują. Między liczbą a jednostką jest wąska twarda spacja (U+202F, stała `N` w plikach z danymi), a minus to prawdziwy minus (−). Indeks dolny zapisujesz jako `R_ct` (zamienia go `Sub.astro`).
+- **Liczby i jednostki:** wszędzie zwykłe (proporcjonalne) cyfry Mona Sans, także w tabelach, dużych liczbach i cenie. Cyfry tabelaryczne Mona Sans mają przekreślone zero i „1” ze stopką, więc ich nie używamy (podzbiór fontu nawet ich nie zawiera, a test sprawdza, że nigdzie nie ma `tabular-nums`). Stała szerokość jest tylko tam, gdzie liczba zmienia się w miejscu: w odczytach przy wykresach (Monaspace) i w efekcie „odczytu” w Specyfikacji, który rysuje losowe cyfry dokładnie w miejscach cyfr wyniku, więc pole od początku ma szerokość wyniku i nic obok nie drga. Jednostki są przygaszone (komponent `Num.astro`). W etykietach pisanych wersalikami jednostka zostaje w oryginalnej wielkości liter (`.nocase`: mA, nie MA). Między liczbą a jednostką jest wąska twarda spacja (U+202F, stała `N` w plikach z danymi), a minus to prawdziwy minus (−). Indeks dolny zapisujesz jako `R_ct` (zamienia go `Sub.astro`).
 - **Polskie „sierotki”:** pojedyncze litery (a, i, o, u, w, z) łączą się z następnym słowem twardą spacją automatycznie (`fixOrphans` w `content.ts`).
-- **Kolor:** jeden akcent, zielony sygnałowy (`#00704a` na papierze, `#3ee08f` na ciemnym tle, jak ślad oscyloskopu). Używaj go tylko do przebiegów na wykresach, linków i głównego przycisku. Wszystkie pary kolorów spełniają WCAG AA.
-- **Ruch:** jedyna animacja to jednorazowe rysowanie wykresu na Rys. 1. Wyłącza ją systemowe ustawienie „ogranicz ruch”.
+- **Kolor:** jeden akcent, zielony sygnałowy (`#00704a` na papierze, `#3ee08f` na ciemnym tle, jak ślad oscyloskopu). Tylko na przyciskach głównej akcji (`.btn-primary`) i na danych (przebiegi, wykresy, nasz znacznik w porównaniu). Linki są w kolorze tekstu. Na ekranie może być najwyżej jeden zielony przycisk (pilnuje test). Wszystkie pary kolorów spełniają WCAG AA (axe-core w obu motywach).
+- **Przyciski i cele dotyku:** jeden zestaw komponentów w `src/components/ui/` (Button, ExtLink, Segmented, ThemeToggle, Accordion, Num, Icon) i jedno zaokrąglenie 8 px. Przycisk główny ma 48 px wysokości, w hero i w cenie 52 px, w pasku nawigacji 40 px (z obszarem dotyku 44 px); każdy inny cel co najmniej 44 px. Etykieta mówi, co się stanie („Wypróbuj demo”, „Zapisz się na listę”). Wszystkie stany (najechanie, wciśnięcie, fokus, wyłączony) w obu motywach pokazuje katalog komponentów: `npm run dev` i adres `/dev/components` (strona istnieje tylko w trybie deweloperskim, nie trafia do `dist/` ani do sitemap; zrzuty: `docs/components-light.png`, `docs/components-dark.png`).
+
+## Język ruchu
+
+Ruch ma prowadzić do celu albo coś tłumaczyć. Jeśli nie pomaga szybciej zrozumieć produktu, wypada.
+
+- **Rodzaje ruchu (tylko trzy):**
+  - **skan:** odsłonięcie przez `clip-path`, np. wejście H2;
+  - **wejście tekstu:** krótkie, tekst czytelny najpóźniej 400 ms po wejściu;
+  - **scrub:** stan zależny od pozycji przewinięcia, tylko w scenach (model w scenie, techniki).
+- **Tokeny w `tokens.css`:**
+  - `--dur-ui` 180 ms (stany przycisków i linków), `--dur-1` 150 ms, `--dur-2` 300 ms, `--dur-3` 600 ms; przy „ogranicz ruch” wszystkie 0 ms;
+  - `--ease-out` cubic-bezier(0.16, 1, 0.3, 1), `--ease-in-out` cubic-bezier(0.65, 0, 0.35, 1).
+- **Animuje się tylko** `transform`, `opacity` i `clip-path`, plus `stroke-dashoffset` w liniach SVG.
+- **Jedna główna animacja na ekranie.** Nic nie rusza się pod czytanym tekstem: model stoi w scenie po prawej, a powolny obrót jest tylko w hero i w finale.
+- **Zakazane:**
+  - przejmowanie scrolla (scroll-jacking) i biblioteki „gładkiego scrolla”;
+  - preloader, własny kursor, liczniki od zera;
+  - gradienty, plamy (blobs), glassmorphism, cienie;
+  - pętle przy tekście.
+- **Przejścia:** zmiana języka PL ↔ EN przez View Transitions, zmiana motywu odsłania się kołem od przycisku. Obie tylko w przeglądarkach, które to umieją.
+- **„Ogranicz ruch” (prefers-reduced-motion):** wszystko statyczne. Zamiast WebGL są statyczne rendery płytki z numerami, zamiast oscyloskopu siatka 7 technik, wykres od razu pełny. Bez JS jest tak samo. Tę samą siatkę technik dostaje niskie okno poniżej 1200 px (telefon w poziomie, wysokość < 600 px), bo przypięty ekran oscyloskopu się w nim nie mieści.
+- **Wydajność:**
+  - model rysuje się tylko, gdy coś się zmienia;
+  - DPR najwyżej 2 (1,5 na telefonie);
+  - pauza, gdy karta jest niewidoczna;
+  - three.js ładuje się po zdarzeniu `load`, w wolnej chwili przeglądarki.
+  - Bez GPU (programowy renderer, np. SwiftShader), przy oszczędzaniu danych, małej pamięci albo < 4 rdzeniach strona używa sekwencji klatek WebP zamiast WebGL. Przy CPU spowolnionym 4× klatki trzymają 60 fps.
+- **Wymuszenie trybu do testów:** w konsoli przeglądarki `localStorage.stage = 'gl'` (albo `'frames'`, `'static'`) i odśwież; `delete localStorage.stage` przywraca automat. Parametr w adresie się nie nadaje, bo każdy nieznany parametr przekierowuje do aplikacji.
+
+## Model 3D płytki
+
+Teraz na stronie jest model zastępczy (`assets-src/placeholder/board.glb`, generuje go `scripts/make-placeholder-glb.mjs`). Podmiana na prawdziwy model z KiCada to podmiana jednego pliku:
+
+1. W folderze projektu KiCad (Windows, KiCad 9+):
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File ścieżka\do\scripts\export-kicad.ps1
+   ```
+2. Skopiuj wynik (`export-web\<płytka>\board.glb`) do `assets-src/kicad/<płytka>/board.glb`.
+3. Przygotuj model i przerenderuj klatki zapasowe:
+   ```bash
+   npm run model
+   ```
+   Komenda uruchamia `scripts/prepare-glb.mjs`:
+   - wypisuje drzewo węzłów i materiały;
+   - sprawdza, czy U1, U2, U5, J1, J2, J3 są osobnymi węzłami (od tego zależą widok rozstrzelony i numery części);
+   - kompresuje model (meshopt) do `public/models/board.glb`, limit 2 MB.
+
+   Potem uruchamia `scripts/render-frames.mjs`, który renderuje 49 klatek WebP i pozycje części do `public/frames/` (potrzebny Playwright: `npm ci` go instaluje).
+4. Jeśli nazwy elementów w GLB są inne niż oznaczenia na płytce, wpisz je w polu `node` w `src/data/board.ts`.
+
+Przy wczytaniu `src/scripts/stage-gl.ts` sam:
+- normalizuje model: metry → mm, oś Z w górę → Y w górę, środek płytki w (0, 0, 0);
+- podmienia materiały na studyjne (rozpoznaje je po nazwie albo kolorze):
+  - satynowa soldermaska;
+  - złote pady ENIG;
+  - biały sitodruk;
+  - czarne tworzywo złącz;
+  - metal obudów i pinów.
+
+Światło studyjne bez pliku HDRI (RoomEnvironment), tone mapping AgX. Ujęcia kamery: `src/data/shots.ts`.
 
 ## Uruchomienie
 Potrzebny Node.js 22 (co najmniej 22.23.4, tego wymaga Astro 7).
@@ -66,6 +140,30 @@ npm run build
 npm test
 ```
 Testy sprawdzają przekierowanie starych linków (`tests/app-redirect.test.mjs`) i gotowe pliki w `dist/` (`tests/build.test.mjs`): SEO w `<head>`, hreflang, sitemap, schema.org, brak „netto”, przyciski i stopkę.
+
+Testy w przeglądarce (`tests/browser.test.mjs`, Playwright + Chromium):
+```bash
+npm run test:browser
+```
+Sprawdzają:
+- jeden H1 i H2 w każdej sekcji, bez przeskoków poziomów;
+- najwyżej 450 widocznych słów na język;
+- że bez JS i przy „ogranicz ruch” cała treść jest widoczna;
+- axe-core bez błędów w motywie jasnym i ciemnym;
+- CLS < 0,02 przy przewinięciu całej strony, razem z wczytywaniem fontów;
+- najwyżej jeden zielony przycisk na ekranie (co 1/3 wysokości okna przez całą stronę, komputer i telefon);
+- że treść nigdy nie nachodzi na model, kartę w scenie ani dolny pasek (12 pozycji scrolla; 1440 i 1280 px, telefon; WebGL i klatki). Prostokąty, w których płótno narysowało model, `stage.ts` odkłada po każdej klatce w `stageClips` na elemencie `[data-stage-fx]`;
+- Techniki (1440, 1280 i 1024 px, telefon; WebGL i klatki): na początku, w środku i pod koniec odcinka każdej z 7 technik jej wykres stoi w pełni widoczny (bez przejścia, w oknie, nad dolnym paskiem), a model go nie zasłania; EIS stoi co najmniej 1,5 raza dłużej niż techniki w środku, OCP nie krócej; na komputerze najazd na AD5941 kończy się przed przypięciem sekcji. Odcinki osi czasu `tech.ts` odkłada w `techTimeline` na sekcji `#tech`, a bieżące ujęcie i przejrzystość modelu daje `stageNow()` na `[data-stage-fx]`;
+- Sygnał z DE-9 (1440, 1280 i 1024 px, telefon; WebGL i klatki): podpis „sygnał → WE” stoi 4–12 px od pionowego odcinka linii, co najmniej 40 px od złącza, a pod nim (zrzut bez nakładki) jest samo tło; w Cenie linia kończy się na prawej krawędzi „Wypróbuj demo” w połowie wysokości i nie przechodzi przez przyciski ani pod nimi.
+- Specyfikacja (360–1920 px, PL i EN): „0,1 Hz – 200 kHz” mieści się w jednej linii (pole ma dwie kolumny), a każdy wiersz siatki liczb jest wypełniony do końca.
+- że Monaspace jest tylko w odczytach i w kodzie, a cyfry Mona Sans są zwykłe;
+- że efekt „odczytu” w Specyfikacji niczego nie przesuwa;
+- dolny pasek na telefonie: 56–64 px, pojawia się po hero, chowa się w Cenie i w stopce;
+- brak przewijania w poziomie na 360, 390 i 820 px i żaden tekst poza oknem (także w rozwiniętych blokach i w podpowiedziach na osiach porównania);
+- nawigację: najwyżej 5 pozycji, działający link „Przejdź do treści”, menu na telefonie zamykane Esc z powrotem fokusu;
+- rozmiar JS bez three.js (≤ 120 KB gzip), modelu (≤ 2 MB) i klatek (≤ 1 MB).
+
+Jeśli Chromium z Playwright nie jest zainstalowany: `npx playwright install chromium` albo `CHROMIUM_PATH=/ścieżka/do/chrome`.
 
 Lighthouse lokalnie (z przeglądarką Chrome lub Chromium):
 ```bash
@@ -109,16 +207,35 @@ src/data/comparison.ts     porównanie z konkurencją (źródła i daty w koment
 src/seo.ts                 schema.org/Product
 src/scripts/app-redirect.js  przekierowanie starych linków do aplikacji
 src/layouts/Base.astro     <head>: SEO, Open Graph, hreflang, skrypty
-src/data/randles.ts        model celki Randlesa (wykres i tabela punktów)
-src/components/            nagłówek, kolofon, strona główna, wykres Nyquista, piktogramy przebiegów
-public/fonts/              Karta Sans / Karta Mono (IBM Plex, OFL) + tekst licencji
+src/data/randles.ts        model celki Randlesa (Rys. 1)
+src/data/board.ts          płytka: wymiary, elementy (U1, J2…), adres modelu
+src/data/shots.ts          ujęcia kamery w sekcjach + przejścia między nimi
+src/data/techniques.ts     kształty przebiegów 7 technik (proste symulacje)
+src/scripts/stage.ts       model: tryby, oś czasu scrolla, dokowanie hero → scena, finał, sygnał z DE-9, numery części
+src/scripts/scene.ts       scena boczna: linia karty, aktywny element, gaśnięcie przy szerokich tabelach i od Ceny
+src/scripts/stage-gl.ts    scena three.js: wczytanie GLB, materiały, kamera
+src/scripts/tech.ts        sekcja Techniki (oscyloskop, morfing, uchwyt EIS)
+src/scripts/ui.ts          nawigacja (scroll-spy, przycisk po hero, menu na telefonie), dolny pasek z ceną, FAQ
+src/components/            nagłówek, kolofon, strona główna, scena boczna, wykres Nyquista, porównanie na osiach, techniki
+src/components/ui/         komponenty: przycisk, link zewnętrzny, przełącznik PL/EN, motyw, akordeon, liczby, ikony
+src/pages/dev/             katalog komponentów (tylko npm run dev)
+assets-src/                modele źródłowe (kicad/ – eksport z KiCada, placeholder/)
+public/models/, frames/    model dla strony i klatki zapasowe (generowane: npm run model)
+public/shots/              zrzuty aplikacji w trybie demo (generowane: scripts/app-shots.mjs)
+scripts/app-shots.mjs      zrzuty aplikacji do sekcji „Start” (PL/EN, jasny i ciemny motyw)
+scripts/export-kicad.ps1   eksport GLB i renderów z KiCada (Windows)
+scripts/prepare-glb.mjs    sprawdzenie i kompresja modelu
+scripts/render-frames.mjs  klatki WebP z modelu (ta sama scena co na stronie)
+public/fonts/              Fala Sans / Fala Mono (Mona Sans i Monaspace Neon, OFL) + teksty licencji
 src/pages/                 /, /en/, 404, sitemap.xml
 public/                    CNAME, robots.txt, favicon, og.png
 scripts/make-og.mjs        generator obrazka podglądu linku
 scripts/subset-fonts.py    przycinanie fontów do potrzebnych znaków
-docs/screenshots/          zrzuty ekranu przed i po przeprojektowaniu
-tests/                     testy (node --test)
+docs/screenshots/          zrzuty ekranu (v5-*: pierwszy ekran, wersje rozmyte, przegląd sekcji; v5-fix-*: poprawki przed scaleniem)
+docs/preview/              nagrania przewijania (v5-*.mp4: komputer i telefon, oba motywy)
+docs/                      zasady UX, storyboard, test 5 sekund, zrzuty
+tests/                     testy (node --test; browser.test.mjs w Chromium)
 ```
 
 ## Licencja
-© Miłosz Krzyżewski. Wszystkie prawa zastrzeżone. Fonty w `public/fonts/`: SIL Open Font License 1.1 (`public/fonts/OFL.txt`).
+© Miłosz Krzyżewski. Wszystkie prawa zastrzeżone. Fonty w `public/fonts/`: Mona Sans i Monaspace Neon (GitHub), SIL Open Font License 1.1 (`public/fonts/OFL-MonaSans.txt`, `public/fonts/OFL-Monaspace.txt`).

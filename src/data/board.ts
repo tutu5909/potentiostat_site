@@ -20,7 +20,12 @@ export interface Part {
   kind: 'chip' | 'conn';
   /** wysokość w widoku rozstrzelonym, mm nad płytką */
   lift: number;
+  /** nazwa węzła w GLB, jeśli inna niż oznaczenie (np. nazwa footprintu z KiCada) */
+  node?: string;
 }
+
+/** Model 3D płytki: zastępczy albo z KiCada – patrz scripts/prepare-glb.mjs. */
+export const MODEL_URL = '/models/board.glb';
 
 export const PARTS: Part[] = [
   { key: 'afe', ref: 'U1', x: 54, y: 27, w: 6, d: 6, h: 0.9, kind: 'chip', lift: 22 },

@@ -1,0 +1,16 @@
+---
+// Przełącznik segmentowy (np. PL / EN). Bieżąca pozycja nie jest linkiem
+// (aria-current), pozostałe są zwykłymi linkami.
+interface Item { label: string; href?: string; current?: boolean; ariaLabel?: string; lang?: string; state?: string }
+interface Props { items: Item[]; label: string; class?: string }
+const { items, label, class: cls } = Astro.props;
+---
+<ul class:list={['seg', cls]} aria-label={label}>
+  {items.map((it) => (
+    <li>
+      {it.current || !it.href
+        ? <span class="seg-item" aria-current={it.current ? 'true' : undefined} data-state={it.state}>{it.label}</span>
+        : <a class="seg-item" href={it.href} hreflang={it.lang} lang={it.lang} aria-label={it.ariaLabel} data-state={it.state}>{it.label}</a>}
+    </li>
+  ))}
+</ul>

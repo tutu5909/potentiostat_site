@@ -1,0 +1,89 @@
+/* Kroje: dwa i tylko dwa.
+   • Fala Sans = Mona Sans 2.027 (GitHub, SIL OFL 1.1) – wszystko poza odczytem i kodem.
+     Osie: grubość 400–700, szerokość 100–125 %, rozmiar optyczny przypięty na 20.
+   • Fala Mono = Monaspace Neon 1.400 (GitHub Next, SIL OFL 1.1) – tylko odczyt przy
+     wykresie (.readout) i kod (code, pre, kbd, samp).
+   Obie licencje mają Reserved Font Name („Mona”, „Monaspace”), więc przycięte pliki
+   mają inne nazwy. Pliki robi scripts/subset-fonts.py; licencje: public/fonts/OFL-*.txt.
+
+   Symbole, których Mona Sans nie ma (Ω, Δ, ′, ″, ∥, ‖, ↗), bierze osobny mały plik:
+   glify z Monaspace Neon dociągnięte do odstępów tekstu (fala-symbols.woff2). Ta sama
+   rodzina i te same deskryptory, więc przeglądarka składa je w jeden krój. */
+
+@font-face {
+  font-family: 'Fala Sans';
+  src: url('/fonts/fala-sans.woff2') format('woff2');
+  font-weight: 400 700;
+  font-stretch: 100% 125%;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Fala Sans';
+  src: url('/fonts/fala-symbols.woff2') format('woff2');
+  font-weight: 400 700;
+  font-stretch: 100% 125%;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0394, U+03A9, U+2016, U+2032-2033, U+2126, U+2197, U+2206, U+2225;
+}
+@font-face {
+  font-family: 'Fala Mono';
+  src: url('/fonts/fala-mono.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Zastępcze kroje o dopasowanych metrykach: zanim Fala Sans się wczyta, tekst
+   w Arialu (albo Liberation Sans) zajmuje to samo miejsce, więc nic nie skacze.
+   Liczby z scripts/subset-fonts.py (średnia szerokość polskiego tekstu, wysokości
+   z tabel hhea). Osobno: tekst 400, nagłówki 600 i szersze odmiany 600. */
+@font-face {
+  font-family: 'Fala Sans Fallback';
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans');
+  font-weight: 100 549;
+  font-stretch: 50% 108%;
+  size-adjust: 100.28%;
+  ascent-override: 108.69%;
+  descent-override: 31.91%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Fala Sans Fallback';
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('LiberationSans-Bold');
+  font-weight: 550 900;
+  font-stretch: 50% 108%;
+  size-adjust: 96.84%;
+  ascent-override: 112.55%;
+  descent-override: 33.04%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Fala Sans Fallback';
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('LiberationSans-Bold');
+  font-weight: 550 900;
+  font-stretch: 108% 118%;
+  size-adjust: 103.77%;
+  ascent-override: 105.04%;
+  descent-override: 30.84%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Fala Sans Fallback';
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('LiberationSans-Bold');
+  font-weight: 550 900;
+  font-stretch: 118% 200%;
+  size-adjust: 110.73%;
+  ascent-override: 98.44%;
+  descent-override: 28.9%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Fala Mono Fallback';
+  src: local('Courier New'), local('CourierNewPSMT'), local('Liberation Mono'), local('LiberationMono');
+  size-adjust: 103.33%;
+  ascent-override: 91.45%;
+  descent-override: 19.35%;
+  line-gap-override: 9.68%;
+}

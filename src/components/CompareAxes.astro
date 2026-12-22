@@ -1,0 +1,76 @@
+---
+// 07 Porównanie na osiach logarytmicznych: cena, górna częstotliwość EIS,
+// potencjał, prąd. Dane wyłącznie z src/data/comparison.ts (te same źródła
+// co tabela). Nasz znacznik w kolorze akcentu, pozostałe szare. Po najechaniu
+// albo fokusie znacznik pokazuje wartość u producenta i numer źródła.
+// Pełna tabela zostaje w DOM pod „Pokaż tabelę”.
+import { CONTENT, type Lang } from '../i18n/content';
+import { OURS, COMPETITORS, CHECKED, USD_PER_EUR, RATE_DATE, type Device } from '../data/comparison';
+import ExtLink from './ui/ExtLink.astro';
+
+interface Props { lang: Lang; srcNo: Map<string, number[]> }
+const { lang, srcNo } = Astro.props;
+const t = CONTENT[lang];
+const C = t.compare;
+const devices: Device[] = [OURS, ...COMPETITORS];
+const N = '\u202f';
+const nf = (v: number, d = 0) => new Intl.NumberFormat(t.dateLocale, { maximumFractionDigits: d }).format(v).replace(/[\s\u00a0]/g, N);
+const short = (d: Device) => (d.ours ? C.oursName : d.name.replace(/^(IO Rodeo|PalmSens) /, '').replace(' Potentiostat', ''));
+
+interface Ax { key: 'price' | 'eis' | 'potential' | 'current'; label: string; min: number; max: number; ticks: [number, string][]; val: (d: Device) => number | null; show: (d: Device) => string }
+const axes: Ax[] = [
+  { key: 'price', label: C.axes.price, min: 100, max: 3000, ticks: [[100, '100'], [300, '300'], [1000, '1000'], [3000, '3000']],
+    val: (d) => d.num.priceEur, show: (d) => d.num.priceNative + (d.num.priceNative.includes('USD') ? ` ≈ ${nf(d.num.priceEur)}${N}€` : '') },
+  { key: 'eis', label: C.axes.eis, min: 1e4, max: 1e6, ticks: [[1e4, '10k'], [1e5, '100k'], [1e6, '1M']],
+    val: (d) => d.num.eisMaxHz, show: (d) => (d.num.eisMaxHz ? `${nf(d.num.eisMaxHz / 1000)}${N}kHz` : C.noEis) },
+  { key: 'potential', label: C.axes.potential, min: 0.5, max: 20, ticks: [[1, '1'], [2, '2'], [5, '5'], [10, '10']],
+    val: (d) => d.num.potentialV, show: (d) => `±${nf(d.num.potentialV, 1)}${N}V` },
+  { key: 'current', label: C.axes.current, min: 0.5, max: 500, ticks: [[1, '1'], [10, '10'], [100, '100']],
+    val: (d) => d.num.currentA * 1000, show: (d) => `±${nf(d.num.currentA * 1000)}${N}mA` },
+];
+const pos = (a: Ax, v: number) => (Math.log10(v) - Math.log10(a.min)) / (Math.log10(a.max) - Math.log10(a.min));
+
+// znaczniki w tym samym miejscu łączymy w jeden (np. ±3 mA u nas i w Sensit)
+const rows = axes.map((a) => {
+  const groups: { x: number; none: boolean; ds: Device[] }[] = [];
+  for (const d of devices) {
+    const v = a.val(d);
+    const x = v == null ? 0 : pos(a, v);
+    const g = groups.find((q) => Math.abs(q.x - x) < 0.02 && q.none === (v == null));
+    if (g) g.ds.push(d); else groups.push({ x, none: v == null, ds: [d] });
+  }
+  groups.sort((p, q) => p.x - q.x);
+  return { a, groups };
+});
+const sources = COMPETITORS.flatMap((d) => d.sources.map((s, i) => ({ d, s, k: srcNo.get(d.id)![i] })));
+---
+<figure class="axes" data-axes>
+  {rows.map(({ a, groups }) => (
+    <div class="axis-row">
+      <p class="axis-label label">{(() => { const i = a.label.lastIndexOf(', '); return i < 0 ? a.label : <Fragment>{a.label.slice(0, i + 2)}<span class="nocase">{a.label.slice(i + 2)}</span></Fragment>; })()}</p>
+      <div class="axis-track">
+        <span class="axis-line" aria-hidden="true"></span>
+        {a.ticks.map(([v, l]) => <span class="tick" style={`--x:${pos(a, v).toFixed(4)}`} aria-hidden="true">{l}</span>)}
+        {groups.map((g, gi) => (
+          <span class:list={['mk', { ours: g.ds.some((d) => d.ours), none: g.none, below: gi % 2 === 1, 'at-l': g.x < 0.1, 'at-r': g.x > 0.9, 'tip-l': g.x < 0.34, 'tip-r': g.x > 0.66 }]} style={`--x:${g.x.toFixed(4)}`}>
+            <button type="button" class="mk-dot" aria-describedby={`tip-${a.key}-${gi}`}>
+              <span class="sr-only">{g.ds.map(short).join(', ')}: {g.ds.map(a.show).join('; ')}</span>
+            </button>
+            <span class="mk-name" aria-hidden="true">{g.ds.map(short).join(' · ')}</span>
+            <span class="mk-tip" role="tooltip" id={`tip-${a.key}-${gi}`}>
+              {g.ds.map((d) => (
+                <span>{short(d)}: {a.show(d)}{!d.ours && <span class="fn"> [{srcNo.get(d.id)!.join(', ')}]</span>}</span>
+              ))}
+            </span>
+          </span>
+        ))}
+      </div>
+    </div>
+  ))}
+  <figcaption>
+    <ol class="sources">
+      {sources.map(({ d, s, k }) => <li id={`src-${k}`}><span>{k}</span> <ExtLink href={s.url}>{s.label}</ExtLink></li>)}
+    </ol>
+    <p class="fine sources-meta">{C.sourcesLine} {C.checked} {CHECKED[lang]}. {C.rateNote}: 1{N}€ = {nf(USD_PER_EUR, 4)}{N}USD ({RATE_DATE[lang]}).</p>
+  </figcaption>
+</figure>

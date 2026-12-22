@@ -1,0 +1,16 @@
+---
+// Ikony 16 × 16, obrys 1,5 px w kolorze tekstu. Jedno źródło dla całej strony
+// (strzałka w przyciskach, ↗ przy linkach zewnętrznych, motyw, akordeon).
+export type IconName = 'arrow-right' | 'arrow-up-right' | 'sun' | 'moon' | 'auto' | 'plus';
+interface Props { name: IconName; class?: string; size?: number }
+const { name, class: cls, size = 16 } = Astro.props;
+const PATHS: Record<IconName, string> = {
+  'arrow-right': '<path d="M2.75 8h10.5M9 3.75 13.25 8 9 12.25"/>',
+  'arrow-up-right': '<path d="M4.25 11.75 11.5 4.5M5.5 4.25h6.25v6.25"/>',
+  sun: '<circle cx="8" cy="8" r="2.75"/><path d="M8 1.25v1.5M8 13.25v1.5M1.25 8h1.5M13.25 8h1.5M3.23 3.23l1.06 1.06M11.71 11.71l1.06 1.06M3.23 12.77l1.06-1.06M11.71 4.29l1.06-1.06"/>',
+  moon: '<path d="M13.25 9.9A5.6 5.6 0 0 1 6.1 2.75a5.6 5.6 0 1 0 7.15 7.15z"/>',
+  auto: '<circle cx="8" cy="8" r="5.75"/><path d="M8 2.25a5.75 5.75 0 0 1 0 11.5z" fill="currentColor" stroke="none"/>',
+  plus: '<path d="M8 2.75v10.5M2.75 8h10.5"/>',
+};
+---
+<svg class:list={['ico', cls]} width={size} height={size} viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" set:html={PATHS[name]} />

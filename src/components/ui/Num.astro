@@ -1,0 +1,8 @@
+---
+// Wartość z jednostką: jednostka (po wąskiej twardej spacji U+202F) przygaszona,
+// cyfry o stałej szerokości. „0,1 Hz – 200 kHz” → 0,1 <u>Hz</u> – 200 <u>kHz</u>.
+interface Props { text: string; class?: string; [attr: string]: unknown }
+const { text, class: cls, ...rest } = Astro.props;
+const parts = text.split(/(\u202f[^\s\u202f–…·,;)]+)/).filter(Boolean);
+---
+<span class:list={['num', cls]} {...rest}>{parts.map((p) => (p.startsWith('\u202f') ? <Fragment>{'\u202f'}<span class="u">{p.slice(1)}</span></Fragment> : p))}</span>

@@ -14,6 +14,28 @@ const N = '\u202f';
 
 export interface Source { label: string; url: string }
 
+/**
+ * Kurs referencyjny EBC: 1 EUR = 1,0704 USD (18.12.2026).
+ * https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/eurofxref-graph-usd.en.html – sprawdzone 2026-12-20
+ * Służy tylko do wspólnej osi cen na wykresie; w tabeli zostają ceny w walucie producenta.
+ */
+export const USD_PER_EUR = 1.0704;
+export const RATE_DATE = { pl: '18.12.2026', en: '2026-12-18' } as const;
+
+/** Wartości liczbowe do wykresu na osiach (z tych samych źródeł co tekst). */
+export interface Num {
+  /** cena w EUR (po przeliczeniu z USD, jeśli trzeba) */
+  priceEur: number;
+  /** cena tak, jak podaje producent */
+  priceNative: string;
+  /** górna częstotliwość EIS w Hz, null = brak EIS */
+  eisMaxHz: number | null;
+  /** największy |E| w V */
+  potentialV: number;
+  /** największy |I| w A */
+  currentA: number;
+}
+
 export interface Device {
   id: string;
   name: string;
@@ -28,6 +50,7 @@ export interface Device {
   software: L;
   openness: L;
   maturity: L;
+  num: Num;
   ours?: boolean;
 }
 
@@ -51,6 +74,7 @@ export const OURS: Device = {
   },
   openness: { pl: 'aplikacja MIT, otwarty protokół', en: 'MIT-licensed app, open protocol' },
   maturity: { pl: 'prototyp, testy w styczniu 2027', en: 'prototype, tests in January 2027' },
+  num: { priceEur: PRICE.amount, priceNative: `${PRICE.amount}${N}€`, eisMaxHz: 200_000, potentialV: 1, currentA: 0.003 },
 };
 
 export const COMPETITORS: Device[] = [
@@ -75,6 +99,8 @@ export const COMPETITORS: Device[] = [
     openness: { pl: 'otwarty sprzęt i kod (certyfikat OSHWA)', en: 'open hardware and code (OSHWA certified)' },
     // https://iorodeo.com/products/rodeostat – produkt w sprzedaży od lat (przewodnik z 2022 r.) – sprawdzone 2026-12-20
     maturity: { pl: 'sprzedawany od lat', en: 'on sale for years' },
+    // wartości z komentarzy wyżej; cena przeliczona kursem USD_PER_EUR
+    num: { priceEur: 240 / USD_PER_EUR, priceNative: `240${N}USD`, eisMaxHz: null, potentialV: 10, currentA: 0.001 },
   },
   {
     id: 'ossila',
@@ -97,6 +123,8 @@ export const COMPETITORS: Device[] = [
     openness: { pl: 'zamknięty', en: 'closed' },
     // https://www.ossila.com/products/potentiostat – produkt komercyjny w sprzedaży – sprawdzone 2026-12-20
     maturity: { pl: 'produkt komercyjny', en: 'commercial product' },
+    // wartości z komentarzy wyżej (cena samego przyrządu T2006A1); cena przeliczona kursem USD_PER_EUR
+    num: { priceEur: 2100 / USD_PER_EUR, priceNative: `2100${N}USD`, eisMaxHz: null, potentialV: 7.5, currentA: 0.2 },
   },
   {
     id: 'sensit',
@@ -126,6 +154,8 @@ export const COMPETITORS: Device[] = [
     openness: { pl: 'zamknięty, skrypty MethodSCRIPT', en: 'closed, MethodSCRIPT scripting' },
     // https://www.palmsens.com/potentiostat/economical-potentiostat/ – produkt komercyjny w sprzedaży – sprawdzone 2026-12-20
     maturity: { pl: 'produkt komercyjny', en: 'commercial product' },
+    // wartości z komentarzy wyżej; |E| maks. = 2 V (zakres −1,7 … +2 V)
+    num: { priceEur: 890, priceNative: `890${N}€`, eisMaxHz: 200_000, potentialV: 2, currentA: 0.003 },
   },
 ];
 

@@ -9,13 +9,16 @@ export type Lang = 'pl' | 'en';
 /** Wąska twarda spacja: „10 kΩ” nie rozdzieli się na końcu linii. */
 const N = '\u202f';
 
-export type Wave = 'eis' | 'cv' | 'lsv' | 'dpv' | 'swv' | 'ca' | 'ocp';
+import type { PartKey } from '../data/board';
+import type { TechCode } from '../data/techniques';
 
-interface Tech { code: string; wave: Wave; name: string; params: string[] }
+interface Tech { code: TechCode; name: string; params: string[] }
 /** Wiersz specyfikacji: parametr, warunki, wartość (monospace), jednostka. */
 interface SpecRow { name: string; cond?: string; value: string; unit?: string; note?: number }
 interface SpecGroup { title: string; rows: SpecRow[] }
-interface Faq { q: string; a: string; list?: { strong: string; text: string }[] }
+/** status: odpowiedź poprzedza pełne zdanie o stanie projektu (STATUS w config.ts) */
+interface Faq { q: string; a: string; list?: { strong: string; text: string }[]; status?: true }
+type Axis = [x: string, y: string];
 
 export interface Content {
   htmlLang: string;
@@ -23,38 +26,20 @@ export interface Content {
   dateLocale: string;
   meta: { title: string; description: string; ogImageAlt: string };
   doc: { kind: string; rev: string; edition: string };
-  nav: { label: string; items: { id: string; label: string }[]; app: string; switchLang: string; theme: string; themeNames: { auto: string; light: string; dark: string }; skip: string };
-  hero: {
-    label: string;
-    h1: string;
-    lead: string;
-    keyTitle: string;
-    key: { k: string; v: string }[];
-    demo: string;
-    app: string;
-    demoNote: string;
-    fig: string;
-    figTitle: string;
-    figCaption: string;
-    figAlt: string;
-    axisX: string;
-    axisY: string;
-    tab: string;
-    tabTitle: string;
-    readout: { title: string; f: string; re: string; im: string; replay: string };
-    figNote: string;
-  };
-  signal: { start: string; scopes: Record<'about' | 'build' | 'steps' | 'tech' | 'specs' | 'compare', string> };
-  build: { label: string; h2: string; lead: string; counter: string; parts: Record<'afe' | 'mcu' | 'flash' | 'usb' | 'de9' | 'de15', { name: string; text: string }>; boardAlt: string; placeholder: string };
-  statusLabel: string;
-  about: { label: string; h2: string; lead: string; items: { title: string; text: string }[] };
-  tech: { label: string; h2: string; lead: string; colWave: string; colTech: string; colParams: string; items: Tech[]; scripts: string };
+  nav: { label: string; items: { id: string; label: string }[]; app: string; openApp: string; switchLang: string; langLabel: string; menu: string; theme: string; themeNames: { auto: string; light: string; dark: string }; skip: string; status: string };
+  hero: { h1: string; leadA: string; leadB: string; demo: string; stageAlt: string };
+  about: { kicker: string; h2: string; lead: string; fig: string; figNote: string; figAlt: string; axisX: string; axisY: string; readout: { f: string; re: string; im: string }; uses: { title: string; text: string }[] };
+  build: { kicker: string; h2: string; lead: string; parts: Record<PartKey, { name: string; text: string }>; placeholder: string; stageAlt: string };
+  steps: { kicker: string; h2: string; items: { title: string; text: string }[]; shotAlt: [string, string]; shotNote: string };
+  tech: { kicker: string; h2: string; lead: string; tabsLabel: string; note: string; items: Tech[]; axes: Record<TechCode, { exc: Axis; resp: Axis }>; handle: { label: string; help: string } };
+  numbers: { kicker: string; h2: string; lead: string; items: { value: string; label: string }[]; more: string };
   specs: { label: string; h2: string; lead: string; colParam: string; colCond: string; colValue: string; colUnit: string; groups: SpecGroup[]; notes: string[] };
-  figures: { label: string; h2: string; lead: string; pending: string; items: { title: string; caption: string }[] };
-  compare: { label: string; h2: string; lead: string; caption: string; scrollHint: string; oursName: string; sourcesTitle: string; checked: string; pricesNote: string; picks: { strong: string; text: string }[] };
-  price: { label: string; h2: string; priceTitle: string; kitTitle: string; colPos: string; colItem: string; colQty: string; noElectrodes: string; listH3: string; listLead: string; listButton: string; listSubject: string; listNote: string };
+  compare: { kicker: string; h2: string; lead: string; axes: { price: string; eis: string; potential: string; current: string }; noEis: string; oursName: string; sourcesLine: string; checked: string; rateNote: string; showTable: string; caption: string; scrollHint: string; sourcesTitle: string; pricesNote: string; picks: { strong: string; text: string }[] };
+  /** Karta produktu w scenie bocznej: linia zmienia się z sekcją (wartości z config.ts i comparison.ts). */
+  scene: { label: string; eisTo: string; browser: string; steps: string; techWord: string; withEis: string; source: string };
+  price: { kicker: string; h2: string; note2: string; kitTitle: string; noElectrodes: string; electrodesQ: string; list: string; listSubject: string; listNote: string; author: string };
   faq: { label: string; h2: string; items: Faq[] };
-  colophon: { title: string; author: string; contact: string; app: string; guide: string; licences: string; licencesText: string; fontLicence: string; edition: string; editionText: string };
+  colophon: { title: string; author: string; contact: string; app: string; guide: string; licences: string; licencesText: string; fontLicences: [string, string]; edition: string; editionText: string };
   notFound: { title: string; h1: string; text: string; home: string };
 }
 
@@ -85,95 +70,110 @@ const RAW: Record<Lang, Content> = {
     nav: {
       label: 'Spis treści',
       items: [
-        { id: 'about', label: 'Opis' },
         { id: 'build', label: 'Budowa' },
         { id: 'tech', label: 'Techniki' },
-        { id: 'specs', label: 'Specyfikacja' },
-        { id: 'figures', label: 'Ryciny' },
+        { id: 'numbers', label: 'Specyfikacja' },
         { id: 'compare', label: 'Porównanie' },
         { id: 'price', label: 'Cena' },
-        { id: 'faq', label: 'Pytania' },
       ],
       app: 'Aplikacja',
+      openApp: 'Otwórz aplikację',
       switchLang: 'English version',
+      langLabel: 'Język',
+      menu: 'Menu',
       theme: 'Motyw',
       themeNames: { auto: 'auto', light: 'jasny', dark: 'ciemny' },
       skip: 'Przejdź do treści',
+      status: 'Prototyp rev A · testy w\u00a0styczniu 2027',
     },
     hero: {
-      label: '01 — Pomiar na żywo',
       h1: 'Tani potencjostat z EIS. Mierzy w\u00a0przeglądarce.',
-      lead: 'Płytka USB-C do woltamperometrii i spektroskopii impedancyjnej. Mierzysz w Chrome, bez instalacji i bez konta.',
-      keyTitle: 'Najważniejsze parametry',
-      key: [
-        { k: 'EIS', v: `0,1${N}Hz – 200${N}kHz` },
-        { k: 'Potencjał', v: `±1000${N}mV` },
-        { k: 'Prąd', v: `±3${N}mA, 26 zakresów` },
-        { k: 'Techniki', v: 'CV LSV DPV SWV CA OCP EIS' },
-        { k: 'Złącze', v: 'USB-C, Web Serial' },
-      ],
+      leadA: `Woltamperometria i EIS do 200${N}kHz przez USB-C, bez instalacji. Dla laboratoriów, uczelni i pracowni,`,
+      leadB: '.',
       demo: 'Wypróbuj demo',
-      app: 'Otwórz aplikację',
-      demoNote: 'Demo działa w każdej przeglądarce, bez płytki.',
+      stageAlt: 'Płytka potencjostatu: AD5941, RP2040, USB-C, złącza DE-9 i DE-15 HD',
+    },
+    about: {
+      kicker: 'Co to jest',
+      h2: 'Potencjostat zadaje napięcie i mierzy prąd',
+      lead: 'Z kształtu prądu odczytasz stężenie, korozję albo stan powłoki.',
       fig: 'Rys. 1',
-      figTitle: 'Wykres Nyquista celki Randlesa',
-      figCaption: `R_s = 100${N}Ω, R_ct = 10${N}kΩ, C_dl = 100${N}nF; 100${N}kHz → 1${N}Hz, 10 punktów na dekadę. Model z trybu demo aplikacji, nie pomiar z płytki.`,
+      figNote: 'Celka Randlesa z trybu demo, nie pomiar z płytki.',
       figAlt: `Wykres Nyquista: półokrąg od 100${N}Ω do 10,1${N}kΩ, największa wartość −Z″ ok. 5${N}kΩ przy 159${N}Hz`,
       axisX: `Z′ / kΩ`,
       axisY: `−Z″ / kΩ`,
-      tab: 'Tab. 1',
-      tabTitle: 'Wybrane punkty widma z rys. 1',
-      figNote: 'Model z trybu demo aplikacji, nie pomiar z płytki.',
-      readout: { title: 'Odczyt', f: 'f', re: 'Z′', im: '−Z″', replay: 'Zmierz jeszcze raz' },
-    },
-    signal: {
-      start: 'sygnał → WE',
-      scopes: { about: 'E(t) · skok potencjału', build: 'AD5941 · sinus EIS', steps: 'USB · dane', tech: 'CV · trójkąt', specs: `DAC · krok 0,54${N}mV`, compare: 'skala log' },
+      readout: { f: 'f', re: 'Z′', im: '−Z″' },
+      uses: [
+        { title: 'Czujniki', text: 'glukoza, metale ciężkie, biosensory' },
+        { title: 'Korozja', text: 'powłoki i elektrody w EIS' },
+        { title: 'Dydaktyka', text: 'sztuczna celka w zestawie' },
+      ],
     },
     build: {
-      label: '02 — Budowa',
-      h2: 'Co jest w środku',
-      lead: 'Sześć elementów, które robią cały pomiar. Przewiń, żeby rozłożyć płytkę.',
-      counter: 'Element',
-      boardAlt: 'Płytka z góry: AD5941, RP2040, flash, USB-C, złącza DE-9 i DE-15 HD',
-      placeholder: 'Model zastępczy, wymiary przybliżone – render z KiCada wkrótce.',
+      kicker: 'Budowa',
+      h2: 'W środku: AD5941 i RP2040',
+      lead: 'Sześć części robi cały pomiar.',
+      placeholder: 'Model zastępczy – render z KiCada wkrótce.',
+      stageAlt: 'Płytka rozłożona na części z numerami 1–6',
       parts: {
-        afe: { name: 'AD5941', text: 'Analogowy front-end: potencjostat i EIS do 200 kHz w jednym układzie.' },
-        mcu: { name: 'RP2040', text: 'Mikrokontroler: prowadzi pomiar i rozmawia z komputerem przez USB.' },
-        flash: { name: 'Flash 16 MB', text: 'Firmware i kalibracja zakresów prądu.' },
-        usb: { name: 'USB-C', text: 'Zasilanie i dane; bezpiecznik 500 mA, ochrona ESD.' },
-        de9: { name: 'DE-9', text: 'Elektrody: pracująca (WE), odniesienia (RE), pomocnicza (CE).' },
-        de15: { name: 'DE-15 HD', text: 'Rozszerzenia: 4 × AIN, 4 × AFE, I²C, 3,3 V z aplikacji.' },
+        afe: { name: 'AD5941', text: 'potencjostat i EIS w jednym układzie' },
+        mcu: { name: 'RP2040', text: 'prowadzi pomiar, rozmawia przez USB' },
+        flash: { name: `Flash 16${N}MB`, text: 'firmware i kalibracja zakresów' },
+        usb: { name: 'USB-C', text: `zasilanie i dane, bezpiecznik 500${N}mA` },
+        de9: { name: 'DE-9', text: 'elektrody WE, RE i CE' },
+        de15: { name: 'DE-15 HD', text: `rozszerzenia: AIN, I²C, 3,3${N}V` },
       },
     },
-    statusLabel: 'Status',
-    about: {
-      label: 'Opis',
-      h2: 'Potencjostat – co to jest i do czego służy',
-      lead: 'Potencjostat utrzymuje zadane napięcie elektrody pracującej względem elektrody odniesienia i mierzy prąd, który przy tym płynie. Z kształtu krzywej prądu odczytasz stężenie substancji, szybkość korozji albo stan powłoki.',
+    steps: {
+      kicker: 'Start',
+      h2: 'Pomiar w trzech krokach, bez instalacji',
       items: [
-        { title: 'Czujniki i analityka', text: 'Elektrody sitodrukowane, glukoza, metale ciężkie metodą DPV i SWV, biosensory impedancyjne.' },
-        { title: 'Materiały i korozja', text: `EIS powłok i elektrod od 0,1${N}Hz do 200${N}kHz, potencjał obwodu otwartego, chronoamperometria.` },
-        { title: 'Dydaktyka i laboratorium domowe', text: `Sztuczna celka z rezystorem 10${N}kΩ i obwodem Randlesa pokazuje od razu, czy pomiar ma sens.` },
+        { title: 'Podłącz USB-C', text: 'Płytka zgłasza się jako port szeregowy. Bez sterowników.' },
+        { title: 'Otwórz aplikację w Chrome', text: 'Kliknij „Połącz”, wybierz port i technikę.' },
+        { title: 'Naciśnij Start', text: 'Wykres rośnie na żywo. Zapis do CSV i PNG.' },
       ],
+      shotAlt: ['Panel techniki w aplikacji: wybrana spektroskopia impedancyjna (EIS), gotowe ustawienie „Test: celka Randlesa” i parametry pomiaru', 'Gotowy wykres EIS w aplikacji: półokrąg na wykresie Nyquista i krzywe Bodego'],
+      shotNote: 'Zrzuty z trybu demo.',
     },
     tech: {
-      label: 'Techniki',
-      h2: 'Techniki pomiarowe: woltamperometria i EIS',
-      lead: 'Siedem technik w firmware, każda z wykresem na żywo w aplikacji.',
-      colWave: 'Przebieg',
-      colTech: 'Technika',
-      colParams: 'Zakres parametrów',
+      kicker: 'Techniki',
+      h2: 'Siedem technik, od CV po EIS',
+      lead: 'U góry zadany przebieg, na dole typowa odpowiedź.',
+      tabsLabel: 'Technika',
+      note: 'Kształty poglądowe z symulacji, nie pomiary.',
+      handle: { label: 'Uchwyt półokręgu: R_ct i C_dl', help: 'Strzałki w lewo i w prawo zmieniają R_ct, w górę i w dół C_dl.' },
+      axes: {
+        EIS: { exc: ['t', 'E'], resp: ['Z′', '−Z″'] },
+        CV: { exc: ['t', 'E'], resp: ['E', 'I'] },
+        LSV: { exc: ['t', 'E'], resp: ['E', 'I'] },
+        DPV: { exc: ['t', 'E'], resp: ['E', 'ΔI'] },
+        SWV: { exc: ['t', 'E'], resp: ['E', 'ΔI'] },
+        CA: { exc: ['t', 'E'], resp: ['t', 'I'] },
+        OCP: { exc: ['t', 'I = 0'], resp: ['t', 'E'] },
+      },
       items: [
-        { code: 'EIS', wave: 'eis', name: 'Spektroskopia impedancyjna', params: [`0,1${N}Hz – 200${N}kHz`, `1–50 pkt/dekadę, ≤${N}128 pkt`, `AC 1–100${N}mV rms`] },
-        { code: 'CV', wave: 'cv', name: 'Woltamperometria cykliczna', params: [`±1000${N}mV`, `krok 0,54–100${N}mV`, 'do 100 cykli'] },
-        { code: 'LSV', wave: 'lsv', name: 'Woltamperometria liniowa', params: [`±1000${N}mV`, `czas kroku 2${N}ms – 60${N}s`] },
-        { code: 'DPV', wave: 'dpv', name: 'Woltamperometria pulsowa różnicowa', params: [`impuls ±0,54–250${N}mV`, `czas impulsu 2–1000${N}ms`] },
-        { code: 'SWV', wave: 'swv', name: 'Woltamperometria fali prostokątnej', params: [`amplituda 0,54–250${N}mV`, `częstotliwość ≤${N}250${N}Hz`] },
-        { code: 'CA', wave: 'ca', name: 'Chronoamperometria', params: ['do 8 kroków potencjału', `próbkowanie od 2${N}ms`] },
-        { code: 'OCP', wave: 'ocp', name: 'Potencjał obwodu otwartego', params: ['bez prądu przez celkę', `próbkowanie 2${N}ms – 60${N}s`] },
+        { code: 'EIS', name: 'Spektroskopia impedancyjna', params: [`0,1${N}Hz – 200${N}kHz`, `≤${N}128 pkt`, `AC 1–100${N}mV`] },
+        { code: 'CV', name: 'Woltamperometria cykliczna', params: [`±1000${N}mV`, `krok od 0,54${N}mV`, '≤ 100 cykli'] },
+        { code: 'LSV', name: 'Woltamperometria liniowa', params: [`±1000${N}mV`, `krok 2${N}ms – 60${N}s`] },
+        { code: 'DPV', name: 'Pulsowa różnicowa', params: [`impuls 0,54–250${N}mV`, `2–1000${N}ms`] },
+        { code: 'SWV', name: 'Fali prostokątnej', params: [`0,54–250${N}mV`, `≤${N}250${N}Hz`] },
+        { code: 'CA', name: 'Chronoamperometria', params: ['≤ 8 kroków', `od 2${N}ms`] },
+        { code: 'OCP', name: 'Potencjał obwodu otwartego', params: ['bez prądu', `2${N}ms – 60${N}s`] },
       ],
-      scripts: 'Własne skrypty: protokół JSON Lines przez USB i program potctl w Pythonie (Windows, Linux).',
+    },
+    numbers: {
+      kicker: 'Specyfikacja',
+      h2: `EIS do 200${N}kHz, prąd do ±3${N}mA`,
+      lead: 'Granice z firmware 0.1.0. Zmierzoną dokładność podamy po testach.',
+      items: [
+        { value: `0,1${N}Hz – 200${N}kHz`, label: 'zakres EIS' },
+        { value: `±1${N}V`, label: 'potencjał' },
+        { value: `±3${N}mA`, label: 'prąd' },
+        { value: `0,54${N}mV`, label: 'krok potencjału' },
+        { value: '26', label: 'zakresów prądu' },
+        { value: '7', label: 'technik' },
+      ],
+      more: 'Pełna specyfikacja',
     },
     specs: {
       label: 'Specyfikacja',
@@ -234,47 +234,47 @@ const RAW: Record<Lang, Content> = {
         'Aplikacja na licencji MIT. Firefox i Safari nie mają Web Serial; tryb demo działa w każdej przeglądarce.',
       ],
     },
-    figures: {
-      label: 'Ryciny',
-      h2: 'Zdjęcia płytki',
-      lead: 'Płytki rev A są w produkcji. Zdjęcia uzupełnimy w styczniu 2027.',
-      pending: 'Zdjęcie w przygotowaniu',
-      items: [
-        { title: 'Rys. 2', caption: 'Płytka rev A, widok z góry. Zdjęcie: styczeń 2027.' },
-        { title: 'Rys. 3', caption: 'Złącza: USB-C, DE-9 (elektrody), DE-15 HD (rozszerzenia). Zdjęcie: styczeń 2027.' },
-        { title: 'Rys. 4', caption: `Sztuczna celka: 10${N}kΩ i obwód Randlesa. Zdjęcie: styczeń 2027.` },
-      ],
-    },
     compare: {
-      label: 'Porównanie',
-      h2: 'Uczciwe porównanie z innymi potencjostatami',
-      lead: 'Każdy z tych przyrządów wygrywa w czymś innym.',
+      kicker: 'Porównanie',
+      h2: 'Najtańszy z EIS w tym zestawieniu',
+      lead: 'Ceny i zakresy ze stron producentów. Każdy wygrywa w czymś innym.',
+      axes: { price: 'Cena, €', eis: 'EIS do, Hz', potential: 'Potencjał, ±V', current: 'Prąd, ±mA' },
+      noEis: 'bez EIS',
+      oursName: 'Ten potencjostat',
+      sourcesLine: 'Źródła',
+      checked: 'sprawdzone',
+      rateNote: 'USD → € kursem EBC',
+      showTable: 'Pokaż tabelę',
       caption: 'Porównanie potencjostatów: cena, EIS, zakresy, oprogramowanie',
       scrollHint: 'Tabela przewija się w poziomie →',
-      oursName: 'Ten potencjostat',
       sourcesTitle: 'Źródła',
-      checked: 'sprawdzone',
       pricesNote: 'Ceny konkurencji są bez VAT, tak jak podają je producenci. Nasza cena jest końcowa: sprzedawca jest zwolniony z VAT.',
       picks: [
-        { strong: 'Ossila', text: 'jeśli potrzebujesz dużych prądów i napięć: baterie, elektroliza, ogniwa.' },
-        { strong: 'Sensit Smart', text: 'jeśli potrzebujesz sprawdzonego przyrządu z kalibracją i wsparciem producenta.' },
-        { strong: 'Rodeostat', text: 'jeśli chcesz w pełni otwarty sprzęt i nie potrzebujesz EIS.' },
+        { strong: 'Ossila', text: 'duże prądy i napięcia: baterie.' },
+        { strong: 'Sensit Smart', text: 'kalibracja i wsparcie producenta.' },
+        { strong: 'Rodeostat', text: 'otwarty sprzęt, bez EIS.' },
       ],
     },
+    scene: {
+      label: 'Produkt',
+      eisTo: 'EIS do',
+      browser: 'obsługa z\u00a0przeglądarki',
+      steps: 'USB-C, bez sterowników · aplikacja w\u00a0Chrome lub Edge',
+      techWord: 'technik',
+      withEis: 'z\u00a0EIS',
+      source: 'źródło',
+    },
     price: {
-      label: 'Cena',
-      h2: 'Cena i zamówienie',
-      priceTitle: 'Cena',
-      kitTitle: 'Skład zestawu',
-      colPos: 'Poz.',
-      colItem: 'Opis',
-      colQty: 'Szt.',
-      noElectrodes: 'Elektrod nie dołączamy: pasuje każda celka trójelektrodowa (pytanie 9.3).',
-      listH3: 'Lista zainteresowanych',
-      listLead: 'Napisz, do czego chcesz użyć potencjostatu. Damy znać, gdy płytki będą gotowe do sprzedaży.',
-      listButton: 'Zapisz się mailem',
+      kicker: 'Cena i zestaw',
+      h2: 'Cały zestaw',
+      note2: '',
+      kitTitle: 'W zestawie',
+      noElectrodes: 'Elektrod nie dołączamy: pasuje każda celka trójelektrodowa.',
+      electrodesQ: 'Jakie elektrody pasują?',
+      list: 'Zapisz się na listę',
       listSubject: 'Potencjostat AD5941: lista zainteresowanych',
-      listNote: 'Przycisk otwiera program pocztowy. Strona niczego nie zapisuje.',
+      listNote: 'Otwiera program pocztowy. Strona niczego nie zapisuje.',
+      author: 'Projekt i kontakt',
     },
     faq: {
       label: 'Pytania',
@@ -294,7 +294,7 @@ const RAW: Record<Lang, Content> = {
         { q: 'Czym różni się od droższych potencjostatów?', a: `Ma mniejszy zakres potencjału (±1${N}V) i prądu (±3${N}mA). Do czujników i EIS to zwykle wystarcza, do baterii i elektrolizy nie.` },
         { q: 'Czy cena zawiera VAT?', a: 'Podana cena jest końcowa. Sprzedawca jest zwolniony z VAT, więc nic do niej nie dochodzi poza ewentualną wysyłką.' },
         { q: 'Czy mogę sterować nim z własnego programu?', a: 'Tak. Płytka jest wirtualnym portem szeregowym i mówi tekstowym protokołem JSON Lines. Do tego jest program potctl w Pythonie.' },
-        { q: 'Kiedy będzie można kupić?', a: 'Pierwsze płytki przychodzą w styczniu 2027. Po testach otworzymy sprzedaż, najpierw dla osób z listy zainteresowanych.' },
+        { q: 'Kiedy będzie można kupić?', a: 'Po testach otworzymy sprzedaż, najpierw dla osób z listy zainteresowanych.', status: true },
       ],
     },
     colophon: {
@@ -304,8 +304,8 @@ const RAW: Record<Lang, Content> = {
       app: 'Aplikacja',
       guide: 'Instrukcja',
       licences: 'Licencje',
-      licencesText: 'Aplikacja: MIT. Krój: IBM Plex (SIL OFL 1.1), podzbiór jako Karta Sans i Karta Mono.',
-      fontLicence: 'Tekst licencji OFL',
+      licencesText: 'Aplikacja: MIT. Kroje: Mona Sans i Monaspace Neon (GitHub, SIL OFL 1.1), przycięte jako Fala Sans i Fala Mono.',
+      fontLicences: ['Licencja Mona Sans', 'Licencja Monaspace'],
       edition: 'Wydanie',
       editionText: 'dane z firmware 0.1.0',
     },
@@ -326,95 +326,110 @@ const RAW: Record<Lang, Content> = {
     nav: {
       label: 'Contents',
       items: [
-        { id: 'about', label: 'Overview' },
         { id: 'build', label: 'Inside' },
         { id: 'tech', label: 'Techniques' },
-        { id: 'specs', label: 'Specifications' },
-        { id: 'figures', label: 'Figures' },
+        { id: 'numbers', label: 'Specs' },
         { id: 'compare', label: 'Comparison' },
         { id: 'price', label: 'Price' },
-        { id: 'faq', label: 'Questions' },
       ],
       app: 'App',
+      openApp: 'Open the app',
       switchLang: 'Wersja polska',
+      langLabel: 'Language',
+      menu: 'Menu',
       theme: 'Theme',
       themeNames: { auto: 'auto', light: 'light', dark: 'dark' },
       skip: 'Skip to content',
+      status: 'Prototype rev A · testing in January 2027',
     },
     hero: {
-      label: '01 — Live measurement',
       h1: 'Low-cost potentiostat with EIS. Measures in your browser.',
-      lead: 'A USB-C board for voltammetry and impedance spectroscopy. You measure in Chrome – nothing to install, no account.',
-      keyTitle: 'Key parameters',
-      key: [
-        { k: 'EIS', v: `0.1${N}Hz – 200${N}kHz` },
-        { k: 'Potential', v: `±1000${N}mV` },
-        { k: 'Current', v: `±3${N}mA, 26 ranges` },
-        { k: 'Techniques', v: 'CV LSV DPV SWV CA OCP EIS' },
-        { k: 'Interface', v: 'USB-C, Web Serial' },
-      ],
+      leadA: `Voltammetry and EIS up to 200${N}kHz over USB-C, nothing to install. For labs, universities and makers,`,
+      leadB: '.',
       demo: 'Try the demo',
-      app: 'Open the app',
-      demoNote: 'The demo runs in any browser, no board needed.',
+      stageAlt: 'Potentiostat board: AD5941, RP2040, USB-C, DE-9 and DE-15 HD connectors',
+    },
+    about: {
+      kicker: 'What it is',
+      h2: 'A potentiostat sets voltage, measures current',
+      lead: 'The current’s shape reveals concentration, corrosion or a coating’s state.',
       fig: 'Fig. 1',
-      figTitle: 'Nyquist plot of a Randles cell',
-      figCaption: `R_s = 100${N}Ω, R_ct = 10${N}kΩ, C_dl = 100${N}nF; 100${N}kHz → 1${N}Hz, 10 points per decade. Model from the app’s demo mode, not a measurement from the board.`,
+      figNote: 'Randles cell from the demo mode, not a board measurement.',
       figAlt: `Nyquist plot: a semicircle from 100${N}Ω to 10.1${N}kΩ, largest −Z″ about 5${N}kΩ at 159${N}Hz`,
       axisX: `Z′ / kΩ`,
       axisY: `−Z″ / kΩ`,
-      tab: 'Table 1',
-      tabTitle: 'Selected points of the spectrum in Fig. 1',
-      figNote: 'Model from the app’s demo mode, not a board measurement.',
-      readout: { title: 'Reading', f: 'f', re: 'Z′', im: '−Z″', replay: 'Measure again' },
-    },
-    signal: {
-      start: 'signal → WE',
-      scopes: { about: 'E(t) · potential step', build: 'AD5941 · EIS sine', steps: 'USB · data', tech: 'CV · triangle', specs: `DAC · 0.54${N}mV step`, compare: 'log scale' },
+      readout: { f: 'f', re: 'Z′', im: '−Z″' },
+      uses: [
+        { title: 'Sensors', text: 'glucose, heavy metals, biosensors' },
+        { title: 'Corrosion', text: 'coatings and electrodes by EIS' },
+        { title: 'Teaching', text: 'dummy cell included' },
+      ],
     },
     build: {
-      label: '02 — Inside',
-      h2: 'What is inside',
-      lead: 'Six parts do the whole measurement. Scroll to take the board apart.',
-      counter: 'Part',
-      boardAlt: 'Board top view: AD5941, RP2040, flash, USB-C, DE-9 and DE-15 HD connectors',
-      placeholder: 'Placeholder model, approximate dimensions – KiCad render coming.',
+      kicker: 'Inside',
+      h2: 'Inside: AD5941 and RP2040',
+      lead: 'Six parts do the whole measurement.',
+      placeholder: 'Placeholder model – KiCad render coming.',
+      stageAlt: 'The board taken apart, parts numbered 1–6',
       parts: {
-        afe: { name: 'AD5941', text: 'Analog front end: potentiostat and EIS up to 200 kHz in one chip.' },
-        mcu: { name: 'RP2040', text: 'Microcontroller: runs the measurement and talks to the computer over USB.' },
-        flash: { name: '16 MB flash', text: 'Firmware and current-range calibration.' },
-        usb: { name: 'USB-C', text: 'Power and data; 500 mA fuse, ESD protection.' },
-        de9: { name: 'DE-9', text: 'Electrodes: working (WE), reference (RE), counter (CE).' },
-        de15: { name: 'DE-15 HD', text: 'Expansion: 4 × AIN, 4 × AFE, I²C, 3.3 V from the app.' },
+        afe: { name: 'AD5941', text: 'potentiostat and EIS in one chip' },
+        mcu: { name: 'RP2040', text: 'runs the measurement, talks USB' },
+        flash: { name: `16${N}MB flash`, text: 'firmware and range calibration' },
+        usb: { name: 'USB-C', text: `power and data, 500${N}mA fuse` },
+        de9: { name: 'DE-9', text: 'electrodes WE, RE and CE' },
+        de15: { name: 'DE-15 HD', text: `expansion: AIN, I²C, 3.3${N}V` },
       },
     },
-    statusLabel: 'Status',
-    about: {
-      label: 'Overview',
-      h2: 'What a potentiostat is and what it is for',
-      lead: 'A potentiostat holds the working electrode at a set potential against the reference electrode and measures the current that flows. The shape of the current curve tells you a concentration, a corrosion rate or the state of a coating.',
+    steps: {
+      kicker: 'Start',
+      h2: 'Measure in three steps, nothing to install',
       items: [
-        { title: 'Sensors and analysis', text: 'Screen-printed electrodes, glucose, heavy metals by DPV and SWV, impedance biosensors.' },
-        { title: 'Materials and corrosion', text: `EIS of coatings and electrodes from 0.1${N}Hz to 200${N}kHz, open circuit potential, chronoamperometry.` },
-        { title: 'Teaching and home labs', text: `A dummy cell with a 10${N}kΩ resistor and a Randles circuit shows at once whether a measurement makes sense.` },
+        { title: 'Plug in USB-C', text: 'Shows up as a serial port. No drivers.' },
+        { title: 'Open the app in Chrome', text: 'Click “Connect”, pick the port and a technique.' },
+        { title: 'Press Start', text: 'The plot grows live. Save CSV or PNG.' },
       ],
+      shotAlt: ['The technique panel of the app: impedance spectroscopy (EIS) chosen, the “Test: Randles cell” preset and the measurement parameters', 'A finished EIS plot in the app: a semicircle on the Nyquist plot and the Bode curves'],
+      shotNote: 'Screenshots from demo mode.',
     },
     tech: {
-      label: 'Techniques',
-      h2: 'Techniques: voltammetry and EIS',
-      lead: 'Seven techniques in the firmware, each with a live plot in the app.',
-      colWave: 'Waveform',
-      colTech: 'Technique',
-      colParams: 'Parameter range',
+      kicker: 'Techniques',
+      h2: 'Seven techniques, from CV to EIS',
+      lead: 'Top: the applied waveform. Bottom: a typical response.',
+      tabsLabel: 'Technique',
+      note: 'Illustrative shapes from simulation, not measurements.',
+      handle: { label: 'Semicircle handle: R_ct and C_dl', help: 'Left and right arrows change R_ct, up and down change C_dl.' },
+      axes: {
+        EIS: { exc: ['t', 'E'], resp: ['Z′', '−Z″'] },
+        CV: { exc: ['t', 'E'], resp: ['E', 'I'] },
+        LSV: { exc: ['t', 'E'], resp: ['E', 'I'] },
+        DPV: { exc: ['t', 'E'], resp: ['E', 'ΔI'] },
+        SWV: { exc: ['t', 'E'], resp: ['E', 'ΔI'] },
+        CA: { exc: ['t', 'E'], resp: ['t', 'I'] },
+        OCP: { exc: ['t', 'I = 0'], resp: ['t', 'E'] },
+      },
       items: [
-        { code: 'EIS', wave: 'eis', name: 'Impedance spectroscopy', params: [`0.1${N}Hz – 200${N}kHz`, `1–50 pts/decade, ≤${N}128 pts`, `AC 1–100${N}mV rms`] },
-        { code: 'CV', wave: 'cv', name: 'Cyclic voltammetry', params: [`±1000${N}mV`, `step 0.54–100${N}mV`, 'up to 100 cycles'] },
-        { code: 'LSV', wave: 'lsv', name: 'Linear sweep voltammetry', params: [`±1000${N}mV`, `step time 2${N}ms – 60${N}s`] },
-        { code: 'DPV', wave: 'dpv', name: 'Differential pulse voltammetry', params: [`pulse ±0.54–250${N}mV`, `pulse time 2–1000${N}ms`] },
-        { code: 'SWV', wave: 'swv', name: 'Square wave voltammetry', params: [`amplitude 0.54–250${N}mV`, `frequency ≤${N}250${N}Hz`] },
-        { code: 'CA', wave: 'ca', name: 'Chronoamperometry', params: ['up to 8 potential steps', `sampling from 2${N}ms`] },
-        { code: 'OCP', wave: 'ocp', name: 'Open circuit potential', params: ['no current through the cell', `sampling 2${N}ms – 60${N}s`] },
+        { code: 'EIS', name: 'Impedance spectroscopy', params: [`0.1${N}Hz – 200${N}kHz`, `≤${N}128 pts`, `AC 1–100${N}mV`] },
+        { code: 'CV', name: 'Cyclic voltammetry', params: [`±1000${N}mV`, `step from 0.54${N}mV`, '≤ 100 cycles'] },
+        { code: 'LSV', name: 'Linear sweep voltammetry', params: [`±1000${N}mV`, `step 2${N}ms – 60${N}s`] },
+        { code: 'DPV', name: 'Differential pulse', params: [`pulse 0.54–250${N}mV`, `2–1000${N}ms`] },
+        { code: 'SWV', name: 'Square wave', params: [`0.54–250${N}mV`, `≤${N}250${N}Hz`] },
+        { code: 'CA', name: 'Chronoamperometry', params: ['≤ 8 steps', `from 2${N}ms`] },
+        { code: 'OCP', name: 'Open circuit potential', params: ['no current', `2${N}ms – 60${N}s`] },
       ],
-      scripts: 'Your own scripts: a JSON Lines protocol over USB and the potctl Python tool (Windows, Linux).',
+    },
+    numbers: {
+      kicker: 'Specs',
+      h2: `EIS to 200${N}kHz, current to ±3${N}mA`,
+      lead: 'Limits from firmware 0.1.0. Measured accuracy will follow the tests.',
+      items: [
+        { value: `0.1${N}Hz – 200${N}kHz`, label: 'EIS range' },
+        { value: `±1${N}V`, label: 'potential' },
+        { value: `±3${N}mA`, label: 'current' },
+        { value: `0.54${N}mV`, label: 'potential step' },
+        { value: '26', label: 'current ranges' },
+        { value: '7', label: 'techniques' },
+      ],
+      more: 'Full specifications',
     },
     specs: {
       label: 'Specifications',
@@ -475,47 +490,47 @@ const RAW: Record<Lang, Content> = {
         'The app is MIT-licensed. Firefox and Safari lack Web Serial; the demo mode runs in any browser.',
       ],
     },
-    figures: {
-      label: 'Figures',
-      h2: 'Board photos',
-      lead: 'The rev A boards are being made. Photos will follow in January 2027.',
-      pending: 'Photo in preparation',
-      items: [
-        { title: 'Fig. 2', caption: 'Board rev A, top view. Photo: January 2027.' },
-        { title: 'Fig. 3', caption: 'Connectors: USB-C, DE-9 (electrodes), DE-15 HD (expansion). Photo: January 2027.' },
-        { title: 'Fig. 4', caption: `Dummy cell: 10${N}kΩ and a Randles circuit. Photo: January 2027.` },
-      ],
-    },
     compare: {
-      label: 'Comparison',
-      h2: 'An honest comparison with other potentiostats',
-      lead: 'Each of these instruments wins at something different.',
+      kicker: 'Comparison',
+      h2: 'Cheapest with EIS in this comparison',
+      lead: 'Prices and ranges from the makers’ pages. Each wins at something.',
+      axes: { price: 'Price, €', eis: 'EIS up to, Hz', potential: 'Potential, ±V', current: 'Current, ±mA' },
+      noEis: 'no EIS',
+      oursName: 'This potentiostat',
+      sourcesLine: 'Sources',
+      checked: 'checked',
+      rateNote: 'USD → € at the ECB rate',
+      showTable: 'Show the table',
       caption: 'Potentiostat comparison: price, EIS, ranges, software',
       scrollHint: 'The table scrolls sideways →',
-      oursName: 'This potentiostat',
       sourcesTitle: 'Sources',
-      checked: 'checked',
       pricesNote: 'Competitor prices exclude VAT, as the makers list them. Our price is final: the seller is VAT-exempt.',
       picks: [
-        { strong: 'Ossila', text: 'if you need large currents and voltages: batteries, electrolysis, cells.' },
-        { strong: 'Sensit Smart', text: 'if you need a proven, calibrated instrument with vendor support.' },
-        { strong: 'Rodeostat', text: 'if you want fully open hardware and do not need EIS.' },
+        { strong: 'Ossila', text: 'large currents and voltages: batteries.' },
+        { strong: 'Sensit Smart', text: 'calibration and vendor support.' },
+        { strong: 'Rodeostat', text: 'open hardware, no EIS.' },
       ],
     },
+    scene: {
+      label: 'Product',
+      eisTo: 'EIS up to',
+      browser: 'runs in the browser',
+      steps: 'USB-C, no drivers · app in Chrome or Edge',
+      techWord: 'techniques',
+      withEis: 'with EIS',
+      source: 'source',
+    },
     price: {
-      label: 'Price',
-      h2: 'Price and ordering',
-      priceTitle: 'Price',
-      kitTitle: 'Kit contents',
-      colPos: 'Item',
-      colItem: 'Description',
-      colQty: 'Qty',
-      noElectrodes: 'Electrodes are not included: any three-electrode cell fits (question 9.3).',
-      listH3: 'Interest list',
-      listLead: 'Tell us what you would use the potentiostat for. We will let you know when boards are ready to sell.',
-      listButton: 'Join by e-mail',
+      kicker: 'Price and kit',
+      h2: 'The complete kit',
+      note2: '',
+      kitTitle: 'In the kit',
+      noElectrodes: 'Electrodes not included: any three-electrode cell fits.',
+      electrodesQ: 'Which electrodes fit?',
+      list: 'Join the list',
       listSubject: 'AD5941 potentiostat: interest list',
-      listNote: 'The button opens your e-mail program. This page stores nothing.',
+      listNote: 'Opens your e-mail program. This page stores nothing.',
+      author: 'Design and contact',
     },
     faq: {
       label: 'Questions',
@@ -535,7 +550,7 @@ const RAW: Record<Lang, Content> = {
         { q: 'How does it differ from more expensive potentiostats?', a: `It has a smaller potential range (±1${N}V) and current (±3${N}mA). That is usually enough for sensors and EIS, but not for batteries or electrolysis.` },
         { q: 'Does the price include VAT?', a: 'The listed price is final. The seller is VAT-exempt, so nothing is added to it except shipping, if any.' },
         { q: 'Can I control it from my own program?', a: 'Yes. The board is a virtual serial port that speaks a text-based JSON Lines protocol. There is also the potctl Python tool.' },
-        { q: 'When can I buy one?', a: 'The first boards arrive in January 2027. After testing we will open sales, first to people on the interest list.' },
+        { q: 'When can I buy one?', a: 'After testing we will open sales, first to people on the interest list.', status: true },
       ],
     },
     colophon: {
@@ -545,8 +560,8 @@ const RAW: Record<Lang, Content> = {
       app: 'App',
       guide: 'User guide',
       licences: 'Licences',
-      licencesText: 'App: MIT. Typeface: IBM Plex (SIL OFL 1.1), subset as Karta Sans and Karta Mono.',
-      fontLicence: 'OFL licence text',
+      licencesText: 'App: MIT. Typefaces: Mona Sans and Monaspace Neon (GitHub, SIL OFL 1.1), subset as Fala Sans and Fala Mono.',
+      fontLicences: ['Mona Sans licence', 'Monaspace licence'],
       edition: 'Edition',
       editionText: 'data from firmware 0.1.0',
     },
