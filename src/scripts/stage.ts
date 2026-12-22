@@ -115,14 +115,15 @@ export function initStage() {
     parent.appendChild(e);
     return e;
   };
-  const sigs = [0, 1].map(() => {
+  // 0: hero (z podpisem „sygnał → WE”), 1: Cena (sama linia do „Wypróbuj demo”)
+  const sigs = [0, 1].map((k) => {
     const g = mk('g', 'ov-sig');
     const path = mk('path', 'ov-path', g);
     path.setAttribute('pathLength', '1');
     const dot = mk('circle', 'ov-src', g);
     dot.setAttribute('r', '3.5');
-    const txt = mk('text', 'ov-cap', g);
-    txt.textContent = sigLabel;
+    const txt = k === 0 ? mk('text', 'ov-cap', g) : null;
+    if (txt) txt.textContent = sigLabel;
     return { g, path, dot, txt };
   });
   const leader = mk('path', 'ov-leader');
@@ -220,6 +221,8 @@ export function initStage() {
     s.path.style.strokeDashoffset = String(1 - reveal);
     s.dot.setAttribute('cx', src[0].toFixed(1));
     s.dot.setAttribute('cy', src[1].toFixed(1));
+    const txt = s.txt;
+    if (!txt) return;
     // x, linia bazowa, droga od złącza do miejsca, w którym linia dochodzi do podpisu
     let total = 0, cap: [number, number, number] | null = null;
     for (let i = 1; i < all.length; i++) {
@@ -231,13 +234,13 @@ export function initStage() {
       }
       total += Math.abs(x1 - x0) + Math.abs(dy);
     }
-    if (!cap) { s.txt.style.opacity = '0'; return; }
-    if (!capW) capW = s.txt.getComputedTextLength() || 82;
+    if (!cap) { txt.style.opacity = '0'; return; }
+    if (!capW) capW = txt.getComputedTextLength() || 82;
     // przy prawej krawędzi okna podpis przechodzi na lewą stronę linii
     const x = cap[0] + capW + 6 > vw ? cap[0] - 2 * CAP.gap - capW : cap[0];
-    s.txt.setAttribute('x', x.toFixed(1));
-    s.txt.setAttribute('y', cap[1].toFixed(1));
-    s.txt.style.opacity = clamp((reveal * total - cap[2]) / 16).toFixed(3);
+    txt.setAttribute('x', x.toFixed(1));
+    txt.setAttribute('y', cap[1].toFixed(1));
+    txt.style.opacity = clamp((reveal * total - cap[2]) / 16).toFixed(3);
   };
 
   const showDots = (project: (a: Anchor) => Pt | null, a: number, hot: PartKey | null, top: number) => {

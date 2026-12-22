@@ -247,6 +247,158 @@ for (const [vpName, vp] of [['komputer', DESKTOP], ['komputer 1280', { viewport:
   }
 }
 
+// ── kadr modelu: płytka nigdy nie jest ucięta krawędzią płótna ──
+// Wyjątek: celowe zbliżenie na AD5941 w Technikach. Zrzut z modelem i bez niego (ukryte płótno,
+// klatka i statyczne rendery): różnica to piksele modelu. Ich obrys leży co najmniej 2 px wewnątrz
+// obszaru, w którym model może się narysować: wycinka (stageClips) i okna, w trybie klatek także
+// kwadratu klatki; finał w Cenie w trybie klatek to obrazek, więc tam: kwadrat object-fit: contain.
+const SHOT_IDS = [...readFileSync(new URL('../src/data/shots.ts', import.meta.url), 'utf8').matchAll(/\{ id: '(\w+)'/g)].map((m) => m[1]);
+const LAYERS = '[data-stage-canvas], [data-stage-frame], .stage-img';
+async function modelBox(page) {
+  // na obu zrzutach tylko warstwy modelu na tle strony: treść, która się rusza (np. odczyt na Rys. 1), nie myli różnicy
+  const only = (model) => page.evaluate(([model, sel]) => {
+    let st = document.getElementById('test-only-model');
+    if (!st) {
+      for (const e of document.querySelectorAll(sel)) if (e.checkVisibility({ visibilityProperty: true })) e.dataset.testModel = '';
+      st = Object.assign(document.createElement('style'), { id: 'test-only-model' });
+      document.head.append(st);
+    }
+    if (model === null) {
+      st.remove();
+      for (const e of document.querySelectorAll('[data-test-model]')) delete e.dataset.testModel;
+      return;
+    }
+    st.textContent = `body * { visibility: hidden !important; } [data-test-model] { visibility: ${model ? 'visible' : 'hidden'} !important; }`;
+  }, [model, LAYERS]);
+  await only(true);
+  await page.waitForTimeout(60);
+  const a = await page.screenshot();
+  await only(false);
+  await page.waitForTimeout(60);
+  const b = await page.screenshot();
+  await only(null);
+  return page.evaluate(async ([a, b]) => {
+    const load = async (s) => {
+      const i = new Image();
+      i.src = 'data:image/png;base64,' + s;
+      await i.decode();
+      const c = new OffscreenCanvas(i.width, i.height).getContext('2d');
+      c.drawImage(i, 0, 0);
+      return c.getImageData(0, 0, i.width, i.height);
+    };
+    const [A, B] = await Promise.all([load(a), load(b)]);
+    let l = Infinity, t = Infinity, r = -1, bt = -1;
+    for (let y = 0; y < A.height; y++) for (let x = 0; x < A.width; x++) {
+      const i = (y * A.width + x) * 4;
+      if (Math.max(Math.abs(A.data[i] - B.data[i]), Math.abs(A.data[i + 1] - B.data[i + 1]), Math.abs(A.data[i + 2] - B.data[i + 2])) <= 16) continue;
+      if (x < l) l = x;
+      if (x > r) r = x;
+      if (y < t) t = y;
+      if (y > bt) bt = y;
+    }
+    return r < 0 ? null : { l, t, r: r + 1, b: bt + 1 };
+  }, [a.toString('base64'), b.toString('base64')]);
+}
+/** Obszar, w którym model może się narysować w punkcie (x, y): wycinka ∩ okno (∩ kwadrat klatki). */
+const drawArea = ([x, y, mode]) => {
+  const cut = (a, b) => ({ l: Math.max(a.l, b.l), t: Math.max(a.t, b.t), r: Math.min(a.r, b.r), b: Math.min(a.b, b.b) });
+  const inside = (a) => x >= a.l && x <= a.r && y >= a.t && y <= a.b;
+  const box = (r) => ({ l: r.left, t: r.top, r: r.right, b: r.bottom });
+  let area = { l: 0, t: 0, r: innerWidth, b: innerHeight };
+  const still = [...document.querySelectorAll('.stage-img')].find((i) => i.checkVisibility({ visibilityProperty: true }) && inside(box(i.getBoundingClientRect())));
+  if (still) {
+    // obrazek: model w kwadracie object-fit: contain
+    const r = still.getBoundingClientRect(), s = Math.min(r.width, r.height);
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    return { area: cut(area, { l: cx - s / 2, t: cy - s / 2, r: cx + s / 2, b: cy + s / 2 }), by: 'obrazek' };
+  }
+  const clip = (document.querySelector('[data-stage-fx]').stageClips ?? []).find(inside);
+  if (!clip) return { area: null, by: 'brak wycinki' };
+  area = cut(area, clip);
+  const fr = document.querySelector('[data-stage-frame]');
+  if (mode === 'frames' && fr.checkVisibility()) area = cut(area, box(fr.getBoundingClientRect()));
+  return { area, by: mode === 'frames' ? 'klatka' : 'WebGL' };
+};
+for (const [w, h] of [[1280, 800], [1440, 900], [1920, 1080]]) {
+  for (const mode of ['gl', 'frames']) {
+    test(`${w}×${h}, ${mode}: płytka cała w kadrze, ≥ 2 px od krawędzi obszaru rysowania (każde ujęcie poza zbliżeniem w Technikach)`, async () => {
+      const ctx = await browser.newContext({ viewport: { width: w, height: h } });
+      await ctx.addInitScript((m) => { try { localStorage.setItem('stage', m); } catch {} }, mode);
+      const page = await ctx.newPage();
+      const errors = [];
+      page.on('pageerror', (e) => errors.push(e.message));
+      await page.goto(base + '/', { waitUntil: 'load' });
+      await page.waitForFunction(() => document.documentElement.classList.contains('stage-done'), null, { timeout: 30000 });
+      await page.evaluate(() => document.fonts.ready);
+      const stageT = () => page.evaluate(() => document.querySelector('[data-stage-fx]').stageNow().t);
+      /** Przewija tak, żeby scena stała na ujęciu i (środek sekcji w środku okna; długa sekcja: jej początek). */
+      const settle = async (id, i) => {
+        for (const how of ['start', 'center']) {
+          await page.evaluate(([id, how]) => {
+            if (id === 'hero') return scrollTo(0, 0);
+            const r = document.querySelector(id === 'price' ? '.price-model' : `[data-shot="${id}"]`).getBoundingClientRect();
+            const y = how === 'start' && id !== 'price' ? r.top + Math.min(r.height / 2, innerHeight) - innerHeight / 2 : r.top + r.height / 2 - innerHeight / 2 - (id === 'price' ? 40 : 0);
+            scrollTo(0, scrollY + y);
+          }, [id, how]);
+          let last = -1;
+          for (let k = 0; k < 60; k++) {
+            await page.waitForTimeout(80);
+            const t = await stageT();
+            if (Math.abs(t - last) < 1e-4 && (id === 'price' || Math.abs(t - i) < 0.01)) break;
+            last = t;
+          }
+          if (id === 'price' || Math.abs((await stageT()) - i) < 0.01) return true;
+        }
+        return false;
+      };
+      const bad = [];
+      for (const [i, id] of SHOT_IDS.entries()) {
+        if (id === 'tech') continue;
+        if (!(await settle(id, i))) { bad.push(`${id}: scena nie stanęła na ujęciu (t = ${(await stageT()).toFixed(3)})`); continue; }
+        await page.waitForTimeout(250);
+        const m = await modelBox(page);
+        if (!m) { bad.push(`${id}: modelu nie widać`); continue; }
+        const { area, by } = await page.evaluate(drawArea, [(m.l + m.r) / 2, (m.t + m.b) / 2, mode]);
+        if (!area) { bad.push(`${id}: ${by}`); continue; }
+        const gap = { lewo: m.l - area.l, góra: m.t - area.t, prawo: area.r - m.r, dół: area.b - m.b };
+        const cut = Object.entries(gap).filter(([, v]) => v < 2).map(([k, v]) => `${k} ${v.toFixed(1)} px`);
+        if (cut.length) bad.push(`${id} (${by}): płytka przy krawędzi – ${cut.join(', ')}; model ${JSON.stringify(m)}, obszar ${JSON.stringify(Object.fromEntries(Object.entries(area).map(([k, v]) => [k, Math.round(v)])))}`);
+      }
+      await ctx.close();
+      assert.deepEqual(errors, []);
+      assert.deepEqual(bad, []);
+    });
+  }
+}
+
+// ── Krok 2: na szerszym ekranie panel techniki z wykresem obok, na telefonie sam panel ──
+// Szeroki kadr wypełnia kolumnę kroku; żaden zrzut nie jest powiększony ani pomniejszony o więcej niż 20 %.
+for (const [vpName, vp, wide] of [['komputer', DESKTOP, true], ['komputer 1280', { viewport: { width: 1280, height: 800 } }, true], ['tablet 1024', { viewport: { width: 1024, height: 768 }, hasTouch: true }, true], ['telefon', PHONE, false]]) {
+  test(`${vpName}: krok 2 – ${wide ? 'panel techniki z wykresem obok, na całą kolumnę kroku' : 'sam panel techniki'}, w skali 0,8–1`, async () => {
+    const { ctx, page, errors } = await open(vp, '/');
+    await page.evaluate(() => document.querySelector('.shot-setup').scrollIntoView({ block: 'center' }));
+    await page.waitForFunction(() => {
+      const i = [...document.querySelectorAll('.shot-setup img')].find((i) => i.checkVisibility());
+      return !!i && i.complete && i.naturalWidth > 0;
+    }, null, { timeout: 10000 });
+    const r = await page.evaluate(() => {
+      const img = [...document.querySelectorAll('.shot-setup img')].find((i) => i.checkVisibility());
+      const b = img.getBoundingClientRect();
+      const col = img.closest('.step').getBoundingClientRect();
+      return { src: img.currentSrc, w: b.width, h: b.height, l: b.left, r: b.right, colL: col.left, colR: col.right, nw: img.naturalWidth, nh: img.naturalHeight };
+    });
+    await ctx.close();
+    assert.deepEqual(errors, []);
+    assert.equal(/setup-wide-/.test(r.src), wide, `wczytany kadr: ${r.src}`);
+    const w1x = r.nw / (/-2x\./.test(r.src) ? 2 : 1); // szerokość kadru w px aplikacji
+    const scale = r.w / w1x;
+    assert.ok(scale <= 1.001 && scale >= 0.8, `skala ${scale.toFixed(2)} (obraz ${r.w.toFixed(0)} px, kadr ${w1x} px)`);
+    assert.ok(Math.abs(r.w / r.h - r.nw / r.nh) < 0.01, `proporcje obrazu ${(r.w / r.h).toFixed(3)}, kadru ${(r.nw / r.nh).toFixed(3)}`);
+    assert.ok(r.l >= r.colL - 1 && r.r <= r.colR + 1, `obraz (${r.l.toFixed(0)}–${r.r.toFixed(0)}) wychodzi poza kolumnę kroku (${r.colL.toFixed(0)}–${r.colR.toFixed(0)})`);
+    if (wide) assert.ok(r.w >= 0.97 * Math.min(w1x, r.colR - r.colL - 2), `szeroki kadr nie wypełnia kolumny: ${r.w.toFixed(0)} px z ${(r.colR - r.colL).toFixed(0)} px`);
+  });
+}
+
 // ── Techniki: każda technika stoi w pełni widoczna, model jej nie zasłania ──
 // Odcinki osi czasu (tech.ts) są w sec.techTimeline; test sprawdza na ekranie, co widać
 // na początku, w środku i pod koniec odcinka każdej z 7 technik.
@@ -328,18 +480,18 @@ for (const [vpName, vp, mode] of [['komputer', DESKTOP, 'gl'], ['komputer', DESK
   });
 }
 
-// ── sygnał z DE-9: podpis obok linii, w Cenie koniec na krawędzi „Wypróbuj demo” ──
-/** Linia sygnału k (0: hero, 1: Cena): punkty ścieżki, podpis, przyciski w Cenie, kolor tła. */
+// ── sygnał z DE-9: w hero podpis obok linii, w Cenie sama linia do krawędzi „Wypróbuj demo” ──
+/** Linia sygnału k (0: hero, 1: Cena): punkty ścieżki, podpis (jeśli jest), przyciski w Cenie, kolor tła. */
 const sigProbe = (k) => {
   const g = document.querySelectorAll('.ov-sig')[k];
   const t = g.querySelector('.ov-cap');
-  const r = t.getBoundingClientRect();
+  const r = t ? t.getBoundingClientRect() : { left: 0, top: 0, right: 0, bottom: 0 };
   const pts = [...g.querySelector('.ov-path').getAttribute('d').matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((m) => [+m[1], +m[2]]);
   const btns = [...document.querySelectorAll('#price .cta-final a')].map((a) => {
     const b = a.getBoundingClientRect();
     return { l: b.left, t: b.top, r: b.right, b: b.bottom, end: a.hasAttribute('data-signal-end') };
   });
-  return { on: +g.style.opacity, capOn: +t.style.opacity, cap: { l: r.left, t: r.top, r: r.right, b: r.bottom }, pts, btns, bg: getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() };
+  return { on: +g.style.opacity, hasCap: !!t, capOn: t ? +t.style.opacity : 0, cap: { l: r.left, t: r.top, r: r.right, b: r.bottom }, pts, btns, bg: getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() };
 };
 /** Piksele prostokąta z ekranu (RGBA), bez nakładki z linią i podpisem. */
 async function pixelsUnderOverlay(page, clip) {
@@ -382,7 +534,7 @@ async function checkSigCap(page, k, where, bad) {
   if (off) bad.push(`${where}: pod podpisem nie samo tło (${off} pikseli innych niż ${s.bg}, różnica do ${worst})`);
 }
 for (const [vpName, vp, mode] of [['komputer', DESKTOP, 'gl'], ['komputer', DESKTOP, 'frames'], ['komputer 1280', { viewport: { width: 1280, height: 800 } }, 'gl'], ['tablet 1024', { viewport: { width: 1024, height: 768 }, hasTouch: true }, 'gl'], ['telefon', PHONE, 'gl'], ['telefon', PHONE, 'frames']]) {
-  test(`${vpName}, ${mode}: sygnał z DE-9 – podpis „sygnał → WE” na pustym tle obok linii, nie na złączu; w Cenie linia kończy się na krawędzi „Wypróbuj demo” i nie przechodzi pod przyciskami`, async () => {
+  test(`${vpName}, ${mode}: sygnał z DE-9 – w hero podpis „sygnał → WE” na pustym tle obok linii, nie na złączu; w Cenie sama linia, bez podpisu, kończy się na krawędzi „Wypróbuj demo” i nie przechodzi pod przyciskami`, async () => {
     const ctx = await browser.newContext(vp);
     await ctx.addInitScript((m) => { try { localStorage.setItem('stage', m); } catch {} }, mode);
     const page = await ctx.newPage();
@@ -394,7 +546,8 @@ for (const [vpName, vp, mode] of [['komputer', DESKTOP, 'gl'], ['komputer', DESK
     const bad = [];
     const ready = (k) => page.waitForFunction((k) => {
       const g = document.querySelectorAll('.ov-sig')[k];
-      const o = g.querySelector('.ov-cap').style.opacity; // puste = w pełni widoczny
+      const t = g.querySelector('.ov-cap');
+      const o = t ? t.style.opacity : ''; // puste = w pełni widoczny
       return +g.style.opacity === 1 && (o === '' || +o === 1);
     }, k, { timeout: 5000 }).then(() => true, () => false);
 
@@ -406,8 +559,8 @@ for (const [vpName, vp, mode] of [['komputer', DESKTOP, 'gl'], ['komputer', DESK
     if (wide) {
       await page.evaluate(() => { const r = document.getElementById('price').getBoundingClientRect(); scrollTo(0, r.top + scrollY + r.height / 2 - innerHeight / 2); });
       if (await ready(1)) {
-        await checkSigCap(page, 1, 'Cena', bad);
-        const { pts, btns } = await page.evaluate(sigProbe, 1);
+        const { pts, btns, hasCap } = await page.evaluate(sigProbe, 1);
+        if (hasCap) bad.push('Cena: przy linii jest podpis, a ma być sama linia');
         const end = btns.find((b) => b.end);
         const [ex, ey] = pts.at(-1);
         if (Math.abs(ex - end.r) > 1.5 || Math.abs(ey - (end.t + end.b) / 2) > 1) bad.push(`Cena: linia kończy się w (${ex}, ${ey}), a prawa krawędź „Wypróbuj demo” w połowie wysokości to (${end.r.toFixed(1)}, ${((end.t + end.b) / 2).toFixed(1)})`);
@@ -420,7 +573,7 @@ for (const [vpName, vp, mode] of [['komputer', DESKTOP, 'gl'], ['komputer', DESK
             if (across && t === b && t >= n.b - 2 && t <= n.b + 16) bad.push(`Cena: odcinek ${i} biegnie pod przyciskiem`);
           }
         }
-      } else bad.push('Cena: linia sygnału z podpisem się nie pokazała');
+      } else bad.push('Cena: linia sygnału się nie pokazała');
     }
     await ctx.close();
     assert.deepEqual(errors, []);

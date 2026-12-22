@@ -252,6 +252,8 @@ html:not(.stage-live) .stage-canvas { opacity: 0 !important; }
 .step-no { grid-row: span 2; font-size: 28px; font-weight: 600; line-height: 1; color: var(--ink); }
 .step-text { color: var(--muted); font-size: 16px; }
 .shot { grid-column: 1 / -1; margin: 14px 0 0; max-width: calc(var(--shot-w) + 2px); } /* + ramka: obraz w skali 1:1 */
+@media (min-width: 861px) { .shot { max-width: calc(var(--shot-w-wide, var(--shot-w)) + 2px); } } /* szeroki kadr z <source> (AppShot) */
+.shot picture { display: block; }
 .shot-frame { overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
 .shot img { display: block; width: 100%; height: auto; }
 /* zrzut w motywie aplikacji zgodnym z motywem strony (bez JS: z systemu); ukryty obraz z loading="lazy" się nie wczytuje */
@@ -457,7 +459,8 @@ html:not(.stage-live) .stage-canvas { opacity: 0 !important; }
   .cta-final { flex-direction: column; align-items: flex-start; }
   .price-model {
     grid-column: 7 / -1; grid-row: 1; justify-self: end;
-    width: min(calc(100% + 40px), calc(100vh - var(--head-min) - 64px)); aspect-ratio: 1; margin-right: -40px;
+    /* wchodzi w margines strony, ale nigdy poza okno (przy 1280 px margines ma tylko --pad) */
+    width: min(calc(100% + var(--pad)), calc(100vh - var(--head-min) - 64px)); aspect-ratio: 1; margin-right: calc(-1 * var(--pad));
   }
 }
 .h2-price { display: block; font-weight: 650; font-stretch: 100%; letter-spacing: -0.035em; font-size: 1.15em; margin-top: 0.06em; font-variant-numeric: lining-nums; }
