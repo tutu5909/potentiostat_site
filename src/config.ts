@@ -5,6 +5,14 @@ export const SITE_URL = 'https://potentiostat.wavecross.eu';
 export const APP_URL = 'https://app.potentiostat.wavecross.eu';
 export const DEMO_URL = `${APP_URL}/?demo`;
 export const INTEREST_EMAIL = 'potentiostat@wavecross.eu';
+
+/**
+ * Statystyki odwiedzin w GoatCounter (https://www.goatcounter.com): kod strony z panelu,
+ * czyli adres https://<kod>.goatcounter.com. Pusty napis = statystyki wyłączone:
+ * strona nie dostaje skryptu ani znaczników zdarzeń i nic nie wysyła do GoatCountera.
+ * Liczymy tylko na produkcyjnej domenie (SITE_URL), nie w dev ani w testach.
+ */
+export const GOATCOUNTER_CODE = 'potentiostat';
 export const AUTHOR = 'Miłosz Krzyżewski';
 
 export const GUIDE_URL = {

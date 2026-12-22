@@ -5,6 +5,7 @@
 // (Esc zamyka i oddaje fokus, tło się nie przewija). Zachowanie: src/scripts/ui.ts.
 import { CONTENT, type Lang } from '../i18n/content';
 import { APP_URL, DEMO_URL } from '../config';
+import { track } from '../data/stats';
 import Icon from './ui/Icon.astro';
 import Button from './ui/Button.astro';
 import Segmented from './ui/Segmented.astro';
@@ -48,9 +49,9 @@ const themeScript = `(function(){var bs=document.querySelectorAll('[data-theme-t
       <div class="tools-row">
         <Segmented items={langs} label={t.nav.langLabel} />
         <ThemeToggle lang={lang} />
-        <a class="nav-link" href={`${APP_URL}/`}>{t.nav.app}<Icon name="arrow-up-right" class="ico-ext" /></a>
+        <a class="nav-link" href={`${APP_URL}/`} {...track('aplikacja', t.nav.app, lang)}>{t.nav.app}<Icon name="arrow-up-right" class="ico-ext" /></a>
       </div>
-      {!minimal && <Button href={DEMO_URL} size="sm" class="nav-cta" data-nav-cta>{t.hero.demo}</Button>}
+      {!minimal && <Button href={DEMO_URL} size="sm" class="nav-cta" data-nav-cta {...track('demo-nav', t.hero.demo, lang)}>{t.hero.demo}</Button>}
     </div>
     <button type="button" class="icon-btn menu-btn" popovertarget="site-menu" aria-controls="site-menu" aria-label={t.nav.menu} data-menu-btn>
       <span class="burger" aria-hidden="true"><span></span><span></span></span>
@@ -64,8 +65,8 @@ const themeScript = `(function(){var bs=document.querySelectorAll('[data-theme-t
         </ul>
       </nav>
     )}
-    <a class="menu-app" href={`${APP_URL}/`}>{t.nav.app}<Icon name="arrow-up-right" class="ico-ext" /></a>
-    {!minimal && <Button href={DEMO_URL} size="lg" class="menu-cta">{t.hero.demo}</Button>}
+    <a class="menu-app" href={`${APP_URL}/`} {...track('aplikacja', t.nav.app, lang)}>{t.nav.app}<Icon name="arrow-up-right" class="ico-ext" /></a>
+    {!minimal && <Button href={DEMO_URL} size="lg" class="menu-cta" {...track('demo-nav', t.hero.demo, lang)}>{t.hero.demo}</Button>}
     <div class="menu-foot">
       <Segmented items={langs} label={t.nav.langLabel} />
       <ThemeToggle lang={lang} labelled />

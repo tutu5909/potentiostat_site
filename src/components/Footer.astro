@@ -1,8 +1,10 @@
 ---
-// Stopka jak kolofon: autor, kontakt (z odnośnikiem do pytań i odpowiedzi), aplikacja, licencje, wydanie.
+// Stopka jak kolofon: autor, kontakt (z odnośnikiem do pytań i odpowiedzi), aplikacja, licencje, wydanie,
+// a pod nimi na całą szerokość prywatność (statystyki GoatCountera, README: „Statystyki odwiedzin”).
 // Linki przygaszone, bez podkreślenia; przy najechaniu pełny kolor.
 import { CONTENT, type Lang } from '../i18n/content';
-import { APP_URL, AUTHOR, GUIDE_URL, INTEREST_EMAIL } from '../config';
+import { APP_URL, AUTHOR, GUIDE_URL, INTEREST_EMAIL, GOATCOUNTER_CODE } from '../config';
+import { track } from '../data/stats';
 import Icon from './ui/Icon.astro';
 
 interface Props { lang: Lang; edition: string }
@@ -19,7 +21,7 @@ const c = t.colophon;
       <div>
         <dt class="label">{c.app}</dt>
         <dd class="foot-links">
-          <a class="foot-link" href={`${APP_URL}/`}>{APP_URL.replace('https://', '')}<Icon name="arrow-up-right" class="ico-ext" /></a>
+          <a class="foot-link" href={`${APP_URL}/`} {...track('aplikacja', t.nav.app, lang)}>{APP_URL.replace('https://', '')}<Icon name="arrow-up-right" class="ico-ext" /></a>
           <a class="foot-link" href={GUIDE_URL[lang]} rel="noopener">{c.guide}<Icon name="arrow-up-right" class="ico-ext" /></a>
         </dd>
       </div>
@@ -29,6 +31,16 @@ const c = t.colophon;
         <dd class="foot-links"><a class="foot-link" href="/fonts/OFL-MonaSans.txt">{c.fontLicences[0]}</a><a class="foot-link" href="/fonts/OFL-Monaspace.txt">{c.fontLicences[1]}</a></dd>
       </div>
       <div><dt class="label">{c.edition}</dt><dd><time datetime={edition}>{edition}</time>, {c.editionText}</dd></div>
+      {GOATCOUNTER_CODE && (
+        <div class="colophon-privacy" id="privacy">
+          <dt class="label">{c.privacy}</dt>
+          <dd>{c.privacyText}</dd>
+          <dd class="foot-links">
+            <span>{c.privacyQuestions} <a class="foot-link" href={`mailto:${INTEREST_EMAIL}`}>{INTEREST_EMAIL}</a></span>
+            <a class="foot-link" href="https://www.goatcounter.com/help/privacy" rel="noopener">{c.privacyPolicy}<Icon name="arrow-up-right" class="ico-ext" /></a>
+          </dd>
+        </div>
+      )}
     </dl>
   </div>
 </footer>

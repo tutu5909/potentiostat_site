@@ -13,6 +13,7 @@ import Num from './ui/Num.astro';
 import { PARTS } from '../data/board';
 import { CONTENT, type Lang } from '../i18n/content';
 import { DEMO_URL, INTEREST_EMAIL, AUTHOR, KIT, PRICE, STATUS } from '../config';
+import { track } from '../data/stats';
 import { OURS, COMPETITORS, ROWS } from '../data/comparison';
 import { productJsonLd } from '../seo';
 import { EDITION } from '../edition';
@@ -61,7 +62,7 @@ const shots = (['setup', 'result'] as const).map((key, i) => ({
       <div class="hero-text">
         <h1><span class="h1-a">{h1a}</span> <span class="h1-b">{h1rest.join(' ')}</span></h1>
         <p class="hero-lead">{t.hero.leadA} <span class="price-tag">{PRICE.label[lang]}</span>{t.hero.leadB}</p>
-        <p class="cta"><Button href={DEMO_URL} size="lg">{t.hero.demo}</Button></p>
+        <p class="cta"><Button href={DEMO_URL} size="lg" {...track('demo-hero', t.hero.demo, lang)}>{t.hero.demo}</Button></p>
       </div>
       <Stage shot="hero" slot="hero" label={t.hero.stageAlt} eager class="hero-model" />
       <figure class="fig screen" data-live data-signal-to>
@@ -190,7 +191,7 @@ const shots = (['setup', 'result'] as const).map((key, i) => ({
         <p class="lead">{t.compare.lead}</p>
       </div>
       <CompareAxes lang={lang} srcNo={srcNo} />
-      <p class="cta"><Button href={DEMO_URL}>{t.hero.demo}</Button></p>
+      <p class="cta"><Button href={DEMO_URL} {...track('demo-porownanie', t.hero.demo, lang)}>{t.hero.demo}</Button></p>
       <dl class="picks">
         {t.compare.picks.map((p) => <div><dt>{p.strong}</dt><dd>{p.text}</dd></div>)}
       </dl>
@@ -241,8 +242,8 @@ const shots = (['setup', 'result'] as const).map((key, i) => ({
         </ol>
         <p class="note">{t.price.noElectrodes} <a href="#faq-3" data-open-faq>{t.price.electrodesQ}</a></p>
         <p class="cta cta-final">
-          <Button href={DEMO_URL} size="lg" data-signal-end>{t.hero.demo}</Button>
-          <Button href={mailto} variant="secondary" size="lg" icon="none">{t.price.list}</Button>
+          <Button href={DEMO_URL} size="lg" data-signal-end {...track('demo-cena', t.hero.demo, lang)}>{t.hero.demo}</Button>
+          <Button href={mailto} variant="secondary" size="lg" icon="none" {...track('lista-cena', t.price.list, lang)}>{t.price.list}</Button>
         </p>
         <p class="fine">{t.price.listNote}</p>
         <p class="fine">{t.price.author}: {AUTHOR}, <a href={`mailto:${INTEREST_EMAIL}`}>{INTEREST_EMAIL}</a></p>
@@ -268,7 +269,7 @@ const shots = (['setup', 'result'] as const).map((key, i) => ({
   </main>
   <div class="sticky-cta" data-sticky-cta inert>
     <p class="sticky-price"><b>{PRICE.label[lang]}</b><span>{PRICE.noteShort[lang]}</span></p>
-    <Button href={DEMO_URL}>{t.hero.demo}</Button>
+    <Button href={DEMO_URL} {...track('demo-pasek', t.hero.demo, lang)}>{t.hero.demo}</Button>
   </div>
   <Footer lang={lang} edition={EDITION} />
 </Base>

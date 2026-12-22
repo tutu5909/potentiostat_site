@@ -10,7 +10,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "test": "node --test tests/build.test.mjs tests/app-redirect.test.mjs",
+    "test": "node --test tests/build.test.mjs tests/app-redirect.test.mjs tests/stats.test.mjs",
     "test:browser": "node --test --test-concurrency=1 tests/browser.test.mjs",
     "model": "node scripts/prepare-glb.mjs && node scripts/render-frames.mjs"
   },

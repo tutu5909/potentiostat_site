@@ -19,8 +19,11 @@
 function appRedirectTarget(loc, appOrigin) {
   // Parametry dodawane przez reklamy, media społecznościowe i analitykę.
   // Link do strony produktu udostępniony na Facebooku dostaje ?fbclid=…
-  // i NIE może przez to wylądować w aplikacji.
-  var IGNORED = /^(utm_[a-z0-9_]*|fbclid|gclid|gbraid|wbraid|dclid|msclkid|yclid|twclid|ttclid|igshid|mc_cid|mc_eid|_ga|_gl|ref|srsltid|li_fat_id)$/i;
+  // i NIE może przez to wylądować w aplikacji. campaign, src i source to
+  // (obok utm_*) parametry kampanii i źródła wejścia, które czyta GoatCounter:
+  // takie wejście zostaje na stronie i trafia do statystyk razem ze źródłem.
+  // Aplikacja czyta tylko ?demo, więc żadna z tych nazw jej nie dotyczy.
+  var IGNORED = /^(utm_[a-z0-9_]*|campaign|src|source|fbclid|gclid|gbraid|wbraid|dclid|msclkid|yclid|twclid|ttclid|igshid|mc_cid|mc_eid|_ga|_gl|ref|srsltid|li_fat_id)$/i;
   // Kotwice aplikacji (np. #licenses otwiera okno licencji).
   // Kotwice strony produktu (#faq, #cena…) zostają na miejscu.
   var APP_HASHES = ['#licenses'];

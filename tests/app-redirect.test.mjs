@@ -49,6 +49,13 @@ test('parametry reklam i mediów społecznościowych nie przekierowują', () => 
   }
 });
 
+test('parametry kampanii i źródła wejścia z GoatCountera nie przekierowują', () => {
+  for (const q of ['?utm_campaign=zima&utm_source=newsletter', '?campaign=zima', '?source=forum', '?src=qr', '?ref=hn&utm_medium=post']) {
+    assert.equal(target('/', q), null, q);
+    assert.equal(target('/en/', q), null, `/en/${q}`);
+  }
+});
+
 test('parametr aplikacji obok parametru reklamy nadal przekierowuje', () => {
   assert.equal(target('/', '?utm_source=x&demo'), `${APP}/?utm_source=x&demo`);
 });

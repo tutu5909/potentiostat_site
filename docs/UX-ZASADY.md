@@ -138,8 +138,9 @@ Gdzie wniosek idzie dalej niż źródło, jest to napisane wprost. Która zasada
 - Data wydania strony jest w stopce.
 - Szczery status „Prototyp rev A · testy w styczniu 2027” stoi przy cenie, a pełne zdanie jest w FAQ („Na jakim etapie jest projekt?”).
 - Nie ma wymyślonych opinii, liczników ani „zostały 3 sztuki”.
+- Statystyki odwiedzin (GoatCounter) są bez ciasteczek i bez publicznego licznika. Stopka mówi wprost, co liczymy i kto to przetwarza („Prywatność”), a pomiar nie opóźnia żadnego przejścia pod link.
 
-**Pilnuje:** `comparison.ts` (źródło i data przy każdej wartości), test ceny bez „netto”.
+**Pilnuje:** `comparison.ts` (źródło i data przy każdej wartości), test ceny bez „netto”, testy statystyk (`tests/stats.test.mjs` i „statystyki” w `tests/browser.test.mjs`).
 
 ## 9. Cena po porównaniu, bez fikcyjnych przekreśleń
 

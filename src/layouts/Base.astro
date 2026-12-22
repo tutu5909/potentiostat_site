@@ -4,7 +4,8 @@ import '../styles/tokens.css';
 import '../styles/components.css';
 import '../styles/site.css';
 import redirectCode from '../scripts/app-redirect.js?raw';
-import { APP_URL, SITE_URL, AUTHOR } from '../config';
+import statsCode from '../scripts/stats-loader.js?raw';
+import { APP_URL, SITE_URL, AUTHOR, GOATCOUNTER_CODE } from '../config';
 import type { Lang } from '../i18n/content';
 import { CONTENT } from '../i18n/content';
 
@@ -30,12 +31,20 @@ const ogImage = new URL('/og.png', SITE_URL).href;
 const otherLocale = lang === 'pl' ? CONTENT.en.ogLocale : CONTENT.pl.ogLocale;
 
 // Komentarze z pliku są dla ludzi czytających repo; do strony idzie sam kod.
-const redirectFn = redirectCode
+const stripComments = (code: string) => code
   .replace(/\/\*[\s\S]*?\*\//g, '')
   .replace(/^\s*\/\/.*$/gm, '')
   .replace(/\n\s*\n+/g, '\n')
   .trim();
-const redirectScript = `${redirectFn}\n(function(){var t=appRedirectTarget(window.location,${JSON.stringify(APP_URL)});if(t)window.location.replace(t);})();`;
+// Wejście, które idzie prosto do aplikacji, dostaje data-to-app: statystyki go nie liczą.
+const redirectScript = `${stripComments(redirectCode)}\n(function(){var t=appRedirectTarget(window.location,${JSON.stringify(APP_URL)});if(t){document.documentElement.setAttribute('data-to-app','');window.location.replace(t);}})();`;
+
+// Statystyki (GoatCounter): tylko strony produktu (z path, więc bez 404) i tylko build produkcyjny;
+// o domenie decyduje statsAllowed() w przeglądarce. Pusty GOATCOUNTER_CODE = bez skryptu.
+const statsOn = Boolean(GOATCOUNTER_CODE && path && import.meta.env.PROD);
+const statsScript = statsOn
+  ? `${stripComments(statsCode)}\n(function(){var d=document;if(!statsAllowed(location,${JSON.stringify(new URL(SITE_URL).hostname)},d.documentElement.hasAttribute('data-to-app'),function(){return localStorage.getItem('skipgc')}))return;var s=d.createElement('script');s.async=true;s.src='/js/count.js';s.setAttribute('data-goatcounter',${JSON.stringify(`https://${GOATCOUNTER_CODE}.goatcounter.com/count`)});d.body.appendChild(s);})();`
+  : '';
 const themeScript = `document.documentElement.classList.add('js');(function(){var t;try{t=localStorage.getItem('theme')}catch(e){}if(t!=='light'&&t!=='dark'){t=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}document.documentElement.setAttribute('data-theme',t)})();`;
 ---
 <!doctype html>
@@ -75,5 +84,6 @@ const themeScript = `document.documentElement.classList.add('js');(function(){va
   </head>
   <body>
     <slot />
+    {statsScript && <script is:inline set:html={statsScript} />}
   </body>
 </html>
