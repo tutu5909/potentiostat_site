@@ -7,10 +7,7 @@
 //    zawsze najwyżej jeden przycisk główny,
 //  • menu na telefonie: blokada tła, zamknięcie po wyborze pozycji,
 //  • wejście nagłówków sekcji „skanem” (clip-path, 300 ms),
-//  • „multimetr”: wartości w sekcji Specyfikacja ustalają się w ≤ 360 ms,
-//  • zbliżenie zrzutów aplikacji w trakcie przewijania.
-
-const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+//  • „multimetr”: wartości w sekcji Specyfikacja ustalają się w ≤ 360 ms.
 
 export function initUi() {
   const root = document.documentElement;
@@ -24,7 +21,6 @@ export function initUi() {
   root.classList.add('ui-motion');
   scanIn();
   meter();
-  shotZoom();
 }
 
 function masthead() {
@@ -236,30 +232,4 @@ function meter() {
     requestAnimationFrame(tick);
   }, { threshold: 0.6 });
   io.observe(list);
-}
-
-function shotZoom() {
-  const figs = [...document.querySelectorAll<HTMLElement>('figure.shot[data-zoom]')].map((f) => {
-    const z = JSON.parse(f.dataset.zoom!) as { x: number; y: number; w: number; h: number };
-    const s = Math.min(1.6, 1 / Math.max(z.w, z.h));
-    f.style.setProperty('--ox', `${((z.x + z.w / 2) * 100).toFixed(1)}%`);
-    f.style.setProperty('--oy', `${((z.y + z.h / 2) * 100).toFixed(1)}%`);
-    f.style.setProperty('--s', s.toFixed(3));
-    f.classList.add('zoomable');
-    return f;
-  });
-  if (!figs.length) return;
-  let raf = 0;
-  const run = () => {
-    raf = 0;
-    const vh = innerHeight;
-    for (const f of figs) {
-      const r = f.getBoundingClientRect();
-      if (r.bottom < 0 || r.top > vh) continue;
-      // od wejścia od dołu do 35 % wysokości okna: 0 → 1
-      f.style.setProperty('--z', clamp((vh - r.top) / (vh * 0.65)).toFixed(3));
-    }
-  };
-  addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(run); }, { passive: true });
-  run();
 }

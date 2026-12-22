@@ -15,8 +15,9 @@
 //   • scena: kolejne ujęcia sekcji „Co to jest” … „Porównanie” (src/data/shots.ts);
 //     gdy sekcja zajmuje środek okna, ujęcie stoi, przy granicy przechodzi do
 //     następnego (smoothstep), a obraz dogania stan docelowy z wygładzeniem ~120 ms,
-//   • Techniki: najazd na AD5941, potem model gaśnie, a w tym samym miejscu
-//     zapala się ekran oscyloskopu (--scope-vis z tech.ts),
+//   • Techniki: najazd na AD5941 kończy się, zanim sekcja się przypnie (0,2 wysokości
+//     okna wcześniej); potem model gaśnie, a w tym samym miejscu zapala się ekran
+//     oscyloskopu (--scope-vis z tech.ts),
 //   • scena gaśnie przy szerokich tabelach i od sekcji Cena (scene.ts: .is-off),
 //   • Cena: osobne, największe ujęcie w .price-model.
 // Model rysuje się tylko w prostokącie swojego miejsca (scissor), więc tekst nigdy
@@ -102,7 +103,7 @@ export function initStage() {
   // „treść nie nachodzi na model” (tests/browser.test.mjs), bez zapisu do DOM
   const drawn: Clip[] = [];
   (fx as HTMLElement & { stageClips?: Clip[] }).stageClips = drawn;
-  const iAbout = shotIndex('about'), iBuild = shotIndex('build'), iCompare = shotIndex('compare'), iPrice = shotIndex('price');
+  const iAbout = shotIndex('about'), iBuild = shotIndex('build'), iTech = shotIndex('tech'), iCompare = shotIndex('compare'), iPrice = shotIndex('price');
   const dockIds = SHOTS.slice(0, iCompare + 1).map((s) => s.id);
   const secs = dockIds.map((id) => document.querySelector<HTMLElement>(`[data-shot="${id}"]`));
   const sigLabel = root.lang === 'pl' ? 'sygnał → WE' : 'signal → WE';
@@ -145,7 +146,7 @@ export function initStage() {
   });
 
   // ── pomiary układu ──
-  let vw = 0, vh = 0, wide = true, gut = 24, stickyTop = 72;
+  let vw = 0, vh = 0, wide = true, gut = 24, stickyTop = 72, techPinTop = 0;
   let tops: number[] = [], bots: number[] = [];
   /** miejsce modelu w hero w chwili, gdy strona jest na samej górze (model nie odjeżdża z hero, tylko dokuje) */
   let heroHome: Box | null = null;
@@ -156,6 +157,8 @@ export function initStage() {
     const cs = getComputedStyle(root);
     gut = parseFloat(cs.getPropertyValue('--gut')) || 24;
     stickyTop = scene ? parseFloat(getComputedStyle(scene).top) || 72 : 72;
+    const pin = tech?.querySelector<HTMLElement>('.tech-pin');
+    techPinTop = pin ? parseFloat(getComputedStyle(pin).top) || 0 : 0;
     const y = scrollY;
     tops = secs.map((el) => (el ? el.getBoundingClientRect().top + y : 0));
     bots = secs.map((el) => (el ? el.getBoundingClientRect().bottom + y : 0));
@@ -173,7 +176,8 @@ export function initStage() {
     if (s < D) return smooth(clamp(s / D));
     const a = s + vh * 0.5;
     const m = (i: number) => Math.min(0.35 * vh, 0.3 * (bots[i] - tops[i]));
-    const hs = (i: number) => (i === iAbout ? -Infinity : tops[i] + m(i));
+    // Techniki: kamera jest na AD5941 już 0,2 okna przed przypięciem sekcji (top − techPinTop)
+    const hs = (i: number) => (i === iAbout ? -Infinity : i === iTech ? tops[i] - techPinTop + 0.3 * vh : tops[i] + m(i));
     const he = (i: number) => (i === iCompare ? Infinity : bots[i] - m(i));
     for (let i = iAbout; i <= iCompare; i++) {
       if (a < hs(i)) {
@@ -188,6 +192,8 @@ export function initStage() {
   // ── stan ──
   let gl: GlStage | null = null;
   let ts = 0, last = 0, raf = 0, frameIdx = -1, alpha = 1;
+  // bieżące ujęcie (indeks z częścią ułamkową) i przejrzystość modelu w scenie – dla testów
+  (fx as HTMLElement & { stageNow?: () => { t: number; alpha: number } }).stageNow = () => ({ t: ts, alpha });
   let anchors: AnchorsFile | null = null;
 
   /** Punkt kotwicy w klatce WebP → ekran. */
@@ -198,19 +204,40 @@ export function initStage() {
 
   /** Ścieżka ortogonalna przez wolny pas między kolumnami. */
   const route = (pts: Pt[]) => 'M' + pts.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join(' L');
-  /** cap: miejsce podpisu (domyślnie tuż nad złączem; obwódka w kolorze tła trzyma czytelność) */
-  const setSig = (k: number, src: Pt | null, pts: Pt[] | null, reveal: number, cap?: Pt) => {
+  // Podpis „sygnał → WE” stoi na pustym tle obok linii, nigdy na złączu: przy ostatnim pionowym
+  // odcinku, po jego prawej stronie (po lewej jest tekst albo rycina), tuż nad zakrętem do celu,
+  // czyli najdalej od płytki. Pojawia się, gdy rysowana linia go minie; przy krótkim odcinku
+  // (przejścia przy przewijaniu) podpisu nie ma. Wymiary dla kroju 11 px.
+  const CAP = { gap: 8, asc: 9, desc: 3, min: 72 };
+  let capW = 0; // szerokość podpisu: mierzona raz i jeszcze raz po wczytaniu fontów
+  document.fonts?.ready.then(() => (capW = 0));
+  const setSig = (k: number, src: Pt | null, pts: Pt[] | null, reveal: number) => {
     const s = sigs[k];
     if (!src || !pts || reveal <= 0.01) { s.g.style.opacity = '0'; return; }
     s.g.style.opacity = '1';
-    s.path.setAttribute('d', route([src, ...pts]));
+    const all = [src, ...pts];
+    s.path.setAttribute('d', route(all));
     s.path.style.strokeDashoffset = String(1 - reveal);
     s.dot.setAttribute('cx', src[0].toFixed(1));
     s.dot.setAttribute('cy', src[1].toFixed(1));
-    const c = cap ?? [src[0] + 10, src[1] - 10];
-    // podpis nigdy nie wychodzi poza okno (na telefonie złącze bywa blisko krawędzi)
-    s.txt.setAttribute('x', clamp(c[0], 6, vw - 96).toFixed(1));
-    s.txt.setAttribute('y', c[1].toFixed(1));
+    // x, linia bazowa, droga od złącza do miejsca, w którym linia dochodzi do podpisu
+    let total = 0, cap: [number, number, number] | null = null;
+    for (let i = 1; i < all.length; i++) {
+      const [x0, y0] = all[i - 1], [x1, y1] = all[i];
+      const dy = y1 - y0;
+      if (Math.abs(x1 - x0) < 0.5 && Math.abs(dy) >= CAP.min) {
+        const base = dy > 0 ? y1 - CAP.gap - CAP.desc : y1 + CAP.gap + CAP.asc;
+        cap = [x1 + CAP.gap, base, total + (dy > 0 ? base - CAP.asc - y0 : y0 - base - CAP.desc)];
+      }
+      total += Math.abs(x1 - x0) + Math.abs(dy);
+    }
+    if (!cap) { s.txt.style.opacity = '0'; return; }
+    if (!capW) capW = s.txt.getComputedTextLength() || 82;
+    // przy prawej krawędzi okna podpis przechodzi na lewą stronę linii
+    const x = cap[0] + capW + 6 > vw ? cap[0] - 2 * CAP.gap - capW : cap[0];
+    s.txt.setAttribute('x', x.toFixed(1));
+    s.txt.setAttribute('y', cap[1].toFixed(1));
+    s.txt.style.opacity = clamp((reveal * total - cap[2]) / 16).toFixed(3);
   };
 
   const showDots = (project: (a: Anchor) => Pt | null, a: number, hot: PartKey | null, top: number) => {
@@ -332,14 +359,16 @@ export function initStage() {
       let project: (a: Anchor) => Pt | null;
       if (mode === 'gl' && gl) project = drawAt(v, iPrice, box, clip, swing, null, null);
       else { const sq = square(box); project = (a) => fromFrame(keyFrame('price'), a, sq); } // klatki: finał to obrazek w miejscu
-      // sygnał DE-9 → przycisk w cenie: kończy się podkreśleniem przycisku
+      // sygnał DE-9 → „Wypróbuj demo”: wchodzi w prawą krawędź przycisku na wysokości jego środka
+      // (koniec 1 px pod przyciskiem, który leży nad nakładką). Drugi przycisk stoi na komputerze
+      // pod tym (site.css, .cta-final), więc linia nie przechodzi pod żadnym przyciskiem.
       if (endBtn) {
         const src = project('de9');
         const r = endBtn.getBoundingClientRect();
         const reveal = clamp((vh - ps.top) / (vh * 0.6));
         const gx = src ? Math.max(r.right + 24, Math.min(src[0] - 24, clip.l)) : 0;
-        const y = r.bottom + 5;
-        setSig(1, src && src[0] > r.right + 40 && y < vh ? src : null, [[gx, src ? src[1] : 0], [gx, y], [r.left, y]], reveal);
+        const y = r.top + r.height / 2;
+        setSig(1, src && src[0] > r.right + 40 && y > head && y < vh ? src : null, [[gx, src ? src[1] : 0], [gx, y], [r.right - 1, y]], reveal);
       }
     } else setSig(1, null, null, 0);
 

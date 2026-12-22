@@ -39,7 +39,13 @@ NODE_PATH=$(npm root -g) node scripts/make-og.mjs
 npm run build
 ```
 
-**Zrzuty aplikacji** (sekcja „Start”) są w `public/shots/` (`pl-` / `en-`, 1280 i 2560 px, WebP), zrobione z aplikacji `ad5940_app` w trybie `?demo`.
+**Zrzuty aplikacji** (sekcja „Start”) robi skrypt z trybu demo aplikacji `ad5940_app`: tryb prosty, `?demo`, bez okna przewodnika, PL i EN, jasny i ciemny motyw aplikacji (strona pokazuje ten, który pasuje do jej motywu). Krok 2 to panel techniki (EIS z gotowym ustawieniem „Test: celka Randlesa” i parametrami), krok 3 gotowy wykres EIS. Kadr to cały panel z 16 px tła aplikacji dookoła, więc nic nie jest ucięte, a na stronie zrzut ma skalę 1:1. Pliki: `public/shots/{pl,en}-{setup,result}-{light,dark}-{1x,2x}.webp`; wymiary kadrów i wersja aplikacji, z której są: `src/data/app-shots.json`. Po zmianie wyglądu aplikacji (pomiar w demo trwa ok. 2 min):
+```bash
+cd ../ad5940_app && npm ci && npm run build && cd -
+```
+```bash
+NODE_PATH=$(npm root -g) node scripts/app-shots.mjs --app ../ad5940_app/dist
+```
 
 ## Wygląd
 
@@ -63,7 +69,7 @@ Ruch ma prowadzić do celu albo coś tłumaczyć. Jeśli nie pomaga szybciej zro
 - **Rodzaje ruchu (tylko trzy):**
   - **skan:** odsłonięcie przez `clip-path`, np. wejście H2;
   - **wejście tekstu:** krótkie, tekst czytelny najpóźniej 400 ms po wejściu;
-  - **scrub:** stan zależny od pozycji przewinięcia, tylko w scenach (model w scenie, techniki, zbliżenie zrzutów).
+  - **scrub:** stan zależny od pozycji przewinięcia, tylko w scenach (model w scenie, techniki).
 - **Tokeny w `tokens.css`:**
   - `--dur-ui` 180 ms (stany przycisków i linków), `--dur-1` 150 ms, `--dur-2` 300 ms, `--dur-3` 600 ms; przy „ogranicz ruch” wszystkie 0 ms;
   - `--ease-out` cubic-bezier(0.16, 1, 0.3, 1), `--ease-in-out` cubic-bezier(0.65, 0, 0.35, 1).
@@ -147,6 +153,9 @@ Sprawdzają:
 - CLS < 0,02 przy przewinięciu całej strony, razem z wczytywaniem fontów;
 - najwyżej jeden zielony przycisk na ekranie (co 1/3 wysokości okna przez całą stronę, komputer i telefon);
 - że treść nigdy nie nachodzi na model, kartę w scenie ani dolny pasek (12 pozycji scrolla; 1440 i 1280 px, telefon; WebGL i klatki). Prostokąty, w których płótno narysowało model, `stage.ts` odkłada po każdej klatce w `stageClips` na elemencie `[data-stage-fx]`;
+- Techniki (1440, 1280 i 1024 px, telefon; WebGL i klatki): na początku, w środku i pod koniec odcinka każdej z 7 technik jej wykres stoi w pełni widoczny (bez przejścia, w oknie, nad dolnym paskiem), a model go nie zasłania; EIS stoi co najmniej 1,5 raza dłużej niż techniki w środku, OCP nie krócej; na komputerze najazd na AD5941 kończy się przed przypięciem sekcji. Odcinki osi czasu `tech.ts` odkłada w `techTimeline` na sekcji `#tech`, a bieżące ujęcie i przejrzystość modelu daje `stageNow()` na `[data-stage-fx]`;
+- Sygnał z DE-9 (1440, 1280 i 1024 px, telefon; WebGL i klatki): podpis „sygnał → WE” stoi 4–12 px od pionowego odcinka linii, co najmniej 40 px od złącza, a pod nim (zrzut bez nakładki) jest samo tło; w Cenie linia kończy się na prawej krawędzi „Wypróbuj demo” w połowie wysokości i nie przechodzi przez przyciski ani pod nimi.
+- Specyfikacja (360–1920 px, PL i EN): „0,1 Hz – 200 kHz” mieści się w jednej linii (pole ma dwie kolumny), a każdy wiersz siatki liczb jest wypełniony do końca.
 - że Monaspace jest tylko w odczytach i w kodzie, a cyfry Mona Sans są zwykłe;
 - że efekt „odczytu” w Specyfikacji niczego nie przesuwa;
 - dolny pasek na telefonie: 56–64 px, pojawia się po hero, chowa się w Cenie i w stopce;
@@ -212,7 +221,8 @@ src/components/ui/         komponenty: przycisk, link zewnętrzny, przełącznik
 src/pages/dev/             katalog komponentów (tylko npm run dev)
 assets-src/                modele źródłowe (kicad/ – eksport z KiCada, placeholder/)
 public/models/, frames/    model dla strony i klatki zapasowe (generowane: npm run model)
-public/shots/              zrzuty aplikacji w trybie demo
+public/shots/              zrzuty aplikacji w trybie demo (generowane: scripts/app-shots.mjs)
+scripts/app-shots.mjs      zrzuty aplikacji do sekcji „Start” (PL/EN, jasny i ciemny motyw)
 scripts/export-kicad.ps1   eksport GLB i renderów z KiCada (Windows)
 scripts/prepare-glb.mjs    sprawdzenie i kompresja modelu
 scripts/render-frames.mjs  klatki WebP z modelu (ta sama scena co na stronie)
@@ -221,7 +231,7 @@ src/pages/                 /, /en/, 404, sitemap.xml
 public/                    CNAME, robots.txt, favicon, og.png
 scripts/make-og.mjs        generator obrazka podglądu linku
 scripts/subset-fonts.py    przycinanie fontów do potrzebnych znaków
-docs/screenshots/          zrzuty ekranu (v5-*: pierwszy ekran, wersje rozmyte, przegląd sekcji)
+docs/screenshots/          zrzuty ekranu (v5-*: pierwszy ekran, wersje rozmyte, przegląd sekcji; v5-fix-*: poprawki przed scaleniem)
 docs/preview/              nagrania przewijania (v5-*.mp4: komputer i telefon, oba motywy)
 docs/                      zasady UX, storyboard, test 5 sekund, zrzuty
 tests/                     testy (node --test; browser.test.mjs w Chromium)

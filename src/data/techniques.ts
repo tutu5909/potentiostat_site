@@ -1,5 +1,5 @@
-// Kształty do sceny „Techniki”: przebieg potencjału (po lewej) i typowa
-// odpowiedź (po prawej) dla każdej techniki. Liczone przy budowie strony
+// Kształty do sceny „Techniki”: przebieg potencjału (u góry) i typowa
+// odpowiedź (na dole) dla każdej techniki. Liczone przy budowie strony
 // z prostych modeli – to kształty POGLĄDOWE (symulacja), nie pomiary.
 //
 // Modele (jednostki bezwymiarowe, F/RT = 38,92 1/V w 25 °C):

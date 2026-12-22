@@ -2,9 +2,13 @@
 // kolejno przez siedem technik: przebieg morfuje do następnego, poprzedni
 // zostaje na chwilę jako poświata luminoforu. Zakładki przewijają do techniki.
 // Na EIS uchwyt w szczycie półokręgu zmienia R_ct (←/→) i C_dl (↑/↓).
-// Komputer (≥ 1200 px): ekran z przebiegami stoi w miejscu modelu sceny bocznej;
-// model najeżdża na AD5941, potem przenika w ekran (--scope-vis, czyta je stage.ts),
-// a pod koniec sekcji ekran gaśnie i model wraca.
+// Komputer (≥ 1200 px): ekran z przebiegami stoi w miejscu modelu sceny bocznej.
+// Model kończy najazd na AD5941, zanim sekcja się przypnie (stage.ts); po przypięciu
+// chwilę stoi, potem przenika w ekran (--scope-vis, czyta je stage.ts), a pod koniec
+// sekcji ekran gaśnie i model wraca.
+// Oś czasu przypiętej sekcji: każda technika ma odcinek, w którym jej wykres stoi
+// w pełni widoczny; EIS 1,5 raza dłużej niż pozostałe, OCP na końcu nie krócej.
+// Odcinki są w sec.techTimeline (czyta je test w tests/browser.test.mjs).
 // Bez JS albo przy „ogranicz ruch” zostaje statyczna siatka wszystkich technik.
 
 import { nyquist, resample, type Pt } from '../data/techniques';
@@ -104,14 +108,47 @@ export function initTech() {
   });
 
   // ── oś czasu ──
+  // Przypięty zakres [s0, s1] (od przyklejenia do odklejenia) dzielony według wag.
+  // Komputer: zbliżenie AD5941 (sam model) → przenikanie w ekran → EIS → przejście → CV → … → OCP
+  // → przenikanie z powrotem w model. Telefon i tablet: bez przenikania (ekran jest w treści).
+  const W = { close: 0.45, fade: 0.9, eis: 1.5, hold: 1, ocp: 1.25, morph: 0.75 };
+  const wideMq = matchMedia('(min-width: 1200px)');
+  const pin = sec.querySelector<HTMLElement>('.tech-pin')!;
   const last = D.items.length - 1;
-  let top = 0, len = 1, cur = -1, raf = 0, k = 0;
+  type Span = [number, number];
+  const tl = { s0: 0, s1: 1, fadeIn: [0, 0] as Span, holds: [] as Span[], morphs: [] as Span[], fadeOut: [0, 0] as Span };
+  (sec as HTMLElement & { techTimeline?: typeof tl }).techTimeline = tl;
+  let cur = -1, raf = 0, k = -1;
   const measure = () => {
     const r = sec.getBoundingClientRect();
-    top = r.top + scrollY;
-    len = Math.max(1, r.height - innerHeight);
+    const top = r.top + scrollY;
+    const wide = wideMq.matches;
+    tl.s0 = top - (parseFloat(getComputedStyle(pin).top) || 0);
+    tl.s1 = Math.max(tl.s0 + 1, top + r.height - innerHeight);
+    const fade = wide ? W.fade : 0;
+    const total = (wide ? W.close : 0) + 2 * fade + W.eis + W.hold * (last - 1) + W.ocp + W.morph * last;
+    const u = (tl.s1 - tl.s0) / total;
+    let x = tl.s0 + (wide ? W.close : 0) * u;
+    const span = (w: number): Span => [x, (x += w * u)];
+    tl.fadeIn = span(fade);
+    tl.holds = []; tl.morphs = [];
+    for (let i = 0; i <= last; i++) {
+      if (i > 0) tl.morphs.push(span(W.morph));
+      tl.holds.push(span(i === 0 ? W.eis : i === last ? W.ocp : W.hold));
+    }
+    tl.fadeOut = span(fade);
   };
-  const posOf = (i: number) => top + ((i + 0.08) / last) * len;
+  /** technika i postęp przejścia do następnej (0 = stoi w pełni) dla pozycji scrolla */
+  const stateAt = (s: number): [number, number] => {
+    if (s < tl.holds[0][1]) return [0, 0];
+    for (let q = 0; q < last; q++) {
+      const [a, b] = tl.morphs[q];
+      if (s < b) return [q, ease(clamp((s - a) / Math.max(1, b - a)))];
+      if (s < tl.holds[q + 1][1]) return [q + 1, 0];
+    }
+    return [last, 0];
+  };
+  const posOf = (i: number) => (tl.holds[i][0] + tl.holds[i][1]) / 2;
 
   const select = (i: number) => {
     if (i === cur) return;
@@ -124,13 +161,9 @@ export function initTech() {
   };
 
   function draw(force = false) {
-    const p = clamp((scrollY - top) / len);
-    const nk = p * last;
-    if (!force && Math.abs(nk - k) < 1e-4 && cur >= 0) return;
-    k = nk;
-    const i = Math.min(last, Math.floor(k));
-    const f = k - i;
-    const m = i >= last ? 0 : ease(clamp((f - 0.55) / 0.45));
+    const [i, m] = stateAt(scrollY);
+    if (!force && Math.abs(i + m - k) < 1e-4 && cur >= 0) return;
+    k = i + m;
     const j = Math.min(last, i + 1);
     for (const pl of plots) {
       const a = shapes[i][pl.k], b = shapes[j][pl.k];
@@ -148,11 +181,11 @@ export function initTech() {
     ro.style.visibility = onEis ? 'visible' : 'hidden';
   }
   // przenikanie model ↔ ekran oscyloskopu (tylko komputer; na telefonie ekran jest w treści)
-  const wideMq = matchMedia('(min-width: 1200px)');
   let shownVis = -1;
+  const ramp = (s: number, [a, b]: Span) => clamp((s - a) / Math.max(1, b - a));
   const scope = () => {
-    const vh = innerHeight, s = scrollY;
-    const vis = wideMq.matches ? clamp((s - top - 0.05 * vh) / (0.4 * vh)) * clamp((top + len - s) / (0.3 * vh)) : 1;
+    const s = scrollY;
+    const vis = wideMq.matches ? ramp(s, tl.fadeIn) * (1 - ramp(s, tl.fadeOut)) : 1;
     const v = Math.round(vis * 1000) / 1000;
     if (v === shownVis) return;
     shownVis = v;
@@ -178,6 +211,7 @@ export function initTech() {
 
   addEventListener('scroll', kick, { passive: true });
   addEventListener('resize', () => { measure(); draw(true); scope(); });
+  wideMq.addEventListener('change', () => { measure(); draw(true); scope(); });
   shortMq.addEventListener('change', () => { setMode(); measure(); draw(true); scope(); });
   new ResizeObserver(() => { measure(); draw(true); scope(); }).observe(document.body);
   measure();

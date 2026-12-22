@@ -251,10 +251,16 @@ html:not(.stage-live) .stage-canvas { opacity: 0 !important; }
 .step { display: grid; grid-template-columns: 2.6em 1fr; column-gap: 8px; row-gap: 6px; }
 .step-no { grid-row: span 2; font-size: 28px; font-weight: 600; line-height: 1; color: var(--ink); }
 .step-text { color: var(--muted); font-size: 16px; }
-.shot { grid-column: 1 / -1; margin: 14px 0 0; }
-.shot-frame { overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); aspect-ratio: 1280 / 800; background: var(--surface); }
-.shot img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.zoomable img { transform-origin: var(--ox) var(--oy); transform: scale(calc(1 + (var(--s, 1) - 1) * var(--z, 0))); will-change: transform; }
+.shot { grid-column: 1 / -1; margin: 14px 0 0; max-width: calc(var(--shot-w) + 2px); } /* + ramka: obraz w skali 1:1 */
+.shot-frame { overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.shot img { display: block; width: 100%; height: auto; }
+/* zrzut w motywie aplikacji zgodnym z motywem strony (bez JS: z systemu); ukryty obraz z loading="lazy" się nie wczytuje */
+.shot .on-dark, [data-theme='dark'] .shot .on-light { display: none; }
+[data-theme='dark'] .shot .on-dark { display: block; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .shot .on-light { display: none; }
+  :root:not([data-theme]) .shot .on-dark { display: block; }
+}
 
 /* ── Techniki (oscyloskop) ────────────────────────────────── */
 
@@ -294,7 +300,7 @@ html:not(.stage-live) .stage-canvas { opacity: 0 !important; }
 .tab[aria-selected='true'] { color: var(--ink); }
 .tab[aria-selected='true']::after { transform: scaleX(1); }
 .tab:hover { color: var(--ink); background: var(--fill); }
-.tech-plots { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.tech-plots { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; } /* zawsze pobudzenie u góry, odpowiedź na dole (lead sekcji) */
 .scope-plot { position: relative; }
 .scope-plot svg { display: block; width: 100%; height: auto; overflow: visible; }
 .scope-plot .grat { stroke: var(--grid); stroke-width: 1; fill: none; }
@@ -312,16 +318,18 @@ html:not(.stage-live) .stage-canvas { opacity: 0 !important; }
 .tech-name { font-size: 18px; font-weight: 600; display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; }
 .tech-params { font-size: 13.5px; color: var(--muted); font-weight: 400; }
 .tech-ro { font-family: var(--mono); font-size: 13px; color: var(--muted); min-height: 1.5em; }
-.tech-grid { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
-.tg-name { font-size: 16px; font-weight: 600; display: flex; gap: 10px; align-items: baseline; }
+.tech-grid { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 24px 20px; }
+.tg-name { font-size: 16px; font-weight: 600; display: flex; flex-direction: column; gap: 2px; hyphens: auto; } /* kod nad nazwą: nazwa ma całą szerokość kolumny */
 .tg-code { font-size: 12px; font-weight: 600; font-stretch: 125%; letter-spacing: 0.04em; color: var(--muted); min-width: 4.2ch; }
-.tg-plots { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0 6px; }
+.tg-plots { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin: 8px 0 6px; } /* jak na ekranie: pobudzenie u góry, odpowiedź na dole */
 .tg-plots svg { display: block; width: 100%; height: auto; }
 .tg-plots .grat { stroke: var(--grid); stroke-width: 1; fill: none; }
 .tg-plots .trace { fill: none; stroke: var(--accent); stroke-width: 1.5; }
 .tg-params { font-size: 12.5px; color: var(--muted); }
 
 @media (min-width: 1200px) {
+  /* dłużej niż na telefonie: zbliżenie AD5941 i przenikanie w ekran przed EIS i po OCP (tech.ts) */
+  .tech-on { height: 480vh; }
   .tech-pin > .sec-text { grid-column: 1 / span 7; }
   /* ekran oscyloskopu dokładnie w miejscu modelu sceny bocznej (kolumny 8–12, nad kartą):
      model najeżdża na AD5941 i przenika w przebiegi (--scope-vis z tech.ts) */
@@ -341,8 +349,11 @@ html:not(.stage-live) .stage-canvas { opacity: 0 !important; }
 
 /* ── Specyfikacja (liczby) ────────────────────────────────── */
 
-.numbers { margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line-strong); background: var(--bg); }
+/* 4 kolumny, dwa wiersze 2 + 1 + 1: pierwsze pole wiersza (zakres EIS, krok potencjału) ma dwie
+   kolumny, więc „0,1 Hz – 200 kHz” mieści się w jednej linii, a siatka nie ma dziur */
+.numbers { margin: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--line-strong); background: var(--bg); }
 .numbers div { padding: 20px 20px 24px 0; border-bottom: 1px solid var(--line); display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+.numbers div:nth-child(3n + 1) { grid-column: span 2; }
 .numbers div:not(:nth-child(3n + 1)) { padding-left: 20px; border-left: 1px solid var(--line); }
 .numbers dd {
   margin: 0; position: relative;
@@ -441,6 +452,9 @@ html:not(.stage-live) .stage-canvas { opacity: 0 !important; }
     align-items: center; min-height: 100vh;
   }
   #price > .sec-text { grid-column: 1 / span 6; grid-row: 1; }
+  /* przyciski jeden pod drugim: sygnał z DE-9 (stage.ts) wchodzi w prawą krawędź „Wypróbuj demo”
+     i nie przechodzi pod drugim przyciskiem */
+  .cta-final { flex-direction: column; align-items: flex-start; }
   .price-model {
     grid-column: 7 / -1; grid-row: 1; justify-self: end;
     width: min(calc(100% + 40px), calc(100vh - var(--head-min) - 64px)); aspect-ratio: 1; margin-right: -40px;
@@ -548,23 +562,22 @@ html:not(.stage-live) .stage-canvas { opacity: 0 !important; }
   .uses, .picks { grid-template-columns: 1fr; }
   .uses div + div, .picks div + div { padding-left: 0; border-left: 0; border-top: 1px solid var(--line); }
   .uses div, .picks div { padding-bottom: 10px; }
-  .numbers { grid-template-columns: 1fr 1fr; }
+  .numbers { grid-template-columns: 1fr 1fr; } /* zakres EIS i krok potencjału na całą szerokość, reszta parami */
   .numbers div:not(:nth-child(3n + 1)) { padding-left: 0; border-left: 0; }
-  .numbers div:nth-child(2n) { padding-left: 16px; border-left: 1px solid var(--line); }
+  .numbers div:nth-child(3n) { padding-left: 16px; border-left: 1px solid var(--line); }
   .tech-on { height: 400vh; }
   .tech-on .tech-pin { padding: 5vh 0 12px; align-content: start; }
   .tech-name { min-height: 3.05em; flex-direction: column; align-items: flex-start; } /* parametry zawsze pod nazwą (28,8 + 4 + 21,6 px): przełączanie technik nic nie przesuwa */
   .tech-on .tech-pin .lead, .tech-on .tech-pin .note { display: none; }
   .tech-plots { gap: 10px; }
   .scope-plot .ax { font-size: 15px; }
-  .tech-grid { grid-template-columns: 1fr; }
 }
-/* telefon i tablet w pionie: przypięty blok wypełnia ekran między nagłówkiem a dolnym paskiem.
-   Dwa kanały oscyloskopu jeden pod drugim (pobudzenie nad odpowiedzią); szerokość każdego wykresu
-   z miejsca, które zostaje (jednostki kontenera), proporcje 320 : 200 jak w SVG, bo uchwyt na
-   wykresie EIS jest ustawiany w procentach tego pola. Niskie okna (telefon w poziomie) zostają przy
-   wykresach obok siebie. */
-@media (max-width: 860px) and (min-height: 600px) {
+/* telefon i tablet (< 1200 px, bez sceny bocznej): przypięty blok wypełnia ekran między nagłówkiem
+   a dolnym paskiem. Dwa kanały oscyloskopu jeden pod drugim (pobudzenie u góry, odpowiedź na dole –
+   tak mówi lead sekcji); szerokość każdego wykresu z miejsca, które zostaje (jednostki kontenera),
+   proporcje 320 : 200 jak w SVG, bo uchwyt na wykresie EIS jest ustawiany w procentach tego pola.
+   Niskie okna (telefon w poziomie) dostają statyczną siatkę technik (tech.ts). */
+@media (max-width: 1199px) and (min-height: 600px) {
   .tech-on .tech-pin {
     display: flex; flex-direction: column;
     padding: 4vh 0 calc(64px + 16px + env(safe-area-inset-bottom)); /* 64 px: dolny pasek */
@@ -578,6 +591,17 @@ html:not(.stage-live) .stage-canvas { opacity: 0 !important; }
   }
   .tech-on .scope-plot { width: min(100cqw, (50cqh - 5px) * 1.6); aspect-ratio: 320 / 200; }
   .tech-on .scope-plot svg { height: 100%; }
+}
+/* tablet w poziomie (861–1199 px): jak na komputerze – tekst po lewej, ekran z dwoma kanałami
+   (jeden pod drugim) po prawej, na całą wysokość między nagłówkiem a dolnym paskiem */
+@media (min-width: 861px) and (max-width: 1199px) and (min-height: 600px) {
+  .tech-on .tech-pin > .sec-text { width: 54%; }
+  .tech-on .tech-plots {
+    position: absolute; right: 0; width: calc(46% - var(--gut));
+    top: 4vh; bottom: calc(64px + 16px + env(safe-area-inset-bottom)); margin: 0;
+    justify-items: center; padding: 16px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  }
 }
 @media (max-width: 400px) {
   .tab { padding: 0 6px; } /* siedem zakładek w jednej linii od 360 px (każda nadal ≥ 44 px) */

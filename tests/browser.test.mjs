@@ -247,6 +247,187 @@ for (const [vpName, vp] of [['komputer', DESKTOP], ['komputer 1280', { viewport:
   }
 }
 
+// ── Techniki: każda technika stoi w pełni widoczna, model jej nie zasłania ──
+// Odcinki osi czasu (tech.ts) są w sec.techTimeline; test sprawdza na ekranie, co widać
+// na początku, w środku i pod koniec odcinka każdej z 7 technik.
+const techProbe = () => {
+  const sec = document.querySelector('#tech');
+  const plots = sec.querySelector('.tech-plots');
+  const r = plots.getBoundingClientRect();
+  const cs = getComputedStyle(plots);
+  const head = document.querySelector('.masthead-bg')?.getBoundingClientRect().bottom ?? 0;
+  const bar = document.querySelector('[data-sticky-cta]');
+  const barTop = bar && bar.classList.contains('is-on') && bar.checkVisibility() ? bar.getBoundingClientRect().top : innerHeight;
+  const fx = document.querySelector('[data-stage-fx]');
+  const covered = (fx.stageClips ?? []).some((c) => c.l < r.right - 1 && r.left < c.r - 1 && c.t < r.bottom - 1 && r.top < c.b - 1);
+  // przebieg, który powinien stać: ta sama formuła co w tech.ts
+  const D = JSON.parse(document.getElementById('tech-data').textContent);
+  const sel = [...sec.querySelectorAll('[role=tab]')].findIndex((t) => t.getAttribute('aria-selected') === 'true');
+  const pts = D.items[sel].exc;
+  let want = 'M';
+  for (let i = 0; i < pts.length; i += 2) want += `${i ? ' L' : ''}${(D.P.x + pts[i] * D.P.w).toFixed(1)} ${(D.P.y + (1 - pts[i + 1]) * D.P.h).toFixed(1)}`;
+  return {
+    sel,
+    scopeVis: parseFloat(sec.style.getPropertyValue('--scope-vis')),
+    opacity: parseFloat(cs.opacity),
+    visible: plots.checkVisibility({ visibilityProperty: true }),
+    inView: r.top >= head - 1 && r.bottom <= barTop + 1 && r.left >= 0 && r.right <= innerWidth && r.height > 100,
+    still: sec.querySelector('.scope-exc [data-trace]').getAttribute('d') === want && [...sec.querySelectorAll('[data-ghost]')].every((g) => !(parseFloat(g.style.opacity) > 0)),
+    alpha: fx.stageNow?.().alpha ?? 0,
+    covered,
+  };
+};
+for (const [vpName, vp, mode] of [['komputer', DESKTOP, 'gl'], ['komputer', DESKTOP, 'frames'], ['komputer 1280', { viewport: { width: 1280, height: 800 } }, 'gl'], ['tablet 1024', { viewport: { width: 1024, height: 768 }, hasTouch: true }, 'gl'], ['telefon', PHONE, 'gl']]) {
+  test(`${vpName}, ${mode}: Techniki – każda z 7 technik stoi w pełni widoczna, model jej nie zasłania; EIS ≥ 1,5× dłużej, OCP nie krócej niż inne; najazd na AD5941 przed przypięciem`, async () => {
+    const ctx = await browser.newContext(vp);
+    await ctx.addInitScript((m) => { try { localStorage.setItem('stage', m); } catch {} }, mode);
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto(base + '/', { waitUntil: 'load' });
+    await page.waitForTimeout(1500);
+    await page.evaluate(() => document.querySelector('#tech').scrollIntoView());
+    await page.waitForTimeout(500);
+    const { tl, wide, vh } = await page.evaluate(() => ({ tl: JSON.parse(JSON.stringify(document.querySelector('#tech').techTimeline)), wide: innerWidth >= 1200, vh: innerHeight }));
+    const len = ([a, b]) => b - a;
+    const holds = tl.holds.map(len);
+    const middle = holds.slice(1, -1);
+    assert.equal(holds.length, 7);
+    assert.ok(holds[0] >= 1.45 * Math.max(...middle), `EIS stoi ${holds[0].toFixed(0)} px, inne do ${Math.max(...middle).toFixed(0)} px`);
+    assert.ok(holds[6] >= Math.max(...middle) - 1, `OCP stoi ${holds[6].toFixed(0)} px, inne do ${Math.max(...middle).toFixed(0)} px`);
+    assert.ok(Math.min(...holds) >= 0.2 * vh, `za krótki odcinek: ${Math.min(...holds).toFixed(0)} px`);
+
+    const bad = [];
+    let camAtHold = null;
+    for (let i = 0; i < 7; i++) {
+      for (const f of [0.1, 0.5, 0.9]) {
+        await page.evaluate((y) => scrollTo(0, y), Math.round(tl.holds[i][0] + f * holds[i]));
+        await page.waitForTimeout(i === 0 && f === 0.1 ? 900 : 350);
+        const r = await page.evaluate(techProbe);
+        const where = `technika ${i + 1}, ${Math.round(f * 100)} % odcinka`;
+        if (r.sel !== i) bad.push(`${where}: wybrana zakładka ${r.sel + 1}`);
+        if (!r.visible || r.opacity < 0.999 || (wide && r.scopeVis < 0.999)) bad.push(`${where}: ekran nie w pełni widoczny (opacity ${r.opacity}, --scope-vis ${r.scopeVis})`);
+        if (!r.inView) bad.push(`${where}: wykres poza oknem albo pod paskiem`);
+        if (!r.still) bad.push(`${where}: przebieg w trakcie przejścia`);
+        if (r.covered || (wide && r.alpha > 0.01)) bad.push(`${where}: model zasłania wykres (alpha ${r.alpha.toFixed(2)})`);
+      }
+      if (i === 0 && wide) camAtHold = await page.evaluate(() => document.querySelector('[data-stage-fx]').stageNow().t);
+    }
+    if (wide) {
+      // tuż przed przypięciem kamera już stoi na AD5941 (to samo ujęcie co pod ekranem EIS), a ekranu jeszcze nie ma
+      await page.evaluate((y) => scrollTo(0, y), Math.round(tl.s0 - 0.1 * vh));
+      await page.waitForTimeout(900);
+      const pre = await page.evaluate(() => ({ t: document.querySelector('[data-stage-fx]').stageNow().t, vis: parseFloat(document.querySelector('#tech').style.getPropertyValue('--scope-vis')) || 0 }));
+      assert.ok(Number.isInteger(camAtHold), `kamera pod ekranem EIS w ruchu: t = ${camAtHold}`);
+      assert.equal(pre.t, camAtHold, `0,1 okna przed przypięciem kamera jeszcze jedzie: t = ${pre.t}`);
+      assert.equal(pre.vis, 0, 'ekran oscyloskopu zapala się przed przypięciem');
+    }
+    await ctx.close();
+    assert.deepEqual(errors, []);
+    assert.deepEqual(bad, []);
+  });
+}
+
+// ── sygnał z DE-9: podpis obok linii, w Cenie koniec na krawędzi „Wypróbuj demo” ──
+/** Linia sygnału k (0: hero, 1: Cena): punkty ścieżki, podpis, przyciski w Cenie, kolor tła. */
+const sigProbe = (k) => {
+  const g = document.querySelectorAll('.ov-sig')[k];
+  const t = g.querySelector('.ov-cap');
+  const r = t.getBoundingClientRect();
+  const pts = [...g.querySelector('.ov-path').getAttribute('d').matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((m) => [+m[1], +m[2]]);
+  const btns = [...document.querySelectorAll('#price .cta-final a')].map((a) => {
+    const b = a.getBoundingClientRect();
+    return { l: b.left, t: b.top, r: b.right, b: b.bottom, end: a.hasAttribute('data-signal-end') };
+  });
+  return { on: +g.style.opacity, capOn: +t.style.opacity, cap: { l: r.left, t: r.top, r: r.right, b: r.bottom }, pts, btns, bg: getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() };
+};
+/** Piksele prostokąta z ekranu (RGBA), bez nakładki z linią i podpisem. */
+async function pixelsUnderOverlay(page, clip) {
+  await page.evaluate(() => (document.querySelector('.stage-overlay').style.visibility = 'hidden'));
+  await page.waitForTimeout(80);
+  const png = await page.screenshot({ clip });
+  await page.evaluate(() => (document.querySelector('.stage-overlay').style.visibility = ''));
+  return page.evaluate(async (b64) => {
+    const img = new Image();
+    img.src = 'data:image/png;base64,' + b64;
+    await img.decode();
+    const c = new OffscreenCanvas(img.width, img.height);
+    const x = c.getContext('2d');
+    x.drawImage(img, 0, 0);
+    return [...x.getImageData(0, 0, img.width, img.height).data];
+  }, png.toString('base64'));
+}
+/** Podpis stoi obok ostatniego pionowego odcinka (4–12 px od linii, w jego zakresie), daleko od złącza, na samym tle. */
+async function checkSigCap(page, k, where, bad) {
+  const s = await page.evaluate(sigProbe, k);
+  const { cap, pts } = s;
+  const seg = pts.slice(1).map((p, i) => [pts[i], p]).filter(([a, b]) => Math.abs(a[0] - b[0]) < 0.5 && Math.abs(a[1] - b[1]) >= 72).pop();
+  if (!seg) return bad.push(`${where}: linia bez pionowego odcinka (${JSON.stringify(pts)})`);
+  const x = seg[0][0], [y0, y1] = [Math.min(seg[0][1], seg[1][1]), Math.max(seg[0][1], seg[1][1])];
+  const gap = cap.l >= x ? cap.l - x : x - cap.r;
+  if (gap < 4 || gap > 12) bad.push(`${where}: podpis ${gap.toFixed(1)} px od linii`);
+  if (cap.t < y0 || cap.b > y1) bad.push(`${where}: podpis (${cap.t.toFixed(0)}–${cap.b.toFixed(0)}) poza odcinkiem linii (${y0.toFixed(0)}–${y1.toFixed(0)})`);
+  const [sx, sy] = pts[0];
+  const dist = Math.hypot(Math.max(cap.l - sx, 0, sx - cap.r), Math.max(cap.t - sy, 0, sy - cap.b));
+  if (dist < 40) bad.push(`${where}: podpis ${dist.toFixed(0)} px od złącza`);
+  const clip = { x: Math.floor(cap.l) - 2, y: Math.floor(cap.t) - 2, width: Math.ceil(cap.r - cap.l) + 4, height: Math.ceil(cap.b - cap.t) + 4 };
+  const px = await pixelsUnderOverlay(page, clip);
+  const bg = s.bg.match(/[\da-f]{2}/gi).map((h) => parseInt(h, 16));
+  let off = 0, worst = 0;
+  for (let i = 0; i < px.length; i += 4) {
+    const d = Math.max(...[0, 1, 2].map((c) => Math.abs(px[i + c] - bg[c])));
+    worst = Math.max(worst, d);
+    if (d > 12) off++;
+  }
+  if (off) bad.push(`${where}: pod podpisem nie samo tło (${off} pikseli innych niż ${s.bg}, różnica do ${worst})`);
+}
+for (const [vpName, vp, mode] of [['komputer', DESKTOP, 'gl'], ['komputer', DESKTOP, 'frames'], ['komputer 1280', { viewport: { width: 1280, height: 800 } }, 'gl'], ['tablet 1024', { viewport: { width: 1024, height: 768 }, hasTouch: true }, 'gl'], ['telefon', PHONE, 'gl'], ['telefon', PHONE, 'frames']]) {
+  test(`${vpName}, ${mode}: sygnał z DE-9 – podpis „sygnał → WE” na pustym tle obok linii, nie na złączu; w Cenie linia kończy się na krawędzi „Wypróbuj demo” i nie przechodzi pod przyciskami`, async () => {
+    const ctx = await browser.newContext(vp);
+    await ctx.addInitScript((m) => { try { localStorage.setItem('stage', m); } catch {} }, mode);
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto(base + '/', { waitUntil: 'load' });
+    await page.waitForTimeout(1500);
+    const wide = await page.evaluate(() => innerWidth >= 1200);
+    const bad = [];
+    const ready = (k) => page.waitForFunction((k) => {
+      const g = document.querySelectorAll('.ov-sig')[k];
+      const o = g.querySelector('.ov-cap').style.opacity; // puste = w pełni widoczny
+      return +g.style.opacity === 1 && (o === '' || +o === 1);
+    }, k, { timeout: 5000 }).then(() => true, () => false);
+
+    // hero: na komputerze pierwszy ekran, na telefonie i tablecie rycina w 45 % wysokości okna
+    if (!wide) await page.evaluate(() => scrollTo(0, document.querySelector('[data-signal-to]').getBoundingClientRect().top + scrollY - 0.45 * innerHeight));
+    if (await ready(0)) await checkSigCap(page, 0, 'hero', bad);
+    else bad.push('hero: linia sygnału z podpisem się nie pokazała');
+
+    if (wide) {
+      await page.evaluate(() => { const r = document.getElementById('price').getBoundingClientRect(); scrollTo(0, r.top + scrollY + r.height / 2 - innerHeight / 2); });
+      if (await ready(1)) {
+        await checkSigCap(page, 1, 'Cena', bad);
+        const { pts, btns } = await page.evaluate(sigProbe, 1);
+        const end = btns.find((b) => b.end);
+        const [ex, ey] = pts.at(-1);
+        if (Math.abs(ex - end.r) > 1.5 || Math.abs(ey - (end.t + end.b) / 2) > 1) bad.push(`Cena: linia kończy się w (${ex}, ${ey}), a prawa krawędź „Wypróbuj demo” w połowie wysokości to (${end.r.toFixed(1)}, ${((end.t + end.b) / 2).toFixed(1)})`);
+        for (let i = 1; i < pts.length; i++) {
+          const [[x0, y0], [x1, y1]] = [pts[i - 1], pts[i]];
+          const [l, r, t, b] = [Math.min(x0, x1), Math.max(x0, x1), Math.min(y0, y1), Math.max(y0, y1)];
+          for (const n of btns) {
+            const across = l < n.r - 2 && r > n.l + 2;
+            if (across && t < n.b - 2 && b > n.t + 2) bad.push(`Cena: odcinek ${i} przechodzi przez przycisk`);
+            if (across && t === b && t >= n.b - 2 && t <= n.b + 16) bad.push(`Cena: odcinek ${i} biegnie pod przyciskiem`);
+          }
+        }
+      } else bad.push('Cena: linia sygnału z podpisem się nie pokazała');
+    }
+    await ctx.close();
+    assert.deepEqual(errors, []);
+    assert.deepEqual(bad, []);
+  });
+}
+
 // ── dolny pasek na telefonie ──
 test('telefon: dolny pasek 56–64 px, pojawia się po zjechaniu z hero, chowa się w Cenie i w stopce, wraca w długim FAQ', async () => {
   const { ctx, page, errors } = await open(PHONE, '/');
@@ -313,6 +494,30 @@ for (const [lang, path] of Object.entries(PAGES)) {
 }
 
 // ── efekt „odczytu” w Specyfikacji: pole ma od początku szerokość wyniku, nic obok nie drga ──
+test('Specyfikacja: „0,1 Hz – 200 kHz” w jednej linii, siatka liczb bez dziur (360–1920 px, PL i EN)', async () => {
+  const bad = [];
+  for (const [lang, path] of Object.entries(PAGES)) {
+    for (const w of [360, 390, 820, 1024, 1200, 1280, 1440, 1920]) {
+      const { ctx, page } = await open({ viewport: { width: w, height: 900 } }, path);
+      await page.evaluate(() => document.fonts.ready);
+      const r = await page.evaluate(() => {
+        const n = document.querySelector('.numbers');
+        const g = n.getBoundingClientRect();
+        const dd = n.querySelector('dd');
+        const cs = getComputedStyle(dd);
+        const rows = {};
+        for (const d of n.children) { const b = d.getBoundingClientRect(); (rows[Math.round(b.top)] ??= []).push(b.width); }
+        return { text: dd.textContent, lines: dd.getBoundingClientRect().height / (parseFloat(cs.lineHeight) || 1.1 * parseFloat(cs.fontSize)), fill: Object.values(rows).map((ws) => ws.reduce((a, b) => a + b, 0) / g.width) };
+      });
+      if (!/200/.test(r.text)) bad.push(`${lang} ${w} px: pierwsze pole to nie zakres EIS („${r.text}”)`);
+      if (r.lines > 1.2) bad.push(`${lang} ${w} px: „${r.text}” w ${r.lines.toFixed(1)} liniach`);
+      r.fill.forEach((f, i) => { if (Math.abs(f - 1) > 0.01) bad.push(`${lang} ${w} px: wiersz ${i + 1} siatki wypełniony w ${(f * 100).toFixed(0)} %`); });
+      await ctx.close();
+    }
+  }
+  assert.deepEqual(bad, []);
+});
+
 test('Specyfikacja: efekt „odczytu” nie przesuwa znaków ani pola (cyfry zwykłe, bez stałej szerokości)', async () => {
   const { ctx, page, errors } = await open(DESKTOP, '/');
   const r = await page.evaluate(async () => {

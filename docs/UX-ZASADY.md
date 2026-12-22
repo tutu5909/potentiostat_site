@@ -75,7 +75,7 @@ Gdzie wniosek idzie dalej niż źródło, jest to napisane wprost. Która zasada
 
 **Wniosek**
 - Ruch prowadzi do celu:
-  - sygnał wychodzi z DE-9 i kończy się podkreśleniem przycisku przy cenie;
+  - sygnał wychodzi z DE-9 i kończy się na prawej krawędzi „Wypróbuj demo” przy cenie (drugi przycisk stoi pod nim, więc linia nie przechodzi pod żadnym przyciskiem); podpis „sygnał → WE” stoi na pustym tle obok linii, nigdy na złączu;
   - w hero model stoi złączami w stronę nagłówka.
 - Nic nie rusza się pod czytanym tekstem: model jest w scenie po prawej, a powolny obrót jest tylko w hero i w finale.
 - Na ekranie jest jedna główna animacja.
