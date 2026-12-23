@@ -146,6 +146,10 @@ html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   scroll-padding-top: calc(var(--head-min) + 24px);
+  /* zabezpieczenie: poziomego paska nie ma, nawet gdy przy powiększeniu 110–150 % coś wystaje o ułamek piksela.
+     Przeglądarka przenosi to z html na całe okno: pion, sticky i scena działają jak dotąd. Przyczyn to nie ukrywa:
+     scrollWidth dalej liczy wszystko, co wystaje, i na tym opiera się test „poziomy pasek przewijania”. */
+  overflow-x: clip;
 }
 
 body {

@@ -138,6 +138,8 @@ Przy wczytaniu `src/scripts/stage-gl.ts` sam:
 
 Światło studyjne bez pliku HDRI (RoomEnvironment), tone mapping AgX. Ujęcia kamery: `src/data/shots.ts`.
 
+**Kolory płytki** (`studioMaterial` w `src/scripts/stage-gl.ts`): AgX z założenia tłumi nasycenie, więc barwy bazowe są o 15–20 % bardziej nasycone (chroma OKLCH, ten sam odcień i jasność), a soldermaska ma mało białego połysku (to on szarzył zieleń). Na renderze chroma maski to ok. 0,05, a przycisk strony (`#00704a`) ma 0,107: płytka jest żywa, ale spokojniejsza od akcentu. Po każdej zmianie kolorów uruchom `node scripts/render-frames.mjs`, a potem `npm run build` i `node scripts/make-og.mjs`: klatki i og.png biorą kolory z tej samej sceny.
+
 ## Uruchomienie
 Potrzebny Node.js 22 (co najmniej 22.23.4, tego wymaga Astro 7).
 ```bash
@@ -171,7 +173,7 @@ Sprawdzają:
 - że treść nigdy nie nachodzi na model, kartę w scenie ani dolny pasek (12 pozycji scrolla; 1440 i 1280 px, telefon; WebGL i klatki). Prostokąty, w których płótno narysowało model, `stage.ts` odkłada po każdej klatce w `stageClips` na elemencie `[data-stage-fx]`;
 - Techniki (1440, 1280 i 1024 px, telefon; WebGL i klatki): na początku, w środku i pod koniec odcinka każdej z 7 technik jej wykres stoi w pełni widoczny (bez przejścia, w oknie, nad dolnym paskiem), a model go nie zasłania; EIS stoi co najmniej 1,5 raza dłużej niż techniki w środku, OCP nie krócej; na komputerze najazd na AD5941 kończy się przed przypięciem sekcji. Odcinki osi czasu `tech.ts` odkłada w `techTimeline` na sekcji `#tech`, a bieżące ujęcie i przejrzystość modelu daje `stageNow()` na `[data-stage-fx]`;
 - Sygnał z DE-9 (1440, 1280 i 1024 px, telefon; WebGL i klatki): w hero podpis „sygnał → WE” stoi 4–12 px od pionowego odcinka linii, co najmniej 40 px od złącza, a pod nim (zrzut bez nakładki) jest samo tło; w Cenie jest sama linia, bez podpisu, kończy się na prawej krawędzi „Wypróbuj demo” w połowie wysokości i nie przechodzi przez przyciski ani pod nimi.
-- Kadr modelu (1280, 1440 i 1920 px; WebGL i klatki): w każdym ujęciu poza celowym zbliżeniem w Technikach płytka jest cała, co najmniej 2 px od krawędzi obszaru, w którym model może się narysować (wycinka płótna i okno, w trybie klatek także kwadrat klatki). Test robi zrzut z samym modelem i bez niego; różnica to obrys płytki.
+- Kadr modelu (1280, 1440 i 1920 px; WebGL i klatki; 1280 px także z prawdziwym paskiem przewijania): w każdym ujęciu poza celowym zbliżeniem w Technikach płytka jest cała, co najmniej 2 px od krawędzi obszaru, w którym model może się narysować (wycinka płótna i okno, w trybie klatek także kwadrat klatki). Test robi zrzut z samym modelem i bez niego; różnica to obrys płytki.
 - tryb sceny: komputer z kartą graficzną dostaje WebGL i pobiera model, telefon i tablet (ekran dotykowy) dostają klatki i modelu nie pobierają. Na CI nie ma karty graficznej, więc test podstawia jej nazwę oraz 8 rdzeni i 8 GB;
 - Krok 2 w sekcji „Start” (1440 i 1280 px, tablet, telefon): na szerszych ekranach wczytuje się kadr z panelem i wykresem obok i wypełnia kolumnę kroku, na telefonie sam panel; zrzut nie jest powiększony ani pomniejszony o więcej niż 20 %.
 - Specyfikacja (360–1920 px, PL i EN): „0,1 Hz – 200 kHz” mieści się w jednej linii (pole ma dwie kolumny), a każdy wiersz siatki liczb jest wypełniony do końca.
@@ -179,6 +181,7 @@ Sprawdzają:
 - że efekt „odczytu” w Specyfikacji niczego nie przesuwa;
 - dolny pasek na telefonie: 56–64 px, pojawia się po hero, chowa się w Cenie i w stopce;
 - brak przewijania w poziomie na 360, 390 i 820 px i żaden tekst poza oknem (także w rozwiniętych blokach i w podpowiedziach na osiach porównania);
+- brak przewijania w poziomie z prawdziwym paskiem przewijania (jak w Windows i Linuksie), od 800 do 2560 px, PL, EN i strona 404, przez całą długość strony. Playwright domyślnie chowa paski (`--hide-scrollbars`), a wtedy `100vw` równa się szerokości okna i błąd znika, więc te testy mają osobną przeglądarkę z paskiem. Przy błędzie test podaje element, z którego coś wystaje. Dlatego w CSS nie ma `100vw` (liczy pasek): tło na całą szerokość robi cień (`box-shadow`), który nie wpływa na przewijanie. `html { overflow-x: clip }` to tylko zabezpieczenie na ułamki piksela przy powiększeniu; test mierzy `scrollWidth`, który widzi wszystko, co wystaje, mimo przycięcia;
 - nawigację: najwyżej 5 pozycji, działający link „Przejdź do treści”, menu na telefonie zamykane Esc z powrotem fokusu;
 - statystyki (produkcyjna domena udawana przez `page.route`, GoatCounter i aplikacja to zaślepki): poza produkcją nic nie idzie do GoatCountera; wejście liczy się raz, razem ze źródłem wejścia i parametrami `utm`; `?demo` i `#licenses` przechodzą do aplikacji bez liczenia; każdy z 11 przycisków i linków wysyła swoje zdarzenie w chwili kliknięcia i nie wstrzymuje przejścia (komputer i telefon); przy zablokowanym `count.js` albo zablokowanych zapytaniach strona działa bez błędów; `#toggle-goatcounter` wyłącza liczenie;
 - rozmiar JS bez three.js (≤ 120 KB gzip, razem z `count.js`), modelu (≤ 2 MB) i klatek (≤ 1 MB).
@@ -286,7 +289,7 @@ public/                    CNAME, robots.txt, favicon, og.png
 public/js/count.js         skrypt GoatCountera (kopia z gc.zgo.at, ISC)
 scripts/make-og.mjs        generator obrazka podglądu linku
 scripts/subset-fonts.py    przycinanie fontów do potrzebnych znaków
-docs/screenshots/          zrzuty ekranu (v5-*: pierwszy ekran, wersje rozmyte, przegląd sekcji; v5-fix-*: poprawki przed scaleniem; v5-kicad-*: przed/po modelu z KiCada)
+docs/screenshots/          zrzuty ekranu (v5-*: pierwszy ekran, wersje rozmyte, przegląd sekcji; v5-fix-*: poprawki przed scaleniem; v5-kicad-*: przed/po modelu z KiCada; v6-*: poziomy pasek i kolory płytki)
 docs/preview/              nagrania przewijania (v5-*.mp4: komputer i telefon, oba motywy)
 docs/                      zasady UX, storyboard, test 5 sekund, zrzuty
 tests/                     testy (node --test; browser.test.mjs w Chromium)

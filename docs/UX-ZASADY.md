@@ -94,6 +94,7 @@ Gdzie wniosek idzie dalej niż źródło, jest to napisane wprost. Która zasada
 
 **Wniosek**
 - Kolor akcentu jest prawie wyłącznie na przyciskach głównej akcji i na danych (przebiegi, wykresy, nasz znacznik w porównaniu). Linki są w kolorze tekstu.
+- Model płytki jest żywy, ale spokojniejszy od akcentu: chroma zielonej soldermaski na renderze ok. 0,05 (OKLCH), mniej więcej połowa przycisku `#00704a` (0,107). Przycisk zostaje najmocniejszą plamą koloru (test rozmycia).
 - Na ekranie jest najwyżej jeden zielony przycisk.
 - Przycisk główny ma 48 px wysokości, w hero i w cenie 52 px, w pasku nawigacji 40 px z obszarem dotyku 44 px. Pozostałe cele mają co najmniej 44 px.
 - Przycisk „Wypróbuj demo” w nawigacji pojawia się dopiero, gdy na ekranie nie ma innego przycisku głównego (najpierw znika przycisk z hero).
@@ -167,4 +168,5 @@ Gdzie wniosek idzie dalej niż źródło, jest to napisane wprost. Która zasada
 | Test rozmycia | Zrzut pierwszego ekranu rozmyty filtrem Gaussa ok. 8 px. Nagłówek i przycisk mają zostać najwyraźniejszymi plamami. |
 | Test nagłówków | Lista samych H2 po kolei (w `STORYBOARD.md`). Ma opowiadać o produkcie. |
 | Jeden przycisk w kolorze akcentu na ekranie | Automatycznie, `tests/browser.test.mjs`. |
+| Strona nie przewija się w bok | Automatycznie, z prawdziwym paskiem przewijania (800–2560 px). W CSS bez `100vw`: liczy pasek przewijania, więc element na „całą szerokość” wystaje za okno o pół paska. |
 | Test 5 sekund | `docs/TEST-5S.md`, z ludźmi. |

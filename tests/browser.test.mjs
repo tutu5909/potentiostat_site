@@ -31,7 +31,16 @@ before(async () => {
   base = `http://127.0.0.1:${server.address().port}`;
   browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 });
-after(async () => { await browser?.close(); server?.close(); });
+after(async () => { await browser?.close(); await real?.close(); server?.close(); });
+
+// Playwright uruchamia Chromium z ukrytymi paskami przewijania (--hide-scrollbars): okno ma wtedy pełne innerWidth.
+// W Windows i Linuksie pasek zajmuje 15–17 px, a 100vw dalej liczy go do szerokości. Tak wyglądają te strony
+// u ludzi, więc testy szerokości i kadru mają też wersję z prawdziwym paskiem (druga przeglądarka, uruchamiana raz).
+let real;
+const realScrollbars = async () => (real ??= await chromium.launch({
+  ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}),
+  ignoreDefaultArgs: ['--hide-scrollbars'],
+}));
 
 const DESKTOP = { viewport: { width: 1440, height: 900 } };
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 };
@@ -323,7 +332,7 @@ const drawArea = ([x, y, mode]) => {
   const cut = (a, b) => ({ l: Math.max(a.l, b.l), t: Math.max(a.t, b.t), r: Math.min(a.r, b.r), b: Math.min(a.b, b.b) });
   const inside = (a) => x >= a.l && x <= a.r && y >= a.t && y <= a.b;
   const box = (r) => ({ l: r.left, t: r.top, r: r.right, b: r.bottom });
-  let area = { l: 0, t: 0, r: innerWidth, b: innerHeight };
+  let area = { l: 0, t: 0, r: document.documentElement.clientWidth, b: document.documentElement.clientHeight }; // okno bez paska przewijania
   const still = [...document.querySelectorAll('.stage-img')].find((i) => i.checkVisibility({ visibilityProperty: true }) && inside(box(i.getBoundingClientRect())));
   if (still) {
     // obrazek: model w kwadracie object-fit: contain
@@ -338,50 +347,51 @@ const drawArea = ([x, y, mode]) => {
   if (mode === 'frames' && fr.checkVisibility()) area = cut(area, box(fr.getBoundingClientRect()));
   return { area, by: mode === 'frames' ? 'klatka' : 'WebGL' };
 };
-for (const [w, h] of [[1280, 800], [1440, 900], [1920, 1080]]) {
-  for (const mode of ['gl', 'frames']) {
-    test(`${w}×${h}, ${mode}: płytka cała w kadrze, ≥ 2 px od krawędzi obszaru rysowania (każde ujęcie poza zbliżeniem w Technikach)`, async () => {
-      const ctx = await browser.newContext({ viewport: { width: w, height: h } });
-      await ctx.addInitScript((m) => { try { localStorage.setItem('stage', m); } catch {} }, mode);
-      const page = await ctx.newPage();
-      const errors = [];
-      page.on('pageerror', (e) => errors.push(e.message));
-      await page.goto(base + '/', { waitUntil: 'load' });
-      await page.waitForFunction(() => document.documentElement.classList.contains('stage-done'), null, { timeout: 30000 });
-      await page.evaluate(() => document.fonts.ready);
-      const stageT = () => page.evaluate(() => document.querySelector('[data-stage-fx]').stageNow().t);
-      /** Przewija tak, żeby scena stała na ujęciu i (środek sekcji w środku okna; długa sekcja: jej początek). */
-      const settle = async (id, i) => {
-        for (const how of ['start', 'center']) {
-          await page.evaluate(([id, how]) => {
-            if (id === 'hero') return scrollTo(0, 0);
-            const r = document.querySelector(id === 'price' ? '.price-model' : `[data-shot="${id}"]`).getBoundingClientRect();
-            const y = how === 'start' && id !== 'price' ? r.top + Math.min(r.height / 2, innerHeight) - innerHeight / 2 : r.top + r.height / 2 - innerHeight / 2 - (id === 'price' ? 40 : 0);
-            scrollTo(0, scrollY + y);
-          }, [id, how]);
-          await settleStage(page);
-          if (id === 'price' || Math.abs((await stageT()) - i) < 0.01) return true;
-        }
-        return false;
-      };
-      const bad = [];
-      for (const [i, id] of SHOT_IDS.entries()) {
-        if (id === 'tech') continue;
-        if (!(await settle(id, i))) { bad.push(`${id}: scena nie stanęła na ujęciu (t = ${(await stageT()).toFixed(3)})`); continue; }
-        await page.waitForTimeout(250);
-        const m = await modelBox(page);
-        if (!m) { bad.push(`${id}: modelu nie widać`); continue; }
-        const { area, by } = await page.evaluate(drawArea, [(m.l + m.r) / 2, (m.t + m.b) / 2, mode]);
-        if (!area) { bad.push(`${id}: ${by}`); continue; }
-        const gap = { lewo: m.l - area.l, góra: m.t - area.t, prawo: area.r - m.r, dół: area.b - m.b };
-        const cut = Object.entries(gap).filter(([, v]) => v < 2).map(([k, v]) => `${k} ${v.toFixed(1)} px`);
-        if (cut.length) bad.push(`${id} (${by}): płytka przy krawędzi – ${cut.join(', ')}; model ${JSON.stringify(m)}, obszar ${JSON.stringify(Object.fromEntries(Object.entries(area).map(([k, v]) => [k, Math.round(v)])))}`);
+const FRAMING = [[1280, 800], [1440, 900], [1920, 1080]].flatMap(([w, h]) => ['gl', 'frames'].map((mode) => [w, h, mode, false]));
+// z prawdziwym paskiem płótno WebGL jest o 15 px węższe, więc kamera ma minimalnie inne proporcje
+FRAMING.push([1280, 800, 'gl', true], [1280, 800, 'frames', true]);
+for (const [w, h, mode, withBar] of FRAMING) {
+  test(`${w}×${h}, ${mode}${withBar ? ', prawdziwy pasek przewijania' : ''}: płytka cała w kadrze, ≥ 2 px od krawędzi obszaru rysowania (każde ujęcie poza zbliżeniem w Technikach)`, async () => {
+    const ctx = await (withBar ? await realScrollbars() : browser).newContext({ viewport: { width: w, height: h } });
+    await ctx.addInitScript((m) => { try { localStorage.setItem('stage', m); } catch {} }, mode);
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto(base + '/', { waitUntil: 'load' });
+    await page.waitForFunction(() => document.documentElement.classList.contains('stage-done'), null, { timeout: 30000 });
+    await page.evaluate(() => document.fonts.ready);
+    const stageT = () => page.evaluate(() => document.querySelector('[data-stage-fx]').stageNow().t);
+    /** Przewija tak, żeby scena stała na ujęciu i (środek sekcji w środku okna; długa sekcja: jej początek). */
+    const settle = async (id, i) => {
+      for (const how of ['start', 'center']) {
+        await page.evaluate(([id, how]) => {
+          if (id === 'hero') return scrollTo(0, 0);
+          const r = document.querySelector(id === 'price' ? '.price-model' : `[data-shot="${id}"]`).getBoundingClientRect();
+          const y = how === 'start' && id !== 'price' ? r.top + Math.min(r.height / 2, innerHeight) - innerHeight / 2 : r.top + r.height / 2 - innerHeight / 2 - (id === 'price' ? 40 : 0);
+          scrollTo(0, scrollY + y);
+        }, [id, how]);
+        await settleStage(page);
+        if (id === 'price' || Math.abs((await stageT()) - i) < 0.01) return true;
       }
-      await ctx.close();
-      assert.deepEqual(errors, []);
-      assert.deepEqual(bad, []);
-    });
-  }
+      return false;
+    };
+    const bad = [];
+    for (const [i, id] of SHOT_IDS.entries()) {
+      if (id === 'tech') continue;
+      if (!(await settle(id, i))) { bad.push(`${id}: scena nie stanęła na ujęciu (t = ${(await stageT()).toFixed(3)})`); continue; }
+      await page.waitForTimeout(250);
+      const m = await modelBox(page);
+      if (!m) { bad.push(`${id}: modelu nie widać`); continue; }
+      const { area, by } = await page.evaluate(drawArea, [(m.l + m.r) / 2, (m.t + m.b) / 2, mode]);
+      if (!area) { bad.push(`${id}: ${by}`); continue; }
+      const gap = { lewo: m.l - area.l, góra: m.t - area.t, prawo: area.r - m.r, dół: area.b - m.b };
+      const cut = Object.entries(gap).filter(([, v]) => v < 2).map(([k, v]) => `${k} ${v.toFixed(1)} px`);
+      if (cut.length) bad.push(`${id} (${by}): płytka przy krawędzi – ${cut.join(', ')}; model ${JSON.stringify(m)}, obszar ${JSON.stringify(Object.fromEntries(Object.entries(area).map(([k, v]) => [k, Math.round(v)])))}`);
+    }
+    await ctx.close();
+    assert.deepEqual(errors, []);
+    assert.deepEqual(bad, []);
+  });
 }
 
 // ── Krok 2: na szerszym ekranie panel techniki z wykresem obok, na telefonie sam panel ──
@@ -772,6 +782,61 @@ for (const [lang, path] of Object.entries(PAGES)) {
       assert.equal(w[0], width, `${width} px: szerokość strony ${w[0]} px (okno ${w[1]} px)`);
       assert.deepEqual(clipped, [], `${width} px: tekst poza oknem`);
     }
+  });
+}
+
+// ── poziomy pasek przewijania: z prawdziwym paskiem (Windows, Linux) nic nie wystaje za okno ──
+// Z ukrytym paskiem 100vw = szerokość okna i taki błąd jest niewidoczny, dlatego ta wersja ma prawdziwy pasek.
+// Mierzy scrollWidth: liczy wszystko, co wystaje, także pod zabezpieczeniem overflow-x: clip na html (tokens.css).
+// Szerokości z każdego układu (do 860, do 1080, do 1200 px, szeroki) i typowe ekrany. Przewija całą stronę, bo
+// Techniki i scena przesuwają elementy przy przewijaniu. Przy błędzie podaje element, z którego coś wystaje.
+for (const [name, path] of [...Object.entries(PAGES), ['404', '/404.html']]) {
+  test(`${name}: prawdziwy pasek przewijania, 800–2560 px – strona nie wystaje w bok`, async () => {
+    const br = await realScrollbars();
+    const bad = [];
+    for (const width of [800, 1000, 1199, 1200, 1280, 1366, 1440, 1920, 2560]) {
+      const ctx = await br.newContext({ viewport: { width, height: 900 } });
+      await ctx.addInitScript(() => { try { localStorage.setItem('stage', 'frames'); } catch {} });
+      const page = await ctx.newPage();
+      const errors = [];
+      page.on('pageerror', (e) => errors.push(e.message));
+      await page.goto(base + path, { waitUntil: 'load' });
+      await page.evaluate(() => document.fonts.ready);
+      const r = await page.evaluate(async () => {
+        const de = document.documentElement, over = () => de.scrollWidth - de.clientWidth;
+        const name = (e) => `${e.tagName.toLowerCase()}${e.id ? '#' + e.id : ''}${[...e.classList].map((c) => '.' + c).join('')}`;
+        // Każde źródło osobno: dziecko jest winne, gdy przy pozostałych przyciętych (overflow: clip) wystaje więcej
+        // niż przy wszystkich przyciętych; wtedy szuka głębiej. Na końcu: element (z jego ::before/::after)
+        // i dzieci, które same sięgają za okno.
+        const clipped = (els) => {
+          const old = els.map((e) => e.getAttribute('style'));
+          for (const e of els) e.style.setProperty('overflow', 'clip', 'important');
+          const o = over();
+          els.forEach((e, i) => (old[i] === null ? e.removeAttribute('style') : e.setAttribute('style', old[i])));
+          return o;
+        };
+        const culprit = (el = document.body) => {
+          const kids = [...el.children].filter((c) => getComputedStyle(c).position !== 'fixed');
+          const floor = clipped(kids);
+          const guilty = kids.filter((c) => clipped(kids.filter((k) => k !== c)) > floor);
+          if (guilty.length) return guilty.map((c) => culprit(c)).join(', ');
+          const wide = kids.filter((c) => c.getBoundingClientRect().right > de.clientWidth + 0.5).map(name);
+          return [name(el), ...wide].join(' > ');
+        };
+        let worst = 0, at = 0, who = '';
+        for (let y = 0; y <= de.scrollHeight; y += innerHeight) {
+          scrollTo(0, y);
+          await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 30)));
+          if (over() > worst) { worst = over(); at = Math.round(scrollY); who = culprit(); }
+        }
+        return { bar: innerWidth - de.clientWidth, tall: de.scrollHeight > de.clientHeight, worst, at, who };
+      });
+      await ctx.close();
+      if (errors.length) bad.push(`${width}: błędy strony: ${errors.join('; ')}`);
+      if (r.tall && r.bar < 1) bad.push(`${width}: przeglądarka nie pokazuje paska przewijania, więc test niczego nie sprawdza`);
+      if (r.worst > 0) bad.push(`${width}: strona wystaje w bok o ${r.worst} px (y = ${r.at}): ${r.who}`);
+    }
+    assert.deepEqual(bad, []);
   });
 }
 
