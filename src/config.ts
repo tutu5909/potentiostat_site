@@ -23,33 +23,39 @@ export const GUIDE_URL = {
 /**
  * Cena. Sprzedawca jest zwolniony z VAT (działalność nierejestrowana),
  * więc `amount` to cena końcowa: bez dopisków „netto” / „net”.
- * `from: true` dodaje „od” / „from” przed kwotą.
+ * `from: true` dodaje „od” / „from” przed kwotą, a schema.org dostaje wtedy AggregateOffer
+ * z lowPrice zamiast Offer z price (src/seo.ts).
+ * `planned` to dopisek przy każdej kwocie (hero, Cena, karta sceny, pasek na telefonie, porównanie,
+ * meta, og.png), dopóki sprzedaż nie ruszy. Pusty napis = bez dopisku.
  */
+const amount = 350;
+const from = false;
 export const PRICE = {
-  amount: 350,
+  amount,
   currency: 'EUR',
-  from: true,
+  from,
   // \u202f = wąska twarda spacja: kwota i € nie rozdzielą się na końcu linii.
-  label: { pl: 'od 350\u202f€', en: 'from €350' },
+  label: { pl: `${from ? 'od ' : ''}${amount}\u202f€`, en: `${from ? 'from ' : ''}€${amount}` },
+  planned: { pl: 'planowana cena', en: 'planned price' },
   note: {
     pl: 'Cena końcowa – sprzedawca zwolniony z VAT',
     en: 'Final price – seller is VAT-exempt',
   },
-  /** Krótki dopisek przy cenie w dolnym pasku na telefonie. */
-  noteShort: { pl: 'cena końcowa', en: 'final price' },
 } as const;
 
-/** Skład zestawu (sekcja „Cena”). Elektrod nie dołączamy. */
+/** Kwota z dopiskiem w nawiasie, do zwykłego tekstu: „350 € (planowana cena)”. */
+export const priceText = (lang: 'pl' | 'en') =>
+  PRICE.planned[lang] ? `${PRICE.label[lang]} (${PRICE.planned[lang]})` : PRICE.label[lang];
+
+/** Skład zestawu (sekcja „Cena”). Elektrod ani kabla USB-C nie dołączamy (dopisek pod listą i FAQ). */
 export const KIT = {
   pl: [
     'płytka potencjostatu w obudowie',
-    'kabel USB-C',
     'sztuczna celka (rezystor 10\u202fkΩ i obwód Randlesa)',
     'kabel do elektrod: WE, RE, CE, GND',
   ],
   en: [
     'potentiostat board in an enclosure',
-    'USB-C cable',
     'dummy cell (10\u202fkΩ resistor and Randles circuit)',
     'electrode cable: WE, RE, CE, GND',
   ],

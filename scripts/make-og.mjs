@@ -2,9 +2,10 @@
 // Uruchom po zmianie ceny, nagłówka albo modelu płytki:
 //   npm run build && NODE_PATH=$(npm root -g) node scripts/make-og.mjs
 // Potrzebny Playwright z przeglądarką Chromium (npm i -g playwright) i sharp (jest z Astro).
-// Cenę bierze z gotowej strony dist/index.html, więc wartości są zawsze takie jak
-// w src/config.ts. Płytka to klatka kluczowa hero z public/frames (ten sam render z KiCada
-// co na stronie, po scripts/render-frames.mjs) bez przezroczystych brzegów.
+// Cenę z dopiskiem („planowana cena” / „planned price”) i notkę o VAT bierze z gotowych stron
+// dist/index.html i dist/en/index.html, więc wartości są zawsze takie jak w src/config.ts.
+// Płytka to klatka kluczowa hero z public/frames (ten sam render z KiCada co na stronie,
+// po scripts/render-frames.mjs) bez przezroczystych brzegów.
 // Fonty: public/fonts (Fala Sans = przycięta Mona Sans).
 
 import { readFileSync } from 'node:fs';
@@ -17,7 +18,11 @@ const sharp = require('sharp');
 
 const root = new URL('..', import.meta.url);
 const html = readFileSync(new URL('dist/index.html', root), 'utf8');
-const price = html.match(/<span class="h2-price"[^>]*>([^<]+)<\/span>/)?.[1];
+const htmlEn = readFileSync(new URL('dist/en/index.html', root), 'utf8');
+// <span class="h2-price">350 € <span class="price-plan">planowana cena</span></span>
+const price = html.match(/<span class="h2-price"[^>]*>([^<]+)/)?.[1].trim();
+const plan = (h) => h.match(/<span class="h2-price"[^>]*>[^<]*<span class="price-plan"[^>]*>([^<]+)<\/span>/)?.[1];
+const planned = [plan(html), plan(htmlEn)].filter(Boolean).join(' / ');
 const note = html.match(/<p class="price-note"[^>]*>([^<]+)<\/p>/)?.[1];
 if (!price || !note) throw new Error('Brak ceny w dist/index.html: najpierw npm run build');
 const frames = JSON.parse(readFileSync(new URL('public/frames/anchors.json', root), 'utf8'));
@@ -40,6 +45,7 @@ h1{font-size:50px;line-height:.98;letter-spacing:-.035em;font-weight:600;font-st
 h1 em{font-style:normal;color:#5c5a53}
 h1 span{display:block;color:#5c5a53;font-size:24px;font-stretch:100%;line-height:1.25;letter-spacing:-.01em;margin-top:18px;font-weight:500}
 .p{margin:0;font-size:42px;font-weight:600;letter-spacing:-.03em}
+.p small{font-size:17px;font-weight:500;letter-spacing:0;color:#5c5a53;margin-left:12px}
 .n{margin:6px 0 0;font-size:17px;color:#5c5a53}
 .r{padding:22px 0 18px 28px;display:flex;flex-direction:column;justify-content:center;align-items:center}
 .board{display:block;max-width:100%;max-height:360px;margin:auto 0}
@@ -52,7 +58,7 @@ h1 span{display:block;color:#5c5a53;font-size:24px;font-stretch:100%;line-height
 <div class="main">
   <div class="l">
     <h1>Tani potencjostat z&nbsp;EIS. <em>Mierzy w&nbsp;przeglądarce.</em><span>Low-cost potentiostat with EIS to 200&#8239;kHz</span></h1>
-    <div><p class="p">${price}</p><p class="n">${note}</p></div>
+    <div><p class="p">${price}${planned ? `<small>${planned}</small>` : ''}</p><p class="n">${note}</p></div>
   </div>
   <div class="r"><img class="board" src="data:image/png;base64,${board.toString('base64')}" alt=""><p class="cap label"><b>Płytka rev A</b>&nbsp; render z KiCada / KiCad render</p></div>
 </div>

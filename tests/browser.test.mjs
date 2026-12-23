@@ -217,19 +217,28 @@ const overlapProbe = () => {
   const box = (r) => ({ l: r.left, t: r.top, r: r.right, b: r.bottom });
   const hit = (a, b) => a.l < b.r - 1 && b.l < a.r - 1 && a.t < b.b - 1 && b.t < a.b - 1;
   const onScreen = (r) => r.b > 0 && r.t < innerHeight && r.r > r.l && r.b > r.t;
+  // obrazek przycięty przez clip-path: inset(…): finał w Cenie kończy się nad podpisem pod płytką
+  const clipped = (e) => {
+    const r = e.getBoundingClientRect();
+    const m = getComputedStyle(e).clipPath.match(/^inset\(([^)]*)\)/);
+    if (!m) return box(r);
+    const [t, rr = t, b = t, l = rr] = m[1].trim().split(/\s+/).map((v, i) => (v.endsWith('%') ? (parseFloat(v) / 100) * (i % 2 ? r.width : r.height) : parseFloat(v)));
+    return { l: r.left + l, t: r.top + t, r: r.right - rr, b: r.bottom - b };
+  };
   const areas = [];
   for (const c of document.querySelector('[data-stage-fx]')?.stageClips ?? []) areas.push(['model', c]);
   const scene = document.querySelector('.scene');
   const card = scene?.querySelector('.scene-card');
   if (card && vis(scene) && parseFloat(getComputedStyle(scene).opacity) > 0.01) areas.push(['karta', box(card.getBoundingClientRect())]);
-  for (const img of document.querySelectorAll('.price-model .stage-img')) if (vis(img)) areas.push(['finał', box(img.getBoundingClientRect())]);
+  for (const img of document.querySelectorAll('.price-model .stage-img')) if (vis(img)) areas.push(['finał', clipped(img)]);
   const bar = document.querySelector('[data-sticky-cta]');
   const barOn = !!bar && bar.classList.contains('is-on') && vis(bar);
-  const sel = 'main h1, main h2, main h3, main p, main li, main dt, main dd, main table, main figure, main summary, main .btn';
+  const sel = 'main h1, main h2, main h3, main p, main li, main dt, main dd, main table, main figure, main figcaption, main summary, main .btn';
   const out = [];
   const strip = document.querySelector('.stage-strip');
   for (const e of document.querySelectorAll(sel)) {
-    if (e.closest('.scene, .stage, .tech-plots') || !vis(e)) continue;
+    // figura z modelem w Cenie to jego rama, nie treść; jej podpis (figcaption) jest sprawdzany jak reszta
+    if (e.closest('.scene, .stage, .tech-plots') || e.querySelector('.stage') || !vis(e)) continue;
     const r = box(e.getBoundingClientRect());
     if (!onScreen(r)) continue;
     // pod przypiętym pasem Budowy (telefon) treść jest zasłonięta jego tłem, jak pod nagłówkiem
@@ -335,10 +344,16 @@ const drawArea = ([x, y, mode]) => {
   let area = { l: 0, t: 0, r: document.documentElement.clientWidth, b: document.documentElement.clientHeight }; // okno bez paska przewijania
   const still = [...document.querySelectorAll('.stage-img')].find((i) => i.checkVisibility({ visibilityProperty: true }) && inside(box(i.getBoundingClientRect())));
   if (still) {
-    // obrazek: model w kwadracie object-fit: contain
+    // obrazek: model w kwadracie object-fit: contain, przycięty przez clip-path: inset(…) (finał w Cenie nad podpisem)
     const r = still.getBoundingClientRect(), s = Math.min(r.width, r.height);
     const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-    return { area: cut(area, { l: cx - s / 2, t: cy - s / 2, r: cx + s / 2, b: cy + s / 2 }), by: 'obrazek' };
+    area = cut(area, { l: cx - s / 2, t: cy - s / 2, r: cx + s / 2, b: cy + s / 2 });
+    const m = getComputedStyle(still).clipPath.match(/^inset\(([^)]*)\)/);
+    if (m) {
+      const [t, rr = t, b = t, l = rr] = m[1].trim().split(/\s+/).map((v, i) => (v.endsWith('%') ? (parseFloat(v) / 100) * (i % 2 ? r.width : r.height) : parseFloat(v)));
+      area = cut(area, { l: r.left + l, t: r.top + t, r: r.right - rr, b: r.bottom - b });
+    }
+    return { area, by: 'obrazek' };
   }
   const clip = (document.querySelector('[data-stage-fx]').stageClips ?? []).find(inside);
   if (!clip) return { area: null, by: 'brak wycinki' };
@@ -387,6 +402,20 @@ for (const [w, h, mode, withBar] of FRAMING) {
       const gap = { lewo: m.l - area.l, góra: m.t - area.t, prawo: area.r - m.r, dół: area.b - m.b };
       const cut = Object.entries(gap).filter(([, v]) => v < 2).map(([k, v]) => `${k} ${v.toFixed(1)} px`);
       if (cut.length) bad.push(`${id} (${by}): płytka przy krawędzi – ${cut.join(', ')}; model ${JSON.stringify(m)}, obszar ${JSON.stringify(Object.fromEntries(Object.entries(area).map(([k, v]) => [k, Math.round(v)])))}`);
+      // Cena: „Render płytki bez obudowy” tuż pod płytką (nie na dole pustego kwadratu modelu) i pod jej środkiem
+      if (id === 'price') {
+        const cap = await page.evaluate(() => {
+          const c = document.querySelector('.price-cap');
+          const t = document.createRange();
+          t.selectNodeContents(c);
+          const r = t.getBoundingClientRect();
+          return { t: c.getBoundingClientRect().top, l: r.left, r: r.right, vis: c.checkVisibility() };
+        });
+        const below = cap.t - m.b, mid = (cap.l + cap.r) / 2;
+        if (!cap.vis) bad.push('price: podpisu pod płytką nie widać');
+        else if (below < 4 || below > 80) bad.push(`price (${by}): podpis ${below.toFixed(0)} px pod płytką, ma być 4–80 px`);
+        else if (mid < m.l || mid > m.r) bad.push(`price (${by}): podpis nie stoi pod płytką (środek ${mid.toFixed(0)}, płytka ${m.l}–${m.r})`);
+      }
     }
     await ctx.close();
     assert.deepEqual(errors, []);

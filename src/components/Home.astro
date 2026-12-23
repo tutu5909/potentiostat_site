@@ -30,6 +30,8 @@ const devices = [OURS, ...COMPETITORS];
 const [h1a, ...h1rest] = t.hero.h1.split(/(?<=\.)\s+/);
 // ostatnie pytanie: stan projektu
 // pełne zdanie o stanie projektu stoi w odpowiedzi „Kiedy będzie można kupić?” (przy cenie i w karcie jest tylko etykieta)
+/** dopisek przy kwocie („planowana cena”), src/config.ts */
+const plan = PRICE.planned[lang];
 const faq = t.faq.items.map((f) => (f.status ? { ...f, a: `${STATUS[lang].title} ${STATUS[lang].text} ${f.a}` } : f));
 const mailto = `mailto:${INTEREST_EMAIL}?subject=${encodeURIComponent(t.price.listSubject)}`;
 let n = 0;
@@ -62,7 +64,7 @@ const shots = [
     <section class="sec hero" data-shot="hero">
       <div class="hero-text">
         <h1><span class="h1-a">{h1a}</span> <span class="h1-b">{h1rest.join(' ')}</span></h1>
-        <p class="hero-lead">{t.hero.leadA} <span class="price-tag">{PRICE.label[lang]}</span>{t.hero.leadB}</p>
+        <p class="hero-lead">{t.hero.leadA}{'\u00a0'}<span class="price-tag">{PRICE.label[lang]}</span>{plan && <Fragment> <span class="price-plan">({plan})</span></Fragment>}{t.hero.leadB}</p>
         <p class="cta"><Button href={DEMO_URL} size="lg" {...track('demo-hero', t.hero.demo, lang)}>{t.hero.demo}</Button></p>
       </div>
       <Stage shot="hero" slot="hero" label={t.hero.stageAlt} eager class="hero-model" />
@@ -219,14 +221,17 @@ const shots = [
     <section id="price" class="sec" data-shot="price" aria-labelledby="price-h">
       <div class="sec-text">
         <p class="kicker">{t.price.kicker}</p>
-        <h2 id="price-h">{t.price.h2} <span class="h2-price">{PRICE.label[lang]}</span></h2>
+        <h2 id="price-h">{t.price.h2} <span class="h2-price">{PRICE.label[lang]}{plan && <Fragment> <span class="price-plan">{plan}</span></Fragment>}</span></h2>
         <p class="price-note">{PRICE.note[lang]}</p>
         <p class="status-tag"><span class="status-dot" aria-hidden="true"></span>{t.nav.status}</p>
         <h3 class="label kit-title">{t.price.kitTitle}</h3>
         <ol class="kit">
           {KIT[lang].map((k) => <li>{k}</li>)}
         </ol>
-        <p class="note">{t.price.noElectrodes} <a href="#faq-3" data-open-faq>{t.price.electrodesQ}</a></p>
+        <div class="kit-notes">
+          <p class="note">{t.price.cable}</p>
+          <p class="note">{t.price.noElectrodes} <a href="#faq-3" data-open-faq>{t.price.electrodesQ}</a></p>
+        </div>
         <p class="cta cta-final">
           <Button href={DEMO_URL} size="lg" data-signal-end {...track('demo-cena', t.hero.demo, lang)}>{t.hero.demo}</Button>
           <Button href={mailto} variant="secondary" size="lg" icon="none" {...track('lista-cena', t.price.list, lang)}>{t.price.list}</Button>
@@ -234,7 +239,10 @@ const shots = [
         <p class="fine">{t.price.listNote}</p>
         <p class="fine">{t.price.author}: {AUTHOR}, <a href={`mailto:${INTEREST_EMAIL}`}>{INTEREST_EMAIL}</a></p>
       </div>
-      <Stage shot="price" slot="price" label={t.hero.stageAlt} class="price-model" desktopOnly />
+      <figure class="price-fig desktop-only">
+        <Stage shot="price" slot="price" label={t.hero.stageAlt} class="price-model" desktopOnly />
+        <figcaption class="price-cap">{t.price.renderNote}</figcaption>
+      </figure>
     </section>
 
     <section id="faq" class="sec" aria-labelledby="faq-h">
@@ -254,7 +262,7 @@ const shots = [
     </section>
   </main>
   <div class="sticky-cta" data-sticky-cta inert>
-    <p class="sticky-price"><b>{PRICE.label[lang]}</b><span>{PRICE.noteShort[lang]}</span></p>
+    <p class="sticky-price"><b>{PRICE.label[lang]}</b>{plan && <span>{plan}</span>}</p>
     <Button href={DEMO_URL} {...track('demo-pasek', t.hero.demo, lang)}>{t.hero.demo}</Button>
   </div>
   <Footer lang={lang} edition={EDITION} />

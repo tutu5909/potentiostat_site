@@ -12,7 +12,7 @@ import Stage from './Stage.astro';
 import Button from './ui/Button.astro';
 import ExtLink from './ui/ExtLink.astro';
 import { CONTENT, type Lang } from '../i18n/content';
-import { PRICE, INTEREST_EMAIL } from '../config';
+import { PRICE, INTEREST_EMAIL, priceText } from '../config';
 import { OURS, COMPETITORS } from '../data/comparison';
 import { PARTS } from '../data/board';
 import { track } from '../data/stats';
@@ -36,7 +36,7 @@ const lines: { key: string; text: string; link?: { href: string; text: string } 
   { key: 'steps', text: S.steps },
   { key: 'tech', text: `${codes.length} ${S.techWord}: ${codes.join(', ')}` },
   { key: 'numbers', text: `${OURS.potential[lang]} · ${OURS.current[lang]} · ${t.numbers.items[0].value}` },
-  { key: 'compare', text: `EIS ${PRICE.label[lang]} · `, link: { href: sensit.sources[0].url, text: `${sensitName} ${S.withEis}: ${sensit.price[lang]}` } },
+  { key: 'compare', text: `EIS ${priceText(lang)} · `, link: { href: sensit.sources[0].url, text: `${sensitName} ${S.withEis}: ${sensit.price[lang]}` } },
 ];
 ---
 <aside class="scene desktop-only" aria-label={S.label} data-scene>
@@ -51,7 +51,7 @@ const lines: { key: string; text: string; link?: { href: string; text: string } 
     </div>
     <div class="scene-buy">
       <p class="scene-name">{name}</p>
-      <p class="scene-price">{PRICE.label[lang]}</p>
+      <p class="scene-price">{PRICE.label[lang]}{PRICE.planned[lang] && <Fragment> <span class="price-plan">{PRICE.planned[lang]}</span></Fragment>}</p>
       <Button href={mailto} variant="secondary" icon="none" class="scene-list" {...track('lista-karta', t.price.list, lang)}>{t.price.list}</Button>
       <p class="scene-note">{PRICE.note[lang]}</p>
       <p class="status-tag"><span class="status-dot" aria-hidden="true"></span>{t.nav.status}</p>

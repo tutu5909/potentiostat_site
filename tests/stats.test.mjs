@@ -69,7 +69,7 @@ for (const [lang, html] of Object.entries(pages)) {
   });
 }
 
-test('teksty o prywatności: bez „niczego nie zapisuje”, z sekcją Prywatność w stopce', () => {
+test('teksty o prywatności: bez „niczego nie zapisuje”, z sekcją Prywatność w stopce (statystyki i lista zainteresowanych)', () => {
   assert.doesNotMatch(pages.pl, /niczego nie zapisuje/);
   assert.doesNotMatch(pages.en, /stores nothing/);
   assert.match(pages.pl, /Otwiera program pocztowy\.</);
@@ -81,6 +81,10 @@ test('teksty o prywatności: bez „niczego nie zapisuje”, z sekcją Prywatno�
     assert.match(m[1], /href="https:\/\/www\.goatcounter\.com\/help\/privacy"/);
     assert.match(m[1], /href="mailto:potentiostat@wavecross\.eu"/);
     assert.match(m[1], lang === 'pl' ? /ciasteczek/ : /cookies/);
+    // lista zainteresowanych: zdanie stoi poza warunkiem GOATCOUNTER_CODE (Footer.astro), więc zostaje też bez statystyk
+    assert.match(m[1].replace(/\u00a0/g, ' '), lang === 'pl'
+      ? /<dd>Adresów z listy zainteresowanych używamy tylko do informacji o produkcie i usuwamy je na prośbę\.<\/dd>/
+      : /<dd>We use addresses from the interest list only for news about the product and delete them on request\.<\/dd>/);
   }
 });
 

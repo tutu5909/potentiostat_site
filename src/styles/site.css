@@ -131,6 +131,7 @@ html:not(.stage-live) .stage-canvas { opacity: 0 !important; }
   }
   .scene-name { grid-column: 1 / -1; font-size: 14px; font-weight: 600; font-stretch: 108%; letter-spacing: -0.005em; }
   .scene-price { grid-column: 1; font-size: 34px; font-weight: 650; line-height: 1.15; letter-spacing: -0.03em; }
+  .scene-price .price-plan { font-size: var(--fs-note); font-weight: 500; letter-spacing: 0; }
   .scene-list { grid-column: 2; grid-row: 2; }
   .scene-note { grid-column: 1 / -1; align-self: start; margin-top: 2px; font-size: var(--fs-note); line-height: 1.45; color: var(--muted); }
   .scene-buy .status-tag { grid-column: 1 / -1; margin: 0; }
@@ -151,6 +152,8 @@ html:not(.stage-live) .stage-canvas { opacity: 0 !important; }
 .h1-b { color: var(--muted); }
 .hero-lead { font-size: clamp(18px, calc(14.4px + 0.55vw), 22px); line-height: 1.5; color: var(--muted); max-width: 27em; }
 .price-tag { color: var(--ink); white-space: nowrap; font-weight: 600; }
+/* dopisek przy kwocie („planowana cena”, src/config.ts): przygaszony i w jednym kawałku */
+.price-plan { white-space: nowrap; color: var(--muted); font-weight: 400; }
 .hero .cta { margin-top: 4px; }
 /* stan projektu: kompaktowa etykieta przy cenie i w karcie (pełne zdanie w FAQ) */
 .status-tag { display: flex; align-items: center; gap: 8px; font-size: var(--fs-note); font-weight: 600; font-stretch: 112%; color: var(--muted); }
@@ -451,6 +454,7 @@ html:not(.stage-live) .stage-canvas { opacity: 0 !important; }
 /* ── Cena (scena końcowa) ─────────────────────────────────── */
 
 #price .sec-text { gap: 20px; }
+.price-fig { margin: 0; }
 @media (min-width: 1200px) {
   /* finał: pełna szerokość, największe ujęcie złożonej płytki po prawej (scena boczna już zniknęła) */
   #price {
@@ -461,16 +465,29 @@ html:not(.stage-live) .stage-canvas { opacity: 0 !important; }
   /* przyciski jeden pod drugim: sygnał z DE-9 (stage.ts) wchodzi w prawą krawędź „Wypróbuj demo”
      i nie przechodzi pod drugim przyciskiem */
   .cta-final { flex-direction: column; align-items: flex-start; }
-  .price-model {
-    grid-column: 7 / -1; grid-row: 1; justify-self: end;
+  .price-fig {
+    grid-column: 7 / -1; grid-row: 1; justify-self: end; position: relative;
     /* wchodzi w margines strony, ale nigdy poza okno (przy 1280 px margines ma tylko --pad) */
-    width: min(calc(100% + var(--pad)), calc(100vh - var(--head-min) - 64px)); aspect-ratio: 1; margin-right: calc(-1 * var(--pad));
+    width: min(calc(100% + var(--pad)), calc(100vh - var(--head-min) - 64px)); margin: 0 calc(-1 * var(--pad)) 0 0;
+  }
+  /* Podpis tuż pod płytką. Kwadrat modelu ma ten sam rozmiar i miejsce co bez podpisu (linia sygnału,
+     kadr), a w ujęciu finałowym płytka kończy się na 65 % jego wysokości (f-42.webp: 38–65 %, WebGL tak samo,
+     kołysanie ±6° to ±1 %). Podpis stoi na --cap-at, a model rysuje się tylko nad nim: WebGL przycina go
+     do górnej krawędzi podpisu (stage.ts), statyczny render ucina pusty dół kwadratu. */
+  .price-fig { --cap-at: 71%; }
+  .price-model { width: 100%; aspect-ratio: 1; }
+  .price-model .stage-img { clip-path: inset(0 0 calc(100% - var(--cap-at)) 0); }
+  .price-cap {
+    position: absolute; top: var(--cap-at); left: 0; right: var(--pad);
+    text-align: center; font-size: var(--fs-note); line-height: 1.5; color: var(--muted);
   }
 }
 .h2-price { display: block; font-weight: 650; font-stretch: 100%; letter-spacing: -0.035em; font-size: 1.15em; margin-top: 0.06em; font-variant-numeric: lining-nums; }
+.h2-price .price-plan { font-size: var(--fs-body); font-weight: 500; letter-spacing: 0; }
 .price-note { font-size: 16px; color: var(--muted); margin-top: -8px; }
 #price .status-tag { margin-top: -10px; }
 .kit-title { margin-top: 12px; }
+.kit-notes { display: flex; flex-direction: column; gap: 4px; }
 /* numery z licznika CSS (porządek niesie już <ol>) */
 .kit { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line-strong); max-width: 34em; counter-reset: kit; }
 .kit li { display: grid; grid-template-columns: 2.6em 1fr; padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 16px; counter-increment: kit; }
@@ -503,6 +520,7 @@ html:not(.stage-live) .stage-canvas { opacity: 0 !important; }
 /* prywatność: drugi wiersz na całą szerokość, tekst w wygodnej długości linii */
 .colophon-grid .colophon-privacy { grid-column: 1 / -1; margin-top: 12px; padding: 12px 0 0; border-left: 0; border-top: 1px solid var(--line); }
 .colophon-privacy dd { max-width: 88ch; }
+.colophon-privacy dd + dd:not(.foot-links) { margin-top: 4px; }
 
 /* ── Ruch (tylko z JS i bez „ogranicz ruch”) ──────────────── */
 

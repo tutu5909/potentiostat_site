@@ -60,7 +60,10 @@ export const OURS: Device = {
   url: '',
   sources: [],
   ours: true,
-  price: { pl: `${PRICE.label.pl} (cena końcowa)`, en: `${PRICE.label.en} (final price)` },
+  // w tabeli obok cen konkurencji bez VAT: końcowa, a dopóki sprzedaż nie ruszy, też planowana (config.ts)
+  price: PRICE.planned.pl
+    ? { pl: `${PRICE.label.pl} (planowana cena końcowa)`, en: `${PRICE.label.en} (planned final price)` }
+    : { pl: `${PRICE.label.pl} (cena końcowa)`, en: `${PRICE.label.en} (final price)` },
   // Granice z firmware 0.1.0: ad5940_firmware/docs/PROTOCOL.md (EIS: f_start_Hz, f_end_Hz 0,1–200 000)
   eis: { pl: `tak, 0,1${N}Hz – 200${N}kHz`, en: `yes, 0.1${N}Hz – 200${N}kHz` },
   // PROTOCOL.md: |E| ≤ 1000 mV

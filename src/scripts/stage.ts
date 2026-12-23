@@ -97,6 +97,8 @@ export function initStage() {
   const heroText = document.querySelector<HTMLElement>('.hero-text');
   const priceSec = document.getElementById('price');
   const priceText = priceSec?.querySelector<HTMLElement>('.sec-text') ?? null;
+  // podpis pod płytką w Cenie („Render płytki bez obudowy”): model rysuje się tylko nad nim
+  const priceCap = priceSec?.querySelector<HTMLElement>('.price-cap') ?? null;
   const tech = document.getElementById('tech');
   const screenPlot = document.querySelector<HTMLElement>('[data-signal-to] .fig-plot');
   const screenFig = document.querySelector<HTMLElement>('[data-signal-to]');
@@ -359,7 +361,9 @@ export function initStage() {
       const v = viewAt(iPrice);
       const box = boxOf(pr);
       const tx = priceText?.getBoundingClientRect();
-      const clip: Clip = { l: Math.max(tx ? tx.right + gut / 2 : 0, pr.left - gut / 2), t: Math.max(head, ps.top), r: vw, b: Math.min(vh, ps.bottom) };
+      const cap = priceCap?.getBoundingClientRect();
+      const capTop = cap && cap.height > 0 ? cap.top - 2 : Infinity;
+      const clip: Clip = { l: Math.max(tx ? tx.right + gut / 2 : 0, pr.left - gut / 2), t: Math.max(head, ps.top), r: vw, b: Math.min(vh, ps.bottom, capTop) };
       const swing = SHOTS[iPrice].sway * Math.sin((now / SWAY_PERIOD) * Math.PI * 2);
       animating = true;
       let project: (a: Anchor) => Pt | null;
