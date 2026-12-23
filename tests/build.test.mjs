@@ -60,6 +60,9 @@ for (const [lang, html] of Object.entries(pages)) {
     assert.equal(p.offers['@type'], 'Offer');
     assert.equal(p.offers.price, 350);
     assert.equal(p.offers.priceCurrency, 'EUR');
+    // sprzedaż nie ruszyła: oferta nie może sugerować dostępności od ręki
+    assert.equal(p.offers.availability, 'https://schema.org/OutOfStock');
+    assert.doesNotMatch(JSON.stringify(p), /InStock|PreOrder|InStoreOnly|OnlineOnly|LimitedAvailability|deliveryLeadTime|shippingDetails/);
     assert.equal(p.offers.lowPrice, undefined, 'lowPrice to AggregateOffer („od”)');
     assert.match(p.offers.description, lang === 'pl' ? /^Planowana cena\. Cena końcowa – sprzedawca zwolniony z VAT$/ : /^Planned price\. Final price – seller is VAT-exempt$/);
     assert.doesNotMatch(JSON.stringify(p), /net(to)?\b/i, 'bez „netto” / „net” w schema.org');
@@ -109,12 +112,12 @@ for (const [lang, html] of Object.entries(pages)) {
     const faq = html.match(/<section id="faq"[\s\S]*?<\/section>/)[0].replace(/\u00a0/g, ' ');
     if (lang === 'pl') {
       assert.match(faq, /Sprzedawca jest zwolniony z VAT|sprzedawca jest zwolniony z VAT/);
-      assert.match(faq, /Poza UE kupujący może zapłacić cło i podatek importowy w swoim kraju\./);
+      assert.match(faq, /Poza UE kupujący może zapłacić cło i podatek importowy w swoim kraju\. Wysyłka jest płatna osobno\./);
       assert.doesNotMatch(faq, /nic do niej nie dochodzi|poza ewentualną wysyłką/);
       assert.match(faq, /Czy to wyrób medyczny\?[\s\S]*?Nie\. Służy do badań i nauki, nie do diagnostyki\./);
     } else {
       assert.match(faq, /the seller is VAT-exempt/);
-      assert.match(faq, /Outside the EU, the buyer may pay customs duty and import tax in their country\./);
+      assert.match(faq, /Outside the EU, the buyer may pay customs duty and import tax in their country\. Shipping is extra\./);
       assert.doesNotMatch(faq, /nothing is added|except shipping/);
       assert.match(faq, /Is it a medical device\?[\s\S]*?No\. It is meant for research and education, not for diagnostics\./);
     }
