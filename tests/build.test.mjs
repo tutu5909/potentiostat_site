@@ -54,12 +54,79 @@ for (const [lang, html] of Object.entries(pages)) {
     else assert.match(h1, /low-cost potentiostat with eis/);
   });
 
-  test(`${lang}: schema.org/Product z ceną końcową`, () => {
+  test(`${lang}: schema.org/Product z ceną końcową: Offer z price, bez „od”`, () => {
     const p = jsonLd(html);
     assert.equal(p['@type'], 'Product');
-    assert.equal(p.offers.lowPrice, 350);
+    assert.equal(p.offers['@type'], 'Offer');
+    assert.equal(p.offers.price, 350);
     assert.equal(p.offers.priceCurrency, 'EUR');
+    assert.equal(p.offers.lowPrice, undefined, 'lowPrice to AggregateOffer („od”)');
+    assert.match(p.offers.description, lang === 'pl' ? /^Planowana cena\. Cena końcowa – sprzedawca zwolniony z VAT$/ : /^Planned price\. Final price – seller is VAT-exempt$/);
     assert.doesNotMatch(JSON.stringify(p), /net(to)?\b/i, 'bez „netto” / „net” w schema.org');
+    assert.doesNotMatch(JSON.stringify(p), /USB-C cable|kabel USB-C/, 'kabla USB-C nie ma w zestawie');
+  });
+
+  // ── cena: wszędzie „350 €” z dopiskiem „planowana cena”, nigdzie „od 350 €” ──
+  const N = '\u202f';
+  const amount = lang === 'pl' ? `350${N}€` : '€350';
+  const planned = lang === 'pl' ? 'planowana cena' : 'planned price';
+  const priceText = `${amount} (${planned})`;
+  // w tabeli porównania obok cen bez VAT: „planowana cena końcowa” / „planned final price”
+  const plannedAny = lang === 'pl' ? /planowana cena/ : /planned (final )?price/;
+  test(`${lang}: cena „${priceText}” w meta, og:image:alt i na stronie; bez „od” / „from”`, () => {
+    const attr = (re) => html.match(re)?.[1];
+    assert.ok(attr(/<meta name="description" content="([^"]+)"/).endsWith(`, ${priceText}.`), 'meta description');
+    assert.ok(attr(/<meta property="og:description" content="([^"]+)"/).endsWith(`, ${priceText}.`), 'og:description');
+    assert.ok(attr(/<meta property="og:image:alt" content="([^"]+)"/).endsWith(`, ${priceText}`), 'og:image:alt');
+    assert.doesNotMatch(html, lang === 'pl' ? /\bod\s+350/ : /\bfrom\s+€\s*350/, 'cena „od”');
+    // każde wystąpienie kwoty w tekście strony (hero, Cena, karta sceny, pasek, porównanie) ma zaraz po sobie dopisek
+    // (bez \s: w JS obejmuje też wąską twardą spację między kwotą a €)
+    const text = html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<head>[\s\S]*?<\/head>/, '').replace(/<[^>]+>/g, ' ').replace(/[ \t\r\n]+/g, ' ');
+    const hits = [...text.matchAll(new RegExp(amount, 'g'))].map((m) => text.slice(m.index, m.index + amount.length + 30));
+    assert.ok(hits.length >= 6, `kwota tylko ${hits.length} razy`);
+    for (const h of hits) assert.match(h, plannedAny, `kwota bez dopisku: „${h}”`);
+    // kwota i dopisek w znacznikach, które czyta og.png (scripts/make-og.mjs) i które widać na stronie
+    assert.match(html, new RegExp(`<span class="h2-price">${amount} <span class="price-plan">${planned}</span></span>`));
+    assert.match(html, new RegExp(`<span class="price-tag">${amount}</span> <span class="price-plan">\\(${planned}\\)</span>`));
+    assert.match(html, new RegExp(`<p class="sticky-price"><b>${amount}</b><span>${planned}</span></p>`));
+  });
+
+  test(`${lang}: zestaw bez kabla USB-C, z dopiskiem o kablu do danych pod listą i w FAQ`, () => {
+    const h2 = html.match(/<h2 id="price-h">([\s\S]*?)<span/)[1].trim();
+    assert.equal(h2, lang === 'pl' ? 'Zestaw' : 'The kit');
+    const kit = html.match(/<ol class="kit">([\s\S]*?)<\/ol>/)[1];
+    assert.doesNotMatch(kit, /USB/, 'kabel USB-C na liście zestawu');
+    assert.equal((kit.match(/<li>/g) || []).length, 3);
+    const cable = lang === 'pl' ? 'Potrzebujesz kabla USB-C do przesyłania danych, nie tylko do ładowania.' : 'You need a USB-C data cable, not a charge-only one.';
+    const notes = html.match(/<div class="kit-notes">([\s\S]*?)<\/div>/)[1];
+    assert.ok(notes.includes(`<p class="note">${cable}</p>`), 'dopisek pod zestawem');
+    const faq = html.match(/<section id="faq"[\s\S]*?<\/section>/)[0];
+    assert.ok(faq.includes(cable), 'to samo zdanie w FAQ');
+    assert.match(faq, lang === 'pl' ? /Czy kabel USB-C jest w(\s|\u00a0)zestawie\?/ : /Is a USB-C cable included\?/);
+  });
+
+  test(`${lang}: FAQ – VAT i cło poza UE, wyrób medyczny; „Jakie elektrody pasują?” dalej otwiera pytanie o elektrody`, () => {
+    const faq = html.match(/<section id="faq"[\s\S]*?<\/section>/)[0].replace(/\u00a0/g, ' ');
+    if (lang === 'pl') {
+      assert.match(faq, /Sprzedawca jest zwolniony z VAT|sprzedawca jest zwolniony z VAT/);
+      assert.match(faq, /Poza UE kupujący może zapłacić cło i podatek importowy w swoim kraju\./);
+      assert.doesNotMatch(faq, /nic do niej nie dochodzi|poza ewentualną wysyłką/);
+      assert.match(faq, /Czy to wyrób medyczny\?[\s\S]*?Nie\. Służy do badań i nauki, nie do diagnostyki\./);
+    } else {
+      assert.match(faq, /the seller is VAT-exempt/);
+      assert.match(faq, /Outside the EU, the buyer may pay customs duty and import tax in their country\./);
+      assert.doesNotMatch(faq, /nothing is added|except shipping/);
+      assert.match(faq, /Is it a medical device\?[\s\S]*?No\. It is meant for research and education, not for diagnostics\./);
+    }
+    const q3 = faq.match(/id="faq-3"[\s\S]*?<span[^>]*class="faq-q"[^>]*>([^<]+)</)?.[1];
+    assert.match(q3 ?? '', lang === 'pl' ? /^Jakie elektrody pasują\?/ : /^Which electrodes fit\?/, 'link z Ceny (#faq-3) prowadzi do pytania o elektrody');
+  });
+
+  test(`${lang}: przy modelu w Cenie podpis „render bez obudowy”`, () => {
+    const fig = html.match(/<figure class="price-fig desktop-only">([\s\S]*?)<\/figure>/)?.[1];
+    assert.ok(fig, 'brak figury z modelem w Cenie');
+    assert.match(fig, /class="stage stage-price price-model/);
+    assert.match(fig, new RegExp(`<figcaption class="price-cap">${lang === 'pl' ? 'Render płytki bez obudowy\\.' : 'Board render without the enclosure\\.'}</figcaption>`));
   });
 
   test(`${lang}: bez „netto” / „net” przy cenie i z dopiskiem o zwolnieniu z VAT`, () => {

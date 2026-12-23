@@ -25,7 +25,14 @@ Strona jest statyczna, zbudowana w [Astro](https://astro.build). Wynik to zwykł
 | Zasady odbioru strony, storyboard, test 5 sekund | `docs/UX-ZASADY.md`, `docs/STORYBOARD.md`, `docs/TEST-5S.md` |
 | schema.org/Product | `src/seo.ts` |
 
-**Cena** jest w jednej stałej `PRICE`. Strona, schema.org i obrazek podglądu linku biorą ją stamtąd. Sprzedawca jest zwolniony z VAT, więc nigdzie nie ma „netto” ani „net” (pilnuje tego test).
+**Cena** jest w jednej stałej `PRICE`. Strona, meta, schema.org i obrazek podglądu linku biorą ją stamtąd. Sprzedawca jest zwolniony z VAT, więc nigdzie nie ma „netto” ani „net” (pilnuje tego test).
+- `amount` to kwota. `from: true` dopisuje „od” / „from”, a w schema.org zamienia `Offer` z `price` na `AggregateOffer` z `lowPrice`. Teraz `from: false`: jedna kwota, „350 €”.
+- `planned` to dopisek „planowana cena” / „planned price”. Stoi przy każdej kwocie: w hero, w Cenie, w karcie sceny, w dolnym pasku na telefonie, w porównaniu (w tabeli „planowana cena końcowa”, bo obok są ceny bez VAT), w meta i na `og.png`. Po otwarciu sprzedaży wpisz pusty napis: dopisek zniknie wszędzie. Pilnuje tego test: każda kwota na stronie ma dopisek.
+- `note` („Cena końcowa – sprzedawca zwolniony z VAT”) stoi pod kwotą w Cenie i w karcie sceny.
+
+**Zestaw** (`KIT`) nie ma kabla USB-C. Pod listą i w FAQ stoi to samo zdanie (`CABLE` w `src/i18n/content.ts`): „Potrzebujesz kabla USB-C do przesyłania danych, nie tylko do ładowania.” Kabel tylko do ładowania nie ma żył danych, więc komputer nie zobaczy przez niego płytki.
+
+**Podpis pod modelem w Cenie** („Render płytki bez obudowy.”, bo zestaw ma obudowę, a render nie) stoi tuż pod płytką, a nie na dole kwadratu modelu. Miejsce ustawia `--cap-at` przy `.price-fig` w `src/styles/site.css` (71 % wysokości kwadratu). W ujęciu finałowym płytka kończy się na 65 %. Model rysuje się tylko nad podpisem: WebGL przycina go do górnej krawędzi podpisu (`stage.ts`), a statyczny render ucina pusty dół kwadratu (`clip-path`). Po zmianie ujęcia `price` w `src/data/shots.ts` sprawdź `--cap-at`: test kadru wymaga płytki co najmniej 2 px nad podpisem, a podpisu najwyżej 80 px pod płytką.
 
 **Porównanie:** przy każdej wartości konkurencji jest komentarz z adresem strony producenta i datą sprawdzenia. Przy aktualizacji zmień wartość, komentarz i stałą `CHECKED` (data pod tabelą). Ceny konkurencji są bez VAT, tak jak podają je producenci, a pod tabelą jest o tym zdanie.
 
@@ -157,7 +164,7 @@ npm run build
 ```bash
 npm test
 ```
-Testy sprawdzają przekierowanie starych linków (`tests/app-redirect.test.mjs`), gotowe pliki w `dist/` (`tests/build.test.mjs`): SEO w `<head>`, hreflang, sitemap, schema.org, brak „netto”, przyciski i stopkę, a w Technikach wykres EIS (obie osie w tej samej skali, półokrąg na 80 ± 2 % szerokości pola, końce na osi Z′), oraz statystyki (`tests/stats.test.mjs`): warunki ładowania skryptu, niezmieniony `count.js`, zdarzenia przy przyciskach i sekcję „Prywatność”.
+Testy sprawdzają przekierowanie starych linków (`tests/app-redirect.test.mjs`), gotowe pliki w `dist/` (`tests/build.test.mjs`): SEO w `<head>`, hreflang, sitemap, schema.org (`Offer` z `price`), brak „netto”, cenę z dopiskiem „planowana cena” przy każdej kwocie i bez „od”, zestaw bez kabla USB-C z dopiskiem o kablu do danych, FAQ (VAT i cło poza UE, wyrób medyczny), podpis pod modelem w Cenie, przyciski i stopkę, a w Technikach wykres EIS (obie osie w tej samej skali, półokrąg na 80 ± 2 % szerokości pola, końce na osi Z′), oraz statystyki (`tests/stats.test.mjs`): warunki ładowania skryptu, niezmieniony `count.js`, zdarzenia przy przyciskach i sekcję „Prywatność” (statystyki i lista zainteresowanych).
 
 Testy w przeglądarce (`tests/browser.test.mjs`, Playwright + Chromium):
 ```bash
@@ -165,7 +172,7 @@ npm run test:browser
 ```
 Sprawdzają:
 - jeden H1 i H2 w każdej sekcji, bez przeskoków poziomów;
-- najwyżej 450 widocznych słów na język;
+- najwyżej 450 widocznych słów na język (grudzień 2026: PL 430, EN 446, więc po angielsku zostało mało miejsca);
 - że bez JS i przy „ogranicz ruch” cała treść jest widoczna;
 - axe-core bez błędów w motywie jasnym i ciemnym;
 - CLS < 0,02 przy przewinięciu całej strony, razem z wczytywaniem fontów;
@@ -173,7 +180,7 @@ Sprawdzają:
 - że treść nigdy nie nachodzi na model, kartę w scenie ani dolny pasek (12 pozycji scrolla; 1440 i 1280 px, telefon; WebGL i klatki). Prostokąty, w których płótno narysowało model, `stage.ts` odkłada po każdej klatce w `stageClips` na elemencie `[data-stage-fx]`;
 - Techniki (1440, 1280 i 1024 px, telefon; WebGL i klatki): na początku, w środku i pod koniec odcinka każdej z 7 technik jej wykres stoi w pełni widoczny (bez przejścia, w oknie, nad dolnym paskiem), a model go nie zasłania; EIS stoi co najmniej 1,5 raza dłużej niż techniki w środku, OCP nie krócej; na komputerze najazd na AD5941 kończy się przed przypięciem sekcji. Odcinki osi czasu `tech.ts` odkłada w `techTimeline` na sekcji `#tech`, a bieżące ujęcie i przejrzystość modelu daje `stageNow()` na `[data-stage-fx]`;
 - Sygnał z DE-9 (1440, 1280 i 1024 px, telefon; WebGL i klatki): w hero podpis „sygnał → WE” stoi 4–12 px od pionowego odcinka linii, co najmniej 40 px od złącza, a pod nim (zrzut bez nakładki) jest samo tło; w Cenie jest sama linia, bez podpisu, kończy się na prawej krawędzi „Wypróbuj demo” w połowie wysokości i nie przechodzi przez przyciski ani pod nimi.
-- Kadr modelu (1280, 1440 i 1920 px; WebGL i klatki; 1280 px także z prawdziwym paskiem przewijania): w każdym ujęciu poza celowym zbliżeniem w Technikach płytka jest cała, co najmniej 2 px od krawędzi obszaru, w którym model może się narysować (wycinka płótna i okno, w trybie klatek także kwadrat klatki). Test robi zrzut z samym modelem i bez niego; różnica to obrys płytki.
+- Kadr modelu (1280, 1440 i 1920 px; WebGL i klatki; 1280 px także z prawdziwym paskiem przewijania): w każdym ujęciu poza celowym zbliżeniem w Technikach płytka jest cała, co najmniej 2 px od krawędzi obszaru, w którym model może się narysować (wycinka płótna i okno, w trybie klatek także kwadrat klatki, przycięty przez `clip-path`). Test robi zrzut z samym modelem i bez niego; różnica to obrys płytki. W Cenie sprawdza też podpis „Render płytki bez obudowy”: 4–80 px pod płytką, środkiem pod nią.
 - tryb sceny: komputer z kartą graficzną dostaje WebGL i pobiera model, telefon i tablet (ekran dotykowy) dostają klatki i modelu nie pobierają. Na CI nie ma karty graficznej, więc test podstawia jej nazwę oraz 8 rdzeni i 8 GB;
 - Krok 2 w sekcji „Start” (1440 i 1280 px, tablet, telefon): na szerszych ekranach wczytuje się kadr z panelem i wykresem obok i wypełnia kolumnę kroku, na telefonie sam panel; zrzut nie jest powiększony ani pomniejszony o więcej niż 20 %.
 - Specyfikacja (360–1920 px, PL i EN): „0,1 Hz – 200 kHz” mieści się w jednej linii (pole ma dwie kolumny), a każdy wiersz siatki liczb jest wypełniony do końca.
@@ -212,7 +219,7 @@ Parametry reklam i mediów społecznościowych są pominięte celowo: link do st
 ## Statystyki odwiedzin (GoatCounter)
 Strona liczy wejścia i kliknięcia w [GoatCounter](https://www.goatcounter.com), kod strony `potentiostat` (panel: https://potentiostat.goatcounter.com). Bez ciasteczek i bez publicznego licznika na stronie. Co i po co zbieramy, mówi sekcja „Prywatność” w stopce (`colophon.privacy*` w `src/i18n/content.ts`), napisana na podstawie [polityki prywatności GoatCountera](https://www.goatcounter.com/help/privacy) z 8 czerwca 2025.
 
-- **Wyłączenie:** `GOATCOUNTER_CODE = ''` w `src/config.ts`. Strona nie dostaje wtedy skryptu, znaczników zdarzeń ani sekcji „Prywatność”.
+- **Wyłączenie:** `GOATCOUNTER_CODE = ''` w `src/config.ts`. Strona nie dostaje wtedy skryptu, znaczników zdarzeń ani akapitu o statystykach. Sekcja „Prywatność” zostaje ze zdaniem o liście zainteresowanych (`colophon.privacyList`): adresy służą tylko do informacji o produkcie i usuwamy je na prośbę.
 - **Skrypt u nas:** `public/js/count.js` to niezmieniona kopia `https://gc.zgo.at/count.js` (licencja ISC, pobrana 22 grudnia 2026, SHA-256 `792b7abd26c1fb6ae62906833e09a301251e2641816e69e4f95aba518f3fe3f0`; test pilnuje sumy). Ładuje go ostatni skrypt w `<body>` (`src/scripts/stats-loader.js`), asynchronicznie, po całej treści. Aktualizacja: pobierz nowy plik i wpisz jego sumę tutaj i w `tests/stats.test.mjs`.
 - **Tylko produkcja:** skrypt ładuje się wyłącznie na `potentiostat.wavecross.eu`. W `npm run dev` nie ma go wcale, a w testach i w `npm run preview` (127.0.0.1) zatrzymuje go warunek domeny.
 - **Wejścia do aplikacji:** `/?demo`, `/#licenses` i stare pliki aplikacji od razu przechodzą do aplikacji i nie są liczone jako wizyta. Aplikacja nie ma statystyk.
@@ -289,7 +296,7 @@ public/                    CNAME, robots.txt, favicon, og.png
 public/js/count.js         skrypt GoatCountera (kopia z gc.zgo.at, ISC)
 scripts/make-og.mjs        generator obrazka podglądu linku
 scripts/subset-fonts.py    przycinanie fontów do potrzebnych znaków
-docs/screenshots/          zrzuty ekranu (v5-*: pierwszy ekran, wersje rozmyte, przegląd sekcji; v5-fix-*: poprawki przed scaleniem; v5-kicad-*: przed/po modelu z KiCada; v6-*: poziomy pasek i kolory płytki)
+docs/screenshots/          zrzuty ekranu (v5-*: pierwszy ekran, wersje rozmyte, przegląd sekcji; v5-fix-*: poprawki przed scaleniem; v5-kicad-*: przed/po modelu z KiCada; v6-*: poziomy pasek i kolory płytki; v7-*: cena planowana, zestaw, FAQ, prywatność, og.png)
 docs/preview/              nagrania przewijania (v5-*.mp4: komputer i telefon, oba motywy)
 docs/                      zasady UX, storyboard, test 5 sekund, zrzuty
 tests/                     testy (node --test; browser.test.mjs w Chromium)

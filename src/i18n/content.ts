@@ -8,7 +8,13 @@ export type Lang = 'pl' | 'en';
 /** Indeks dolny zapisujesz jako X_ab, np. R_ct (komponent Sub.astro). */
 /** Wąska twarda spacja: „10 kΩ” nie rozdzieli się na końcu linii. */
 const N = '\u202f';
+/** Kabla USB-C nie ma w zestawie: to samo zdanie pod listą zestawu i w FAQ. */
+const CABLE = {
+  pl: 'Potrzebujesz kabla USB-C do przesyłania danych, nie tylko do ładowania.',
+  en: 'You need a USB-C data cable, not a charge-only one.',
+};
 
+import { priceText } from '../config';
 import type { PartKey } from '../data/board';
 import type { TechCode } from '../data/techniques';
 
@@ -37,9 +43,9 @@ export interface Content {
   compare: { kicker: string; h2: string; lead: string; axes: { price: string; eis: string; potential: string; current: string }; noEis: string; oursName: string; sourcesLine: string; checked: string; rateNote: string; showTable: string; caption: string; scrollHint: string; sourcesTitle: string; pricesNote: string; picks: { strong: string; text: string }[] };
   /** Karta produktu w scenie bocznej: linia zmienia się z sekcją (wartości z config.ts i comparison.ts). */
   scene: { label: string; eisTo: string; browser: string; steps: string; techWord: string; withEis: string; source: string };
-  price: { kicker: string; h2: string; note2: string; kitTitle: string; noElectrodes: string; electrodesQ: string; list: string; listSubject: string; listNote: string; author: string };
+  price: { kicker: string; h2: string; note2: string; kitTitle: string; cable: string; noElectrodes: string; electrodesQ: string; list: string; listSubject: string; listNote: string; author: string; renderNote: string };
   faq: { label: string; h2: string; items: Faq[] };
-  colophon: { title: string; author: string; contact: string; app: string; guide: string; licences: string; licencesText: string; fontLicences: [string, string]; edition: string; editionText: string; privacy: string; privacyText: string; privacyQuestions: string; privacyPolicy: string };
+  colophon: { title: string; author: string; contact: string; app: string; guide: string; licences: string; licencesText: string; fontLicences: [string, string]; edition: string; editionText: string; privacy: string; privacyText: string; privacyList: string; privacyQuestions: string; privacyPolicy: string };
   notFound: { title: string; h1: string; text: string; home: string };
 }
 
@@ -63,8 +69,8 @@ const RAW: Record<Lang, Content> = {
     meta: {
       title: 'Tani potencjostat z EIS do 200 kHz – AD5941, USB-C, w przeglądarce',
       description:
-        'Tani potencjostat EIS na AD5941: CV, DPV, SWV, chronoamperometria i spektroskopia impedancyjna 0,1 Hz – 200 kHz. USB-C, aplikacja w przeglądarce, od 350 €.',
-      ogImageAlt: 'Potencjostat AD5941: wykres Nyquista celki Randlesa i cena od 350 €',
+        `Tani potencjostat EIS na AD5941: CV, DPV, SWV, chronoamperometria i spektroskopia impedancyjna do 200 kHz. Aplikacja w przeglądarce, ${priceText('pl')}.`,
+      ogImageAlt: `Potencjostat AD5941: render płytki rev A, ${priceText('pl')}`,
     },
     doc: { kind: 'Karta katalogowa', rev: 'Płytka rev A', edition: 'Wydanie' },
     nav: {
@@ -88,7 +94,7 @@ const RAW: Record<Lang, Content> = {
     },
     hero: {
       h1: 'Tani potencjostat z EIS. Mierzy w\u00a0przeglądarce.',
-      leadA: `Woltamperometria i EIS do 200${N}kHz przez USB-C, bez instalacji. Dla laboratoriów, uczelni i pracowni,`,
+      leadA: `Woltamperometria i EIS do 200${N}kHz przez USB-C, bez instalacji. Dla laboratoriów, uczelni i pracowni, za`,
       leadB: '.',
       demo: 'Wypróbuj demo',
       stageAlt: 'Płytka potencjostatu: AD5941, RP2040, USB-C, złącza DE-9 i DE-15 HD',
@@ -265,15 +271,17 @@ const RAW: Record<Lang, Content> = {
     },
     price: {
       kicker: 'Cena i zestaw',
-      h2: 'Cały zestaw',
+      h2: 'Zestaw',
       note2: '',
       kitTitle: 'W zestawie',
+      cable: CABLE.pl,
       noElectrodes: 'Elektrod nie dołączamy: pasuje każda celka trójelektrodowa.',
       electrodesQ: 'Jakie elektrody pasują?',
       list: 'Zapisz się na listę',
       listSubject: 'Potencjostat AD5941: lista zainteresowanych',
       listNote: 'Otwiera program pocztowy.',
       author: 'Projekt i kontakt',
+      renderNote: 'Render płytki bez obudowy.',
     },
     faq: {
       label: 'Pytania',
@@ -290,9 +298,11 @@ const RAW: Record<Lang, Content> = {
             { strong: 'Układ dwuelektrodowy', text: 'połącz RE z CE.' },
           ],
         },
+        { q: 'Czy kabel USB-C jest w zestawie?', a: `Nie. ${CABLE.pl} Z kablem tylko do ładowania komputer nie zobaczy płytki.` },
         { q: 'Czym różni się od droższych potencjostatów?', a: `Ma mniejszy zakres potencjału (±1${N}V) i prądu (±3${N}mA). Do czujników i EIS to zwykle wystarcza, do baterii i elektrolizy nie.` },
-        { q: 'Czy cena zawiera VAT?', a: 'Podana cena jest końcowa. Sprzedawca jest zwolniony z VAT, więc nic do niej nie dochodzi poza ewentualną wysyłką.' },
+        { q: 'Czy cena zawiera VAT?', a: 'Podana cena jest końcowa: sprzedawca jest zwolniony z VAT, więc VAT nie jest do niej doliczany. Poza UE kupujący może zapłacić cło i podatek importowy w swoim kraju.' },
         { q: 'Czy mogę sterować nim z własnego programu?', a: 'Tak. Płytka jest wirtualnym portem szeregowym i mówi tekstowym protokołem JSON Lines. Do tego jest program potctl w Pythonie.' },
+        { q: 'Czy to wyrób medyczny?', a: 'Nie. Służy do badań i nauki, nie do diagnostyki.' },
         { q: 'Kiedy będzie można kupić?', a: 'Po testach otworzymy sprzedaż, najpierw dla osób z listy zainteresowanych.', status: true },
       ],
     },
@@ -311,6 +321,7 @@ const RAW: Record<Lang, Content> = {
       // zbierania danych. Gdy w panelu GoatCountera włączysz coś więcej, popraw ten tekst (README).
       privacy: 'Prywatność',
       privacyText: 'Liczymy wejścia na stronę i kliknięcia przycisków, żeby wiedzieć, ile osób ją odwiedza i co klika. Robi to GoatCounter (serwery w UE): zapisuje tylko zbiorcze liczby – strona, źródło wejścia, przeglądarka, system, szerokość ekranu, kraj lub region. Nie zapisuje adresów IP, nie używa ciasteczek i nikomu nie udostępnia danych.',
+      privacyList: 'Adresów z listy zainteresowanych używamy tylko do informacji o produkcie i usuwamy je na prośbę.',
       privacyQuestions: 'Pytania:',
       privacyPolicy: 'Polityka prywatności GoatCountera',
     },
@@ -324,8 +335,8 @@ const RAW: Record<Lang, Content> = {
     meta: {
       title: 'Low-cost potentiostat with EIS up to 200 kHz – AD5941, USB-C',
       description:
-        'Low-cost potentiostat with EIS on the AD5941: CV, DPV, SWV, chronoamperometry and impedance spectroscopy 0.1 Hz – 200 kHz. USB-C, browser app, from €350.',
-      ogImageAlt: 'AD5941 potentiostat: Nyquist plot of a Randles cell and a price from €350',
+        `Low-cost potentiostat with EIS on the AD5941: CV, DPV, SWV, chronoamperometry and impedance spectroscopy up to 200 kHz. Browser app, ${priceText('en')}.`,
+      ogImageAlt: `AD5941 potentiostat: render of the rev A board, ${priceText('en')}`,
     },
     doc: { kind: 'Datasheet', rev: 'Board rev A', edition: 'Edition' },
     nav: {
@@ -349,7 +360,7 @@ const RAW: Record<Lang, Content> = {
     },
     hero: {
       h1: 'Low-cost potentiostat with EIS. Measures in your browser.',
-      leadA: `Voltammetry and EIS up to 200${N}kHz over USB-C, nothing to install. For labs, universities and makers,`,
+      leadA: `Voltammetry and EIS up to 200${N}kHz over USB-C, nothing to install. For labs, universities and makers, at`,
       leadB: '.',
       demo: 'Try the demo',
       stageAlt: 'Potentiostat board: AD5941, RP2040, USB-C, DE-9 and DE-15 HD connectors',
@@ -526,15 +537,17 @@ const RAW: Record<Lang, Content> = {
     },
     price: {
       kicker: 'Price and kit',
-      h2: 'The complete kit',
+      h2: 'The kit',
       note2: '',
       kitTitle: 'In the kit',
+      cable: CABLE.en,
       noElectrodes: 'Electrodes not included: any three-electrode cell fits.',
       electrodesQ: 'Which electrodes fit?',
       list: 'Join the list',
       listSubject: 'AD5941 potentiostat: interest list',
       listNote: 'Opens your e-mail program.',
       author: 'Design and contact',
+      renderNote: 'Board render without the enclosure.',
     },
     faq: {
       label: 'Questions',
@@ -551,9 +564,11 @@ const RAW: Record<Lang, Content> = {
             { strong: 'Two-electrode setup', text: 'connect RE to CE.' },
           ],
         },
+        { q: 'Is a USB-C cable included?', a: `No. ${CABLE.en} With a charge-only cable the computer will not see the board.` },
         { q: 'How does it differ from more expensive potentiostats?', a: `It has a smaller potential range (±1${N}V) and current (±3${N}mA). That is usually enough for sensors and EIS, but not for batteries or electrolysis.` },
-        { q: 'Does the price include VAT?', a: 'The listed price is final. The seller is VAT-exempt, so nothing is added to it except shipping, if any.' },
+        { q: 'Does the price include VAT?', a: 'The listed price is final: the seller is VAT-exempt, so no VAT is added to it. Outside the EU, the buyer may pay customs duty and import tax in their country.' },
         { q: 'Can I control it from my own program?', a: 'Yes. The board is a virtual serial port that speaks a text-based JSON Lines protocol. There is also the potctl Python tool.' },
+        { q: 'Is it a medical device?', a: 'No. It is meant for research and education, not for diagnostics.' },
         { q: 'When can I buy one?', a: 'After testing we will open sales, first to people on the interest list.', status: true },
       ],
     },
@@ -570,6 +585,7 @@ const RAW: Record<Lang, Content> = {
       editionText: 'data from firmware 0.1.0',
       privacy: 'Privacy',
       privacyText: 'We count page visits and button clicks to know how many people visit and what they click. GoatCounter does this (servers in the EU): it stores only aggregate counts – page, referring site, browser, system, screen width, country or region. It stores no IP addresses, uses no cookies and shares no data.',
+      privacyList: 'We use addresses from the interest list only for news about the product and delete them on request.',
       privacyQuestions: 'Questions:',
       privacyPolicy: 'GoatCounter privacy policy',
     },

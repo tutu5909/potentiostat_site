@@ -38,7 +38,7 @@ Każdą odpowiedź oznacz:
 | Pytanie | Trafiona, gdy pada… | ✔ | ~ | ✘ |
 |---|---|---|---|---|
 | Co to jest? | potencjostat / przyrząd do pomiarów elektrochemicznych (EIS, woltamperometria) | | | |
-| Ile kosztuje? | ok. 350 € („od 350 €”) | | | |
+| Ile kosztuje? | ok. 350 € („350 €, planowana cena”) | | | |
 | Co możesz tu zrobić? | wypróbować demo / aplikację w przeglądarce | | | |
 
 **Próg:** co najmniej 4 z 5 trafionych odpowiedzi na każde pytanie. Jeśli któreś pytanie wypada gorzej:

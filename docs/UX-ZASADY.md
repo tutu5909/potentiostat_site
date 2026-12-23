@@ -41,7 +41,7 @@ Gdzie wniosek idzie dalej niż źródło, jest to napisane wprost. Która zasada
 - W pierwszym ekranie pada:
   - co to jest (potencjostat z EIS);
   - dla kogo (laboratoria, uczelnie, pracownie);
-  - dlaczego warto (EIS do 200 kHz, przeglądarka, cena od 350 €);
+  - dlaczego warto (EIS do 200 kHz, przeglądarka, cena 350 € z dopiskiem „planowana cena”);
   - co zrobić teraz (Wypróbuj demo).
 - Że jest coś niżej, mówi model wystający poza dolną krawędź. Nie ma strzałki „przewiń”.
 
@@ -114,7 +114,7 @@ Gdzie wniosek idzie dalej niż źródło, jest to napisane wprost. Która zasada
 **Nie sprawdziłem w źródle:** twierdzeń „kciuk najłatwiej sięga dołu ekranu” i „wzrok trzyma się środka”. Pasek u dołu to nasz wniosek z obsługi jedną ręką, nie wynik badania.
 
 **Wniosek**
-- Po zjechaniu z hero na telefonie i tablecie (poniżej 1200 px) pojawia się przyklejony u dołu pasek z ceną i przyciskiem „Wypróbuj demo”.
+- Po zjechaniu z hero na telefonie i tablecie (poniżej 1200 px) pojawia się przyklejony u dołu pasek z ceną (z dopiskiem „planowana cena”) i przyciskiem „Wypróbuj demo”.
 - Chowa się, gdy na ekranie jest inny główny przycisk, w sekcji Cena i w stopce (w FAQ wraca, tak jak przycisk w nawigacji na komputerze, o ile stopka nie jest jeszcze na ekranie: przy zwiniętych odpowiedziach na telefonie FAQ i stopka mieszczą się razem, więc pasek się wtedy nie pokazuje).
 - Stopka ma zapas na dole, więc pasek nie zasłania końca treści.
 

@@ -1,7 +1,12 @@
 import { AUTHOR, AVAILABILITY, KIT, PRICE, SITE_URL } from './config';
 import { CONTENT, type Lang } from './i18n/content';
 
-/** schema.org/Product dla strony w danym języku. Cena wprost z PRICE (bez „net”). */
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/**
+ * schema.org/Product dla strony w danym języku. Cena wprost z PRICE (bez „net”): jedna kwota to Offer
+ * z price, „od” (PRICE.from) to AggregateOffer z lowPrice. Dopisek „planowana cena” idzie do opisu oferty.
+ */
 export function productJsonLd(lang: Lang, path: string) {
   const t = CONTENT[lang];
   const url = new URL(path, SITE_URL).href;
@@ -21,13 +26,13 @@ export function productJsonLd(lang: Lang, path: string) {
       { '@type': 'PropertyValue', name: lang === 'pl' ? 'W zestawie' : 'In the kit', value: KIT[lang].join('; ') },
     ],
     offers: {
-      '@type': 'AggregateOffer',
-      lowPrice: PRICE.amount,
+      ...(PRICE.from
+        ? { '@type': 'AggregateOffer', lowPrice: PRICE.amount, offerCount: 1 }
+        : { '@type': 'Offer', price: PRICE.amount }),
       priceCurrency: PRICE.currency,
-      offerCount: 1,
       availability: AVAILABILITY,
       url,
-      description: PRICE.note[lang],
+      description: PRICE.planned[lang] ? `${cap(PRICE.planned[lang])}. ${PRICE.note[lang]}` : PRICE.note[lang],
       seller: { '@type': 'Person', name: AUTHOR },
     },
   };

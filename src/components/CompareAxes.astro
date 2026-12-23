@@ -5,6 +5,7 @@
 // albo fokusie znacznik pokazuje wartość u producenta i numer źródła.
 // Pełna tabela zostaje w DOM pod „Pokaż tabelę”.
 import { CONTENT, type Lang } from '../i18n/content';
+import { PRICE } from '../config';
 import { OURS, COMPETITORS, CHECKED, USD_PER_EUR, RATE_DATE, type Device } from '../data/comparison';
 import ExtLink from './ui/ExtLink.astro';
 
@@ -20,7 +21,8 @@ const short = (d: Device) => (d.ours ? C.oursName : d.name.replace(/^(IO Rodeo|P
 interface Ax { key: 'price' | 'eis' | 'potential' | 'current'; label: string; min: number; max: number; ticks: [number, string][]; val: (d: Device) => number | null; show: (d: Device) => string }
 const axes: Ax[] = [
   { key: 'price', label: C.axes.price, min: 100, max: 3000, ticks: [[100, '100'], [300, '300'], [1000, '1000'], [3000, '3000']],
-    val: (d) => d.num.priceEur, show: (d) => d.num.priceNative + (d.num.priceNative.includes('USD') ? ` ≈ ${nf(d.num.priceEur)}${N}€` : '') },
+    val: (d) => d.num.priceEur,
+    show: (d) => d.num.priceNative + (d.ours && PRICE.planned[lang] ? ` (${PRICE.planned[lang]})` : '') + (d.num.priceNative.includes('USD') ? ` ≈ ${nf(d.num.priceEur)}${N}€` : '') },
   { key: 'eis', label: C.axes.eis, min: 1e4, max: 1e6, ticks: [[1e4, '10k'], [1e5, '100k'], [1e6, '1M']],
     val: (d) => d.num.eisMaxHz, show: (d) => (d.num.eisMaxHz ? `${nf(d.num.eisMaxHz / 1000)}${N}kHz` : C.noEis) },
   { key: 'potential', label: C.axes.potential, min: 0.5, max: 20, ticks: [[1, '1'], [2, '2'], [5, '5'], [10, '10']],
