@@ -28,7 +28,7 @@ Strona jest statyczna, zbudowana w [Astro](https://astro.build). Wynik to zwykł
 
 **Porównanie:** przy każdej wartości konkurencji jest komentarz z adresem strony producenta i datą sprawdzenia. Przy aktualizacji zmień wartość, komentarz i stałą `CHECKED` (data pod tabelą). Ceny konkurencji są bez VAT, tak jak podają je producenci, a pod tabelą jest o tym zdanie.
 
-**Obrazek podglądu linku** (`public/og.png`, 1200×630, pokazuje się np. na Facebooku i LinkedInie) bierze cenę i wykres z gotowej strony. Po zmianie ceny wygeneruj go ponownie (potrzebny Playwright: `npm i -g playwright`):
+**Obrazek podglądu linku** (`public/og.png`, 1200×630, pokazuje się np. na Facebooku i LinkedInie) bierze cenę z gotowej strony, a render płytki z klatki kluczowej hero (`public/frames/`). Po zmianie ceny albo modelu wygeneruj go ponownie (potrzebny Playwright: `npm i -g playwright`):
 ```bash
 npm run build
 ```
@@ -39,7 +39,7 @@ NODE_PATH=$(npm root -g) node scripts/make-og.mjs
 npm run build
 ```
 
-**Zrzuty aplikacji** (sekcja „Start”) robi skrypt z trybu demo aplikacji `ad5940_app`: tryb prosty, `?demo`, bez okna przewodnika, PL i EN, jasny i ciemny motyw aplikacji (strona pokazuje ten, który pasuje do jej motywu). Krok 2 to panel techniki (EIS z gotowym ustawieniem „Test: celka Randlesa” i parametrami), krok 3 gotowy wykres EIS. Kadr to cały panel z 16 px tła aplikacji dookoła, więc nic nie jest ucięte, a na stronie zrzut ma skalę 1:1. Pliki: `public/shots/{pl,en}-{setup,result}-{light,dark}-{1x,2x}.webp`; wymiary kadrów i wersja aplikacji, z której są: `src/data/app-shots.json`. Po zmianie wyglądu aplikacji (pomiar w demo trwa ok. 2 min):
+**Zrzuty aplikacji** (sekcja „Start”) robi skrypt z trybu demo aplikacji `ad5940_app`: tryb prosty, `?demo`, bez okna przewodnika, PL i EN, jasny i ciemny motyw aplikacji (strona pokazuje ten, który pasuje do jej motywu). Krok 2 to panel techniki (EIS z gotowym ustawieniem „Test: celka Randlesa” i parametrami); na ekranach szerszych niż telefon razem z wykresem obok, jeszcze przed pomiarem (okno aplikacji 1181 px, najwęższe z układem trzech kolumn, więc kadr ma 835 px, prawie tyle co kolumna tekstu). Na telefonie zostaje sam panel, bo szeroki kadr byłby tam za drobny. Krok 3 to gotowy wykres EIS. Kadr to całe panele z 16 px tła aplikacji dookoła, więc nic nie jest ucięte, a na stronie zrzut nigdy nie jest powiększony. Pliki: `public/shots/{pl,en}-{setup,setup-wide,result}-{light,dark}-{1x,2x}.webp`; wymiary kadrów i wersja aplikacji, z której są: `src/data/app-shots.json`. Po zmianie wyglądu aplikacji (pomiar w demo trwa ok. 2 min):
 ```bash
 cd ../ad5940_app && npm ci && npm run build && cd -
 ```
@@ -88,33 +88,48 @@ Ruch ma prowadzić do celu albo coś tłumaczyć. Jeśli nie pomaga szybciej zro
   - pauza, gdy karta jest niewidoczna;
   - three.js ładuje się po zdarzeniu `load`, w wolnej chwili przeglądarki.
   - Bez GPU (programowy renderer, np. SwiftShader), przy oszczędzaniu danych, małej pamięci albo < 4 rdzeniach strona używa sekwencji klatek WebP zamiast WebGL. Przy CPU spowolnionym 4× klatki trzymają 60 fps.
+  - Telefony i tablety (ekran dotykowy, `pointer: coarse`) też dostają klatki, a model GLB się nie pobiera:
+    - model z KiCada ma 217 tys. trójkątów (1,4 MB) i w hero obraca się bez przerwy, więc słaba karta graficzna rysowałaby go co klatkę;
+    - przed pobraniem modelu nie da się sprawdzić, czy telefon da radę.
+
+    Pomiar (ekran 412×823 jak w Lighthouse, CPU 4×): z klatkami scena jest gotowa po 0,7 s, hero ma 60 fps, a przewijanie przebiega bez długich zadań. W WebGL start trwał 3,2 s, wątek był zablokowany łącznie 4,2 s, a hero miało 9 fps. Ten pomiar powstał bez karty graficznej, więc dla prawdziwego telefonu z GPU wypada za nisko, ale kierunek jest jasny.
 - **Wymuszenie trybu do testów:** w konsoli przeglądarki `localStorage.stage = 'gl'` (albo `'frames'`, `'static'`) i odśwież; `delete localStorage.stage` przywraca automat. Parametr w adresie się nie nadaje, bo każdy nieznany parametr przekierowuje do aplikacji.
 
 ## Model 3D płytki
 
-Teraz na stronie jest model zastępczy (`assets-src/placeholder/board.glb`, generuje go `scripts/make-placeholder-glb.mjs`). Podmiana na prawdziwy model z KiCada to podmiana jednego pliku:
+Na stronie jest model z KiCada: `assets-src/kicad/ad5940board/board.glb` (eksport ze `scripts/export-kicad.ps1`). W repo jest tylko ten plik; reszta eksportu (`board-only.glb`, `components.glb`, rendery PNG, płytki panelu i celki testowej) nie jest stronie potrzebna.
+
+Po zmianie płytki w KiCadzie:
 
 1. W folderze projektu KiCad (Windows, KiCad 9+):
    ```powershell
    powershell -ExecutionPolicy Bypass -File ścieżka\do\scripts\export-kicad.ps1
    ```
-2. Skopiuj wynik (`export-web\<płytka>\board.glb`) do `assets-src/kicad/<płytka>/board.glb`.
-3. Przygotuj model i przerenderuj klatki zapasowe:
+2. Skopiuj wynik (`export-web\ad5940board\board.glb`) do `assets-src/kicad/ad5940board/board.glb`.
+3. Przygotuj model i przerenderuj klatki:
    ```bash
    npm run model
    ```
-   Komenda uruchamia `scripts/prepare-glb.mjs`:
-   - wypisuje drzewo węzłów i materiały;
-   - sprawdza, czy U1, U2, U5, J1, J2, J3 są osobnymi węzłami (od tego zależą widok rozstrzelony i numery części);
+   Komenda uruchamia `scripts/prepare-glb.mjs`, który:
+   - ustawia płytkę tak jak strona: milimetry, Y w górę, środek płytki w (0, 0, 0), złącze DE-9 od przodu;
+   - składa kilkanaście tysięcy kawałków siatki w kilkadziesiąt wywołań rysowania: warstwy płytki, osobno elementy z `src/data/board.ts` (U1, U2, U6, J1, J2, J3: widok rozstrzelony i numery części) i reszta elementów;
+   - pomija spód płytki i elementy nieobsadzane fabrycznie (J4, złącze SWD);
+   - nazywa materiały (soldermaska, miedź, pady, sitodruk…), po tych nazwach scena dobiera materiały studyjne;
+   - wypisuje wymiary płytki i położenie elementów do porównania z `src/data/board.ts`;
    - kompresuje model (meshopt) do `public/models/board.glb`, limit 2 MB.
 
-   Potem uruchamia `scripts/render-frames.mjs`, który renderuje 49 klatek WebP i pozycje części do `public/frames/` (potrzebny Playwright: `npm ci` go instaluje).
-4. Jeśli nazwy elementów w GLB są inne niż oznaczenia na płytce, wpisz je w polu `node` w `src/data/board.ts`.
+   Potem uruchamia `scripts/render-frames.mjs`, który renderuje klatki WebP (6 na każde przejście między ujęciami) i pozycje części do `public/frames/` (potrzebny Playwright: `npm ci` go instaluje).
+4. Jeśli płytka zmieniła wymiary albo elementy się przesunęły, przepisz wypisane wartości do `BOARD` i `PARTS` w `src/data/board.ts` i dopasuj kadry:
+   ```bash
+   NODE_PATH=$(npm root -g) node scripts/fit-shots.mjs
+   ```
+   Skrypt liczy obrys płytki w każdym ujęciu (także przy powolnym obrocie) i podaje `target` i `size` do `src/data/shots.ts`: płytka w środku kwadratu, zajmuje 86 % jego boku. Zbliżenie na AD5941 w Technikach jest celowe i skrypt go nie rusza. Po zmianie kadrów uruchom ponownie `npm run model`, a test w przeglądarce sprawdzi, że przy 1280, 1440 i 1920 px płytka nigdzie nie jest ucięta.
+5. Wygeneruj ponownie obrazek podglądu linku (`scripts/make-og.mjs`, wyżej): pokazuje klatkę hero.
 
 Przy wczytaniu `src/scripts/stage-gl.ts` sam:
 - normalizuje model: metry → mm, oś Z w górę → Y w górę, środek płytki w (0, 0, 0);
-- podmienia materiały na studyjne (rozpoznaje je po nazwie albo kolorze):
-  - satynowa soldermaska;
+- podmienia materiały na studyjne (rozpoznaje je po nazwie z `prepare-glb.mjs` albo po kolorze):
+  - satynowa, półprzezroczysta soldermaska nad miedzią, więc ścieżki prześwitują jak na prawdziwej płytce;
   - złote pady ENIG;
   - biały sitodruk;
   - czarne tworzywo złącz;
@@ -139,7 +154,7 @@ npm run build
 ```bash
 npm test
 ```
-Testy sprawdzają przekierowanie starych linków (`tests/app-redirect.test.mjs`) i gotowe pliki w `dist/` (`tests/build.test.mjs`): SEO w `<head>`, hreflang, sitemap, schema.org, brak „netto”, przyciski i stopkę.
+Testy sprawdzają przekierowanie starych linków (`tests/app-redirect.test.mjs`) i gotowe pliki w `dist/` (`tests/build.test.mjs`): SEO w `<head>`, hreflang, sitemap, schema.org, brak „netto”, przyciski i stopkę, a w Technikach wykres EIS (obie osie w tej samej skali, półokrąg na 80 ± 2 % szerokości pola, końce na osi Z′).
 
 Testy w przeglądarce (`tests/browser.test.mjs`, Playwright + Chromium):
 ```bash
@@ -154,7 +169,10 @@ Sprawdzają:
 - najwyżej jeden zielony przycisk na ekranie (co 1/3 wysokości okna przez całą stronę, komputer i telefon);
 - że treść nigdy nie nachodzi na model, kartę w scenie ani dolny pasek (12 pozycji scrolla; 1440 i 1280 px, telefon; WebGL i klatki). Prostokąty, w których płótno narysowało model, `stage.ts` odkłada po każdej klatce w `stageClips` na elemencie `[data-stage-fx]`;
 - Techniki (1440, 1280 i 1024 px, telefon; WebGL i klatki): na początku, w środku i pod koniec odcinka każdej z 7 technik jej wykres stoi w pełni widoczny (bez przejścia, w oknie, nad dolnym paskiem), a model go nie zasłania; EIS stoi co najmniej 1,5 raza dłużej niż techniki w środku, OCP nie krócej; na komputerze najazd na AD5941 kończy się przed przypięciem sekcji. Odcinki osi czasu `tech.ts` odkłada w `techTimeline` na sekcji `#tech`, a bieżące ujęcie i przejrzystość modelu daje `stageNow()` na `[data-stage-fx]`;
-- Sygnał z DE-9 (1440, 1280 i 1024 px, telefon; WebGL i klatki): podpis „sygnał → WE” stoi 4–12 px od pionowego odcinka linii, co najmniej 40 px od złącza, a pod nim (zrzut bez nakładki) jest samo tło; w Cenie linia kończy się na prawej krawędzi „Wypróbuj demo” w połowie wysokości i nie przechodzi przez przyciski ani pod nimi.
+- Sygnał z DE-9 (1440, 1280 i 1024 px, telefon; WebGL i klatki): w hero podpis „sygnał → WE” stoi 4–12 px od pionowego odcinka linii, co najmniej 40 px od złącza, a pod nim (zrzut bez nakładki) jest samo tło; w Cenie jest sama linia, bez podpisu, kończy się na prawej krawędzi „Wypróbuj demo” w połowie wysokości i nie przechodzi przez przyciski ani pod nimi.
+- Kadr modelu (1280, 1440 i 1920 px; WebGL i klatki): w każdym ujęciu poza celowym zbliżeniem w Technikach płytka jest cała, co najmniej 2 px od krawędzi obszaru, w którym model może się narysować (wycinka płótna i okno, w trybie klatek także kwadrat klatki). Test robi zrzut z samym modelem i bez niego; różnica to obrys płytki.
+- tryb sceny: komputer z kartą graficzną dostaje WebGL i pobiera model, telefon i tablet (ekran dotykowy) dostają klatki i modelu nie pobierają. Na CI nie ma karty graficznej, więc test podstawia jej nazwę oraz 8 rdzeni i 8 GB;
+- Krok 2 w sekcji „Start” (1440 i 1280 px, tablet, telefon): na szerszych ekranach wczytuje się kadr z panelem i wykresem obok i wypełnia kolumnę kroku, na telefonie sam panel; zrzut nie jest powiększony ani pomniejszony o więcej niż 20 %.
 - Specyfikacja (360–1920 px, PL i EN): „0,1 Hz – 200 kHz” mieści się w jednej linii (pole ma dwie kolumny), a każdy wiersz siatki liczb jest wypełniony do końca.
 - że Monaspace jest tylko w odczytach i w kodzie, a cyfry Mona Sans są zwykłe;
 - że efekt „odczytu” w Specyfikacji niczego nie przesuwa;
@@ -162,6 +180,8 @@ Sprawdzają:
 - brak przewijania w poziomie na 360, 390 i 820 px i żaden tekst poza oknem (także w rozwiniętych blokach i w podpowiedziach na osiach porównania);
 - nawigację: najwyżej 5 pozycji, działający link „Przejdź do treści”, menu na telefonie zamykane Esc z powrotem fokusu;
 - rozmiar JS bez three.js (≤ 120 KB gzip), modelu (≤ 2 MB) i klatek (≤ 1 MB).
+
+Testy zależne od sceny po każdym przewinięciu czekają, aż scena dogoni scroll: model jest wczytany, a kamera i przenikanie modelu stoją na celu (`stageNow().settled` na `[data-stage-fx]`). Limit to 15 s. Stały czas oczekiwania nie wystarcza, bo na CI nie ma karty graficznej: WebGL liczy tam procesor, a jedna klatka z modelem z KiCada trwa około 300 ms.
 
 Jeśli Chromium z Playwright nie jest zainstalowany: `npx playwright install chromium` albo `CHROMIUM_PATH=/ścieżka/do/chrome`.
 
@@ -216,22 +236,23 @@ src/scripts/scene.ts       scena boczna: linia karty, aktywny element, gaśnięc
 src/scripts/stage-gl.ts    scena three.js: wczytanie GLB, materiały, kamera
 src/scripts/tech.ts        sekcja Techniki (oscyloskop, morfing, uchwyt EIS)
 src/scripts/ui.ts          nawigacja (scroll-spy, przycisk po hero, menu na telefonie), dolny pasek z ceną, FAQ
-src/components/            nagłówek, kolofon, strona główna, scena boczna, wykres Nyquista, porównanie na osiach, techniki
+src/components/            nagłówek, kolofon, strona główna, scena boczna, wykres Nyquista, porównanie na osiach, techniki, zrzuty aplikacji
 src/components/ui/         komponenty: przycisk, link zewnętrzny, przełącznik PL/EN, motyw, akordeon, liczby, ikony
 src/pages/dev/             katalog komponentów (tylko npm run dev)
-assets-src/                modele źródłowe (kicad/ – eksport z KiCada, placeholder/)
+assets-src/kicad/          eksport płytki z KiCada (board.glb, źródło modelu na stronie)
 public/models/, frames/    model dla strony i klatki zapasowe (generowane: npm run model)
 public/shots/              zrzuty aplikacji w trybie demo (generowane: scripts/app-shots.mjs)
 scripts/app-shots.mjs      zrzuty aplikacji do sekcji „Start” (PL/EN, jasny i ciemny motyw)
 scripts/export-kicad.ps1   eksport GLB i renderów z KiCada (Windows)
-scripts/prepare-glb.mjs    sprawdzenie i kompresja modelu
+scripts/prepare-glb.mjs    przygotowanie modelu z KiCada: układ, węzły, materiały, kompresja
+scripts/fit-shots.mjs      dopasowanie kadrów kamery do obrysu płytki
 scripts/render-frames.mjs  klatki WebP z modelu (ta sama scena co na stronie)
 public/fonts/              Fala Sans / Fala Mono (Mona Sans i Monaspace Neon, OFL) + teksty licencji
 src/pages/                 /, /en/, 404, sitemap.xml
 public/                    CNAME, robots.txt, favicon, og.png
 scripts/make-og.mjs        generator obrazka podglądu linku
 scripts/subset-fonts.py    przycinanie fontów do potrzebnych znaków
-docs/screenshots/          zrzuty ekranu (v5-*: pierwszy ekran, wersje rozmyte, przegląd sekcji; v5-fix-*: poprawki przed scaleniem)
+docs/screenshots/          zrzuty ekranu (v5-*: pierwszy ekran, wersje rozmyte, przegląd sekcji; v5-fix-*: poprawki przed scaleniem; v5-kicad-*: przed/po modelu z KiCada)
 docs/preview/              nagrania przewijania (v5-*.mp4: komputer i telefon, oba motywy)
 docs/                      zasady UX, storyboard, test 5 sekund, zrzuty
 tests/                     testy (node --test; browser.test.mjs w Chromium)

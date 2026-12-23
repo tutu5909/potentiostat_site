@@ -5,14 +5,18 @@
 //   (w repo ad5940_app)   npm ci && npm run build
 //   (tutaj)               NODE_PATH=$(npm root -g) node scripts/app-shots.mjs --app ../ad5940_app/dist
 //
-// Krok 2 (setup):  wybrana technika EIS z gotowym ustawieniem „Test: celka Randlesa” i parametrami.
-// Krok 3 (result): gotowy wykres EIS (Nyquist i Bode) po pomiarze.
-// Kadr to cały panel aplikacji z 16 px jej tła dookoła, więc nic nie jest ucięte
+// Krok 2 (setup):      wybrana technika EIS z gotowym ustawieniem „Test: celka Randlesa” i parametrami
+//                      (sam panel techniki, na telefon).
+// Krok 2 (setup-wide): to samo z wykresem obok, jeszcze przed pomiarem (na szersze ekrany). Okno 1181 px,
+//                      najwęższe z układem trzech kolumn, więc panel z wykresem ma 835 px, prawie tyle,
+//                      co kolumna tekstu strony (783 px przy 1440), i tekst aplikacji zostaje prawie w skali 1:1.
+// Krok 3 (result):     gotowy wykres EIS (Nyquist i Bode) po pomiarze.
+// Kadr to całe panele aplikacji z 16 px jej tła dookoła, więc nic nie jest ucięte
 // w połowie. Okno 1440 × 900 (układ trzech kolumn z A8), zrzut w skali 2.
 // Demo liczy w czasie rzeczywistym (ok. 2 min na pomiar), a zegar strony jest
 // ustawiony na stałą datę, więc godzina w tytule wykresu się nie zmienia.
 //
-// Wynik: public/shots/{pl,en}-{setup,result}-{light,dark}-{1x,2x}.webp
+// Wynik: public/shots/{pl,en}-{setup,setup-wide,result}-{light,dark}-{1x,2x}.webp
 // i src/data/app-shots.json (wymiary kadrów i wersja aplikacji, z której są).
 // Potrzebny Playwright z Chromium (npm i -g playwright) i sharp (jest z Astro).
 
@@ -35,10 +39,11 @@ if (!existsSync(join(dist, 'index.html'))) throw new Error(`Brak ${dist}/index.h
 mkdirSync(out, { recursive: true });
 
 const VIEW = { width: 1440, height: 900 };
+const WIDE = { width: 1181, height: 900 }; // kadr setup-wide
 const MARGIN = 16; // tło aplikacji wokół panelu (tyle, ile odstępu między panelami)
 const LOCALE = { pl: 'pl-PL', en: 'en-GB' }; // jak dateLocale strony
 const CLOCK = new Date('2026-12-14T10:24:00+01:00');
-const PANELS = { setup: '.tech-panel', result: '.plot-panel' };
+const PANELS = { setup: ['.tech-panel'], 'setup-wide': ['.tech-panel', '.plot-panel'], result: ['.plot-panel'] };
 
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.txt': 'text/plain; charset=utf-8', '.woff2': 'font/woff2' };
 const server = createServer((req, res) => {
@@ -59,9 +64,12 @@ let app = '';
 async function shoot(page, lang, step, theme) {
   // bez fokusu i kursora nad wykresem: żadnych obwódek ani odczytu po najechaniu
   await page.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur());
-  await page.mouse.move(VIEW.width - 2, VIEW.height - 2);
+  const vp = page.viewportSize();
+  await page.mouse.move(vp.width - 2, vp.height - 2);
   await page.waitForTimeout(300);
-  const r = await page.locator(PANELS[step]).first().boundingBox();
+  const boxes = await Promise.all(PANELS[step].map((s) => page.locator(s).first().boundingBox()));
+  const l = Math.min(...boxes.map((b) => b.x)), t = Math.min(...boxes.map((b) => b.y));
+  const r = { x: l, y: t, width: Math.max(...boxes.map((b) => b.x + b.width)) - l, height: Math.max(...boxes.map((b) => b.y + b.height)) - t };
   const clip = { x: Math.max(0, r.x - MARGIN), y: r.y - MARGIN, width: r.width + 2 * MARGIN, height: r.height + 2 * MARGIN };
   for (const k of Object.keys(clip)) clip[k] = Math.round(clip[k]);
   const size = { w: clip.width, h: clip.height };
@@ -107,7 +115,11 @@ async function run(lang) {
   await page.selectOption('#preset', 'test-randles');
   await page.waitForFunction(() => document.querySelector('#sim-cell')?.value === 'randles');
   await shoot(page, lang, 'setup', 'light');
+  await page.setViewportSize(WIDE);
+  await shoot(page, lang, 'setup-wide', 'light');
   await setTheme(page, 'dark');
+  await shoot(page, lang, 'setup-wide', 'dark');
+  await page.setViewportSize(VIEW);
   await shoot(page, lang, 'setup', 'dark');
 
   // krok 3: pomiar i gotowy wykres
@@ -121,7 +133,7 @@ async function run(lang) {
 
 try {
   await Promise.all(langs.map(run));
-  writeFileSync('src/data/app-shots.json', `${JSON.stringify({ app, view: `${VIEW.width}×${VIEW.height}`, ...sizes }, null, 2)}\n`);
+  writeFileSync('src/data/app-shots.json', `${JSON.stringify({ app, view: `${VIEW.width}×${VIEW.height}`, viewWide: `${WIDE.width}×${WIDE.height}`, ...sizes }, null, 2)}\n`);
   console.log(`src/data/app-shots.json (${app})`);
 } finally {
   await browser.close();

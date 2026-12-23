@@ -11,10 +11,10 @@
 // Odcinki są w sec.techTimeline (czyta je test w tests/browser.test.mjs).
 // Bez JS albo przy „ogranicz ruch” zostaje statyczna siatka wszystkich technik.
 
-import { nyquist, resample, type Pt } from '../data/techniques';
+import { nyquist, resample, eisTop, rctAt, RCT_RANGE, type Pt } from '../data/techniques';
 
 interface Item { code: string; name: string; params: string; exc: number[]; resp: number[] }
-interface Data { P: { x: number; y: number; w: number; h: number }; eis: { re: number; im: number }; items: Item[]; axes: Record<string, { exc: [string, string]; resp: [string, string] }> }
+interface Data { P: { x: number; y: number; w: number; h: number }; items: Item[]; axes: Record<string, { exc: [string, string]; resp: [string, string] }> }
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
@@ -75,17 +75,17 @@ export function initTech() {
     ro.innerHTML = `R<sub>ct</sub> ${fmt(rct / 1000, 1)}${N}kΩ · C<sub>dl</sub> ${cdlTxt()} · f<sub>max</sub> ${f >= 1000 ? `${fmt(f / 1000, 2)}${N}kHz` : `${fmt(f, f < 10 ? 2 : 0)}${N}Hz`}`;
     handle.setAttribute('aria-valuenow', String(rct));
     handle.setAttribute('aria-valuetext', `R_ct ${fmt(rct / 1000, 1)} kΩ, C_dl ${cdlTxt()}`);
-    const x = 0.06 + ((100 + rct / 2) / D.eis.re) * 0.88, y = 0.06 + (rct / 2 / D.eis.im) * 0.88;
+    const [x, y] = eisTop(rct);
     handle.style.left = `${((P.x + x * P.w) / 320) * 100}%`;
     handle.style.top = `${((P.y + (1 - y) * P.h) / 200) * 100}%`;
     draw(true);
   };
   handle.addEventListener('keydown', (e) => {
     const k = e.key;
-    if (k === 'ArrowLeft' || k === 'ArrowRight') rct = clamp(rct + (k === 'ArrowRight' ? 1000 : -1000), 2000, 20_000);
+    if (k === 'ArrowLeft' || k === 'ArrowRight') rct = clamp(rct + (k === 'ArrowRight' ? 1000 : -1000), RCT_RANGE.min, RCT_RANGE.max);
     else if (k === 'ArrowUp' || k === 'ArrowDown') cdl = clamp(cdl * 10 ** (k === 'ArrowUp' ? 0.25 : -0.25), 10e-9, 1e-6);
-    else if (k === 'Home') rct = 2000;
-    else if (k === 'End') rct = 20_000;
+    else if (k === 'Home') rct = RCT_RANGE.min;
+    else if (k === 'End') rct = RCT_RANGE.max;
     else return;
     e.preventDefault();
     updateEis();
@@ -97,7 +97,7 @@ export function initTech() {
     const move = (ev: PointerEvent) => {
       const xv = ((ev.clientX - box.left) / box.width) * 320;
       const xn = (xv - P.x) / P.w;
-      rct = clamp(Math.round(((((xn - 0.06) / 0.88) * D.eis.re - 100) * 2) / 100) * 100, 2000, 20_000);
+      rct = clamp(Math.round(rctAt(xn) / 100) * 100, RCT_RANGE.min, RCT_RANGE.max);
       cdl = clamp(c0 * 10 ** ((y0 - ev.clientY) / 80), 10e-9, 1e-6);
       updateEis();
     };

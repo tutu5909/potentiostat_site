@@ -5,7 +5,7 @@
 // budowie z prostych modeli (src/data/techniques.ts) – opisane jako symulacja.
 // Bez JS i przy „ogranicz ruch”: siatka wszystkich siedmiu technik naraz.
 import { CONTENT, type Lang } from '../i18n/content';
-import { shapes, toPath, EIS_AXES } from '../data/techniques';
+import { shapes, toPath, SCOPE, RCT_RANGE } from '../data/techniques';
 import Sub from './Sub.astro';
 
 interface Props { lang: Lang }
@@ -14,12 +14,14 @@ const t = CONTENT[lang];
 const T = t.tech;
 const data = shapes();
 const byCode = new Map(data.map((d) => [d.code, d]));
-// pole wykresu w viewBox 0 0 320 200
-const P = { x: 30, y: 10, w: 280, h: 164 };
+// pole wykresu w viewBox 0 0 320 200; małe wykresy (siatka bez JS) w tych samych proporcjach,
+// żeby półokrąg EIS był półokręgiem także tam
+const P = SCOPE;
+const TG = { w: 150, h: +((150 * SCOPE.h) / SCOPE.w).toFixed(1) };
 const path = (pts: [number, number][]) =>
   'M' + pts.map(([x, y]) => `${(P.x + x * P.w).toFixed(1)} ${(P.y + (1 - y) * P.h).toFixed(1)}`).join(' L');
 const json = JSON.stringify({
-  P, eis: EIS_AXES,
+  P,
   items: data.map((d) => {
     const it = T.items.find((x) => x.code === d.code)!;
     return { code: d.code, name: it.name, params: it.params.join(' · '), exc: d.exc.flat().map((v) => +v.toFixed(3)), resp: d.resp.flat().map((v) => +v.toFixed(3)) };
@@ -63,7 +65,7 @@ const grid = (w: number, h: number, nx: number, ny: number, x0 = 0, y0 = 0) => {
                 {k === 'resp' && (
                   <button type="button" class="tech-handle" role="slider" data-handle
                     aria-label={T.handle.label.replace(/_/g, '')} aria-describedby="tech-help"
-                    aria-valuemin="2000" aria-valuemax="20000" aria-valuenow="10000" aria-valuetext="R_ct 10 kΩ, C_dl 100 nF"></button>
+                    aria-valuemin={RCT_RANGE.min} aria-valuemax={RCT_RANGE.max} aria-valuenow="10000" aria-valuetext="R_ct 10 kΩ, C_dl 100 nF"></button>
                 )}
               </div>
             ))}
@@ -81,8 +83,9 @@ const grid = (w: number, h: number, nx: number, ny: number, x0 = 0, y0 = 0) => {
             <li>
               <p class="tg-name"><span class="tg-code">{it.code}</span>{it.name}</p>
               <div class="tg-plots" aria-hidden="true">
-                <svg viewBox="0 0 160 100"><path class="grat" d={grid(150, 90, 6, 4, 5, 5)} /><path class="trace" d={toPath(d.exc, 150, 90).replace(/(\d+\.?\d*) (\d+\.?\d*)/g, (_, x, y) => `${(+x + 5).toFixed(1)} ${(+y + 5).toFixed(1)}`)} /></svg>
-                <svg viewBox="0 0 160 100"><path class="grat" d={grid(150, 90, 6, 4, 5, 5)} /><path class="trace" d={toPath(d.resp, 150, 90).replace(/(\d+\.?\d*) (\d+\.?\d*)/g, (_, x, y) => `${(+x + 5).toFixed(1)} ${(+y + 5).toFixed(1)}`)} /></svg>
+                {[d.exc, d.resp].map((pts) => (
+                  <svg viewBox={`0 0 160 ${TG.h + 10}`}><path class="grat" d={grid(TG.w, TG.h, 6, 4, 5, 5)} /><path class="trace" d={toPath(pts, TG.w, TG.h).replace(/(\d+\.?\d*) (\d+\.?\d*)/g, (_, x, y) => `${(+x + 5).toFixed(1)} ${(+y + 5).toFixed(1)}`)} /></svg>
+                ))}
               </div>
               <p class="tg-params">{it.params.join(' · ')}</p>
             </li>

@@ -1,0 +1,25 @@
+---
+// Zrzut aplikacji w sekcji „Start” (scripts/app-shots.mjs), w motywie jasnym i ciemnym: strona pokazuje
+// ten, który pasuje do jej motywu (ukryty obraz z loading="lazy" się nie wczytuje). Opcjonalny szeroki
+// kadr idzie na ekrany szersze niż telefon (<source> w <picture>); na telefonie zostaje wąski, czytelny.
+import type { Lang } from '../i18n/content';
+
+interface Size { w: number; h: number }
+interface Props { lang: Lang; file: string; size: Size; wide?: { file: string; size: Size }; alt: string }
+const { lang, file, size, wide, alt } = Astro.props;
+const src = (name: string, theme: string, x: 1 | 2) => `/shots/${lang}-${name}-${theme}-${x}x.webp`;
+const set = (name: string, w: number, theme: string) => `${src(name, theme, 1)} ${w}w, ${src(name, theme, 2)} ${w * 2}w`;
+---
+<figure class={`shot shot-${file}`} style={`--shot-w: ${size.w}px${wide ? `; --shot-w-wide: ${wide.size.w}px` : ''}`}>
+  <div class="shot-frame">
+    {['light', 'dark'].map((theme) => (
+      <picture class={`on-${theme}`}>
+        {wide && <source media="(min-width: 861px)" srcset={set(wide.file, wide.size.w, theme)} sizes={`${wide.size.w}px`} width={wide.size.w} height={wide.size.h} />}
+        <img
+          src={src(file, theme, 1)} srcset={set(file, size.w, theme)} sizes={`(max-width: 860px) 92vw, ${size.w}px`}
+          width={size.w} height={size.h} loading="lazy" decoding="async" alt={alt}
+        />
+      </picture>
+    ))}
+  </div>
+</figure>

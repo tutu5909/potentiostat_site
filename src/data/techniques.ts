@@ -85,19 +85,35 @@ function dpvPeak(dE: number, n = 240): Pt[] {
   return pts;
 }
 
-function randles(f: number, Rs = 100, Rct = 10_000, Cdl = 100e-9) {
+const RS = 100; // Ω, opór roztworu w modelu Randlesa
+function randles(f: number, Rs = RS, Rct = 10_000, Cdl = 100e-9) {
   const w = 2 * Math.PI * f;
   const d = 1 + (w * Rct * Cdl) ** 2;
   return { re: Rs + Rct / d, im: (w * Rct * Rct * Cdl) / d };
 }
-/** Nyquist w skali osi: Z′ 0…22 kΩ, −Z″ 0…11 kΩ (wspólna dla uchwytu w scenie). */
-export const EIS_AXES = { re: 22_000, im: 11_000 };
+/** Pole wykresu ekranu oscyloskopu w Technikach, w viewBox 0 0 320 200 (TechScene.astro, tech.ts). */
+export const SCOPE = { x: 30, y: 10, w: 280, h: 164 } as const;
+/*
+ * Osie Nyquista w Technikach, obie w tej samej skali (tyle samo Ω na piksel), więc półokrąg
+ * jest półokręgiem, a nie elipsą. Z′: 11 kΩ na 88 % szerokości pola (od 6 %); −Z″ = 0 leży
+ * na osi Z′, jak na zwykłym wykresie Nyquista. Przy R_ct 10 kΩ półokrąg zajmuje 80 % szerokości pola.
+ */
+const EIS_RE = 11_000;
+const EIS_IM = (EIS_RE * SCOPE.h) / (0.88 * SCOPE.w); // ≈ 7,3 kΩ na całą wysokość pola
+/** Punkt Nyquista (Z′, −Z″ w Ω) w jednostkach pola wykresu (0…1). */
+const eisPt = (re: number, im: number): Pt => [0.06 + (re / EIS_RE) * 0.88, im / EIS_IM];
+/** Szczyt półokręgu dla danego R_ct (tam stoi uchwyt w scenie). */
+export const eisTop = (Rct: number): Pt => eisPt(RS + Rct / 2, Rct / 2);
+/** R_ct, przy którym szczyt półokręgu wypada w poziomym położeniu x pola (0…1): odwrotność eisTop. */
+export const rctAt = (x: number) => (((x - 0.06) / 0.88) * EIS_RE - RS) * 2;
+/** Zakres R_ct dla uchwytu: przy 11 kΩ półokrąg kończy się 5 % przed prawą krawędzią pola. */
+export const RCT_RANGE = { min: 2000, max: 11_000 } as const;
 export function nyquist(Rct = 10_000, Cdl = 100e-9, n = 240): Pt[] {
   const pts: Pt[] = [];
   for (let k = 0; k < n; k++) {
     const f = 10 ** (6 - (7 * k) / (n - 1)); // 1 MHz → 0,1 Hz
-    const z = randles(f, 100, Rct, Cdl);
-    pts.push([0.06 + (z.re / EIS_AXES.re) * 0.88, 0.06 + (z.im / EIS_AXES.im) * 0.88]);
+    const z = randles(f, RS, Rct, Cdl);
+    pts.push(eisPt(z.re, z.im));
   }
   return pts;
 }
