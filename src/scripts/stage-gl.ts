@@ -1,8 +1,8 @@
 // Scena WebGL z modelem płytki (three.js, ładowana leniwie).
-// Model: /models/board.glb – zastępczy albo z KiCada (scripts/prepare-glb.mjs).
-// Podmiana modelu = podmiana tego jednego pliku: normalizacja (jednostki, oś w
-// górę, środek), mapowanie materiałów i wyszukiwanie elementów po oznaczeniach
-// (U1, J2…) dzieją się tutaj, przy wczytaniu.
+// Model: /models/board.glb – eksport z KiCada po scripts/prepare-glb.mjs (mm, środek
+// płytki w (0, 0, 0), złącza DE-9 i DE-15 HD od przodu). Normalizacja przy wczytaniu
+// (jednostki, oś w górę, środek), materiały studyjne i wyszukiwanie elementów po
+// oznaczeniach (U1, J2…) działają też dla innego pliku GLB.
 //
 // Ten moduł tylko rysuje zadany stan (View + ramka na ekranie). Oś czasu,
 // wygładzanie i reakcję na scroll prowadzi src/scripts/stage.ts; ten sam moduł
@@ -34,26 +34,32 @@ export interface Stage {
 const FOV = 22;
 const BLACK = new Color(0);
 
-// ── materiały: rozpoznanie po nazwie, a gdy jej brak (eksport z KiCada) – po kolorze ──
-type Kind = 'mask' | 'maskCu' | 'enig' | 'silk' | 'ic' | 'shell' | 'pin' | 'plastic' | 'ceramic' | 'drill' | 'other';
+// ── materiały studyjne ──
+// Nazwy materiałów nadaje scripts/prepare-glb.mjs (rodzaj warstwy albo elementu). Dla innych
+// plików zostaje rozpoznanie po słowach w nazwie, a gdy ich brak – po kolorze.
+type Kind = 'mask' | 'copper' | 'enig' | 'silk' | 'substrate' | 'ic' | 'shell' | 'pin' | 'plastic' | 'ceramic' | 'other';
+const NAMED: Record<string, Kind> = {
+  soldermask: 'mask', copper: 'copper', pad: 'enig', gold: 'enig', silkscreen: 'silk',
+  substrate: 'substrate', body: 'ic', metal: 'pin', ceramic: 'ceramic',
+};
 function kindOf(m: MeshStandardMaterial): Kind {
   const n = (m.name || '').toLowerCase();
-  if (/mask.*(cu|copper)/.test(n)) return 'maskCu';
-  if (/solder.?mask|mask/.test(n)) return 'mask';
-  if (/enig|gold|copper|pad/.test(n)) return 'enig';
+  if (NAMED[n]) return NAMED[n];
+  if (/mask/.test(n)) return 'mask';
+  if (/\b(enig|gold|pad)/.test(n)) return 'enig';
+  if (/copper/.test(n)) return 'copper';
   if (/silk/.test(n)) return 'silk';
-  if (/ic|chip|body|package|epoxy/.test(n)) return 'ic';
-  if (/shell|shield|metal|nickel|steel/.test(n)) return 'shell';
-  if (/pin|lead|tin/.test(n)) return 'pin';
+  if (/\b(ic|chip|body|package|epoxy)\b/.test(n)) return 'ic';
+  if (/shell|shield|nickel|steel/.test(n)) return 'shell';
+  if (/\b(metal|pin|lead|tin)/.test(n)) return 'pin';
   if (/plastic|housing|insulator/.test(n)) return 'plastic';
   if (/ceramic|capacitor/.test(n)) return 'ceramic';
-  if (/drill|hole/.test(n)) return 'drill';
   const c = m.color;
   const max = Math.max(c.r, c.g, c.b), min = Math.min(c.r, c.g, c.b);
   if (c.g > c.r * 1.3 && c.g > c.b) return 'mask';
   if (c.r > 0.5 && c.g > 0.35 && c.b < c.g * 0.6) return 'enig';
   if (min > 0.8) return 'silk';
-  if (max < 0.15) return m.metalness > 0.5 ? 'pin' : 'ic';
+  if (max < 0.15) return 'ic';
   if (max - min < 0.08 && m.metalness > 0.5) return 'shell';
   return 'other';
 }
@@ -61,16 +67,17 @@ function studioMaterial(src: MeshStandardMaterial): Material {
   const k = kindOf(src);
   const P = (o: ConstructorParameters<typeof MeshPhysicalMaterial>[0]) => new MeshPhysicalMaterial({ name: src.name, ...o });
   switch (k) {
-    case 'mask': return P({ color: 0x0e3a24, roughness: 0.5, clearcoat: 0.32, clearcoatRoughness: 0.42 }); // satynowa soldermaska
-    case 'maskCu': return P({ color: 0x175034, roughness: 0.46, clearcoat: 0.32, clearcoatRoughness: 0.42 });
+    // satynowa soldermaska; lekko przejrzysta, więc miedź pod nią (ścieżki, strefy) jaśnieje jak na płytce
+    case 'mask': return P({ color: 0x062b18, roughness: 0.52, specularIntensity: 0.45, clearcoat: 0.2, clearcoatRoughness: 0.45, envMapIntensity: 0.5, transparent: true, opacity: 0.82 });
+    case 'copper': return P({ color: 0xd8955f, metalness: 1, roughness: 0.38 });
+    case 'substrate': return P({ color: 0x101c13, roughness: 0.8 }); // laminat FR-4 pod maską i na krawędzi
     case 'enig': return P({ color: 0xd9b25e, metalness: 1, roughness: 0.26 }); // złoto ENIG
     case 'silk': return P({ color: 0xf0eee6, roughness: 0.85 });
     case 'ic': return P({ color: 0x141516, roughness: 0.55, clearcoat: 0.15 });
     case 'shell': return P({ color: 0xb5b5b0, metalness: 1, roughness: 0.38 });
-    case 'pin': return P({ color: 0xd6d5cf, metalness: 1, roughness: 0.22 });
+    case 'pin': return P({ color: 0xd6d5cf, metalness: 1, roughness: 0.24 });
     case 'plastic': return P({ color: 0x1d1e1d, roughness: 0.62 }); // tworzywo złącz
-    case 'ceramic': return P({ color: 0xb8a37a, roughness: 0.6 });
-    case 'drill': return P({ color: 0x050505, roughness: 0.9 });
+    case 'ceramic': return P({ color: 0x9a7a52, roughness: 0.6 }); // kondensatory MLCC
     default: return P({ color: src.color, metalness: src.metalness, roughness: Math.max(0.25, src.roughness) });
   }
 }
@@ -169,10 +176,26 @@ export async function createStage(canvas: HTMLCanvasElement, accentCss = '#3ee08
     if (c === pcbNode || known.has(c)) continue;
     parts.push({ key: null, node: c, base: c.position.clone(), up: upOf(c), lift: 4, top: new Vector3(), mats: [] });
   }
-  // DE-9: środek przedniej ściany złącza – stąd wychodzi sygnał
+  // DE-9: środek przedniej ściany złącza (metalowe „D”, do 2 mm od czoła) – stąd wychodzi sygnał.
+  // Obrys całego elementu obejmuje też piny pod płytką, więc liczymy tylko wierzchołki z przodu.
   const de9Node = parts.find((p) => p.key === 'de9')?.node;
   const de9 = new Vector3();
-  if (de9Node) { const b = new Box3().setFromObject(de9Node); de9.set((b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, b.max.z); }
+  if (de9Node) {
+    const b = new Box3().setFromObject(de9Node);
+    const face = new Box3();
+    const v = new Vector3();
+    de9Node.traverse((o) => {
+      const m = o as Mesh;
+      if (!m.isMesh) return;
+      const pos = m.geometry.getAttribute('position');
+      for (let i = 0; i < pos.count; i++) {
+        v.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld);
+        if (v.z > b.max.z - 2) face.expandByPoint(v);
+      }
+    });
+    if (face.isEmpty()) face.copy(b);
+    de9.set((face.min.x + face.max.x) / 2, (face.min.y + face.max.y) / 2, b.max.z);
+  }
   else { const p = PARTS.find((q) => q.key === 'de9')!; de9.set(p.x - BOARD.w / 2, 6, BOARD.h / 2 + 6); }
   const fallbackTop = (k: PartKey) => { const p = PARTS.find((q) => q.key === k)!; return new Vector3(p.x - BOARD.w / 2, BOARD.t / 2 + p.h, p.y - BOARD.h / 2); };
 
@@ -198,7 +221,8 @@ export async function createStage(canvas: HTMLCanvasElement, accentCss = '#3ee08
       cam.position.set(tx + dist * Math.cos(el) * Math.sin(az), ty + dist * Math.sin(el), tz + dist * Math.cos(el) * Math.cos(az));
       cam.up.set(0, 1, 0);
       cam.lookAt(tx, ty, tz);
-      cam.near = Math.max(1, dist - 400); cam.far = dist + 400;
+      // ciasny zakres głębi: warstwy płytki (miedź, maska, sitodruk) leżą 0,01–0,03 mm od siebie
+      cam.near = Math.max(1, dist - 180); cam.far = dist + 180;
       cam.aspect = W / H;
       cam.setViewOffset(W, H, W / 2 - box.x, H / 2 - box.y, W, H);
       cam.updateProjectionMatrix();

@@ -29,7 +29,7 @@ export interface Content {
   nav: { label: string; items: { id: string; label: string }[]; app: string; openApp: string; switchLang: string; langLabel: string; menu: string; theme: string; themeNames: { auto: string; light: string; dark: string }; skip: string; status: string };
   hero: { h1: string; leadA: string; leadB: string; demo: string; stageAlt: string };
   about: { kicker: string; h2: string; lead: string; fig: string; figNote: string; figAlt: string; axisX: string; axisY: string; readout: { f: string; re: string; im: string }; uses: { title: string; text: string }[] };
-  build: { kicker: string; h2: string; lead: string; parts: Record<PartKey, { name: string; text: string }>; placeholder: string; stageAlt: string };
+  build: { kicker: string; h2: string; lead: string; parts: Record<PartKey, { name: string; text: string }>; stageAlt: string };
   steps: { kicker: string; h2: string; items: { title: string; text: string }[]; shotAlt: [string, string]; shotNote: string };
   tech: { kicker: string; h2: string; lead: string; tabsLabel: string; note: string; items: Tech[]; axes: Record<TechCode, { exc: Axis; resp: Axis }>; handle: { label: string; help: string } };
   numbers: { kicker: string; h2: string; lead: string; items: { value: string; label: string }[]; more: string };
@@ -113,7 +113,6 @@ const RAW: Record<Lang, Content> = {
       kicker: 'Budowa',
       h2: 'W środku: AD5941 i RP2040',
       lead: 'Sześć części robi cały pomiar.',
-      placeholder: 'Model zastępczy – render z KiCada wkrótce.',
       stageAlt: 'Płytka rozłożona na części z numerami 1–6',
       parts: {
         afe: { name: 'AD5941', text: 'potencjostat i EIS w jednym układzie' },
@@ -375,7 +374,6 @@ const RAW: Record<Lang, Content> = {
       kicker: 'Inside',
       h2: 'Inside: AD5941 and RP2040',
       lead: 'Six parts do the whole measurement.',
-      placeholder: 'Placeholder model – KiCad render coming.',
       stageAlt: 'The board taken apart, parts numbered 1–6',
       parts: {
         afe: { name: 'AD5941', text: 'potentiostat and EIS in one chip' },

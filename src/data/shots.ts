@@ -35,23 +35,26 @@ const at = (k: string, y: number, dz = 0): [number, number, number] => {
   return [p.x - BOARD.w / 2, y, p.y - BOARD.h / 2 + dz];
 };
 
+// target i size (poza zbliżeniem w Technikach) liczy scripts/fit-shots.mjs: cała płytka – razem
+// z rozstrzeleniem i powolnym obrotem – stoi w środku kwadratu ramki i zajmuje 86 % jego boku,
+// więc krawędź płótna jej nie ucina (test w tests/browser.test.mjs: 1280, 1440 i 1920 px).
 export const SHOTS: Shot[] = [
   // Hero: izometria, złącza skierowane w lewo (do wykresu), powolny obrót
-  { id: 'hero', slot: 'hero', target: [0, 3, 0], az: 44, el: 30, size: 100, explode: 0, sway: 9 },
-  // Co to jest: zbliżenie na DE-9 – tu podłącza się elektrody
-  { id: 'about', slot: 'dock', target: at('de9', 6, 6), az: 30, el: 16, size: 56, explode: 0, sway: 0 },
+  { id: 'hero', slot: 'hero', target: [1.8, -1.4, 1.8], az: 44, el: 30, size: 128, explode: 0, sway: 9 },
+  // Co to jest: złącze DE-9 najbliżej widza – tu podłącza się elektrody
+  { id: 'about', slot: 'dock', target: [-12.9, 11.5, 41.7], az: -22, el: 18, size: 97, explode: 0, sway: 0 },
   // Budowa: widok rozstrzelony z góry pod kątem, zsynchronizowany z listą części
-  { id: 'build', slot: 'dock', target: [0, 12, 0], az: 30, el: 50, size: 118, explode: 1, sway: 0 },
+  { id: 'build', slot: 'dock', target: [2.8, 4.5, 8.7], az: 30, el: 50, size: 118, explode: 1, sway: 0 },
   // Trzy kroki: obrót złączem USB-C do widza
-  { id: 'steps', slot: 'dock', target: at('usb', 2, -4), az: -152, el: 20, size: 70, explode: 0, sway: 0 },
-  // Techniki: najazd na AD5941, potem ekran oscyloskopu (src/scripts/tech.ts)
+  { id: 'steps', slot: 'dock', target: [-12.5, 13.7, -29.4], az: -152, el: 20, size: 106, explode: 0, sway: 0 },
+  // Techniki: najazd na AD5941 (celowe zbliżenie), potem ekran oscyloskopu (src/scripts/tech.ts)
   { id: 'tech', slot: 'dock', target: at('afe', 1), az: -146, el: 50, size: 40, explode: 0, sway: 0 },
   // Specyfikacja: obrót do złączy (DE-9 i DE-15 HD od przodu)
-  { id: 'numbers', slot: 'dock', target: [0, 5, BOARD.h / 2 - 4], az: 12, el: 14, size: 90, explode: 0, sway: 0 },
+  { id: 'numbers', slot: 'dock', target: [2.1, 8.8, 34.1], az: 12, el: 14, size: 90, explode: 0, sway: 0 },
   // Porównanie: spokojna izometria całej płytki
-  { id: 'compare', slot: 'dock', target: [0, 3, 0], az: 40, el: 30, size: 108, explode: 0, sway: 0 },
+  { id: 'compare', slot: 'dock', target: [1, -1.7, 2.6], az: 40, el: 30, size: 125, explode: 0, sway: 0 },
   // Cena: płytka złożona, najmocniejsze ujęcie strony (osobne miejsce w finale)
-  { id: 'price', slot: 'price', target: [0, 4, 4], az: 28, el: 17, size: 94, explode: 0, sway: 6 },
+  { id: 'price', slot: 'price', target: [0.8, 1, 4.6], az: 28, el: 17, size: 121, explode: 0, sway: 6 },
 ];
 
 export const shotIndex = (id: string) => SHOTS.findIndex((s) => s.id === id);
@@ -82,11 +85,14 @@ export function viewAt(t: number): View {
   const i = Math.min(n - 1, Math.floor(c));
   const f = c - i;
   const a = SHOTS[i], b = SHOTS[i + 1];
+  // przy dużym obrocie kamera na chwilę się odsuwa: płytka bokiem i po przekątnej jest szersza
+  // niż w ujęciach na końcach przejścia, więc bez tego krawędź kadru ucięłaby ją w połowie drogi
+  const turn = Math.abs(((b.az - a.az + 540) % 360) - 180) / 180;
   return {
     target: [0, 1, 2].map((k) => lerp(a.target[k], b.target[k], f)) as [number, number, number],
     az: lerpAngle(a.az, b.az, f),
     el: lerp(a.el, b.el, f),
-    size: lerp(a.size, b.size, f),
+    size: lerp(a.size, b.size, f) * (1 + 0.3 * turn * Math.sin(Math.PI * f)),
     explode: lerp(a.explode, b.explode, f),
     sway: lerp(a.sway, b.sway, f),
   };

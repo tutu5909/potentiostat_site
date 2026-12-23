@@ -85,6 +85,19 @@ for (const [lang, html] of Object.entries(pages)) {
   });
 }
 
+test('Techniki, EIS: osie w tej samej skali, półokrąg na ok. 80 % szerokości pola, końce na osi Z′', () => {
+  for (const [lang, html] of Object.entries(pages)) {
+    const D = JSON.parse(html.match(/<script[^>]*id="tech-data"[^>]*>([\s\S]*?)<\/script>/)[1]);
+    const r = D.items.find((it) => it.code === 'EIS').resp;
+    const xs = r.filter((_, i) => i % 2 === 0), ys = r.filter((_, i) => i % 2 === 1);
+    const d = (Math.max(...xs) - Math.min(...xs)) * D.P.w; // średnica w jednostkach viewBox
+    const h = Math.max(...ys) * D.P.h; // wysokość = promień, jeśli skala osi jest równa
+    assert.ok(Math.abs(d / D.P.w - 0.8) <= 0.02, `${lang}: półokrąg zajmuje ${((100 * d) / D.P.w).toFixed(1)} % szerokości pola`);
+    assert.ok(Math.abs(h / (d / 2) - 1) <= 0.02, `${lang}: wysokość ${h.toFixed(1)} przy promieniu ${(d / 2).toFixed(1)}, czyli osie w różnej skali`);
+    assert.ok(ys[0] * D.P.h < 0.5 && ys.at(-1) * D.P.h < 0.5, `${lang}: końce półokręgu nie leżą na osi Z′`);
+  }
+});
+
 test('404.html ma przekierowanie i noindex', () => {
   const html = read('404.html');
   assert.match(html, /appRedirectTarget/);

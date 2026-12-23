@@ -3,6 +3,7 @@ import Base from '../layouts/Base.astro';
 import Header from './Header.astro';
 import Footer from './Footer.astro';
 import Nyquist from './Nyquist.astro';
+import AppShot from './AppShot.astro';
 import Stage from './Stage.astro';
 import Scene from './Scene.astro';
 import TechScene from './TechScene.astro';
@@ -42,12 +43,12 @@ const fmt = (v: number, digits: number) =>
 const zp = impedance(F_PEAK);
 const ro = { f: fmt(F_PEAK, 1), re: fmt(zp.re / 1000, 2), im: fmt(zp.im / 1000, 2) };
 
-// zrzuty aplikacji (scripts/app-shots.mjs): krok 2 panel techniki, krok 3 gotowy wykres EIS;
-// każdy w motywie jasnym i ciemnym, strona pokazuje ten, który pasuje do jej motywu
-const shots = (['setup', 'result'] as const).map((key, i) => ({
-  key, alt: t.steps.shotAlt[i], ...APP_SHOTS[key],
-  src: (theme: string, x: 1 | 2) => `/shots/${lang}-${key}-${theme}-${x}x.webp`,
-}));
+// zrzuty aplikacji (scripts/app-shots.mjs): krok 2 panel techniki (na szerszym ekranie z wykresem obok,
+// jeszcze przed pomiarem), krok 3 gotowy wykres EIS
+const shots = [
+  { file: 'setup', size: APP_SHOTS.setup, wide: { file: 'setup-wide', size: APP_SHOTS['setup-wide'] }, alt: t.steps.shotAlt[0] },
+  { file: 'result', size: APP_SHOTS.result, alt: t.steps.shotAlt[1] },
+];
 ---
 <Base lang={lang} title={t.meta.title} description={t.meta.description} path={path} jsonLd={productJsonLd(lang, path)}>
   <Header lang={lang} edition={EDITION} />
@@ -109,7 +110,6 @@ const shots = (['setup', 'result'] as const).map((key, i) => ({
             </li>
           ))}
         </ol>
-        <p class="note">{t.build.placeholder}</p>
       </div>
     </section>
 
@@ -123,21 +123,7 @@ const shots = (['setup', 'result'] as const).map((key, i) => ({
               <span class="step-no" aria-hidden="true">{i + 1}</span>
               <h3>{s.title}</h3>
               <p class="step-text">{s.text}</p>
-              {i > 0 && (
-                <figure class={`shot shot-${shots[i - 1].key}`} style={`--shot-w: ${shots[i - 1].w}px`}>
-                  <div class="shot-frame">
-                    {['light', 'dark'].map((theme) => (
-                      <img
-                        class={`on-${theme}`}
-                        src={shots[i - 1].src(theme, 1)}
-                        srcset={`${shots[i - 1].src(theme, 1)} ${shots[i - 1].w}w, ${shots[i - 1].src(theme, 2)} ${shots[i - 1].w * 2}w`}
-                        sizes={`(max-width: 860px) 92vw, ${shots[i - 1].w}px`}
-                        width={shots[i - 1].w} height={shots[i - 1].h} loading="lazy" decoding="async" alt={shots[i - 1].alt}
-                      />
-                    ))}
-                  </div>
-                </figure>
-              )}
+              {i > 0 && <AppShot lang={lang} {...shots[i - 1]} />}
             </li>
           ))}
         </ol>
