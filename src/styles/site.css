@@ -157,7 +157,8 @@ html:not(.stage-live) .stage-canvas { opacity: 0 !important; }
 .status-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 
 @media (min-width: 1200px) {
-  /* tekst i ekran przyrządu w kolumnach 1–7, model w 8–12 (wychodzi poza kolumnę w prawo) */
+  /* tekst i ekran przyrządu w kolumnach 1–7, model w 8–12. Model wychodzi poza kolumnę w prawo o margines strony
+     (--pad), czyli najwyżej do krawędzi okna: przy 1200–1376 px więcej miejsca nie ma, stałe 40 px wystawały za okno. */
   .hero {
     display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gut);
     grid-template-rows: auto auto; align-content: center;
@@ -166,7 +167,7 @@ html:not(.stage-live) .stage-canvas { opacity: 0 !important; }
   .hero > .screen { grid-column: 1 / span 7; grid-row: 2; margin-top: 44px; }
   .hero-model {
     grid-column: 8 / -1; grid-row: 1 / span 2; align-self: center; justify-self: start;
-    width: min(calc(100% + 40px), calc(100svh - var(--head) - 120px)); aspect-ratio: 1;
+    width: min(calc(100% + var(--pad)), calc(100svh - var(--head) - 120px)); aspect-ratio: 1;
   }
 }
 /* ── Co to jest ───────────────────────────────────────────── */
@@ -276,9 +277,12 @@ html:not(.stage-live) .stage-canvas { opacity: 0 !important; }
   color: var(--ink);
   z-index: auto; /* tło pod płótnem modelu, treść nad nim */
 }
+/* tło na całą szerokość okna. Nie przez width: 100vw: vw liczy też pasek przewijania (Windows, Linux: 15–17 px),
+   więc tło wystawało za okno o pół paska i strona dostawała poziomy pasek. Cień nie wpływa na przewijanie,
+   a clip-path przycina go do wysokości sekcji. */
 .sec-dark::before {
-  content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 100vw; margin-left: -50vw;
-  background: var(--scope-bg); z-index: -1;
+  content: ''; position: absolute; inset: 0; z-index: -1; background: var(--scope-bg);
+  box-shadow: 0 0 0 100vmax var(--scope-bg); clip-path: inset(0 -100vmax);
 }
 .sec-dark > * { position: relative; z-index: 1; }
 .tech { display: block; }

@@ -67,17 +67,21 @@ function studioMaterial(src: MeshStandardMaterial): Material {
   const k = kindOf(src);
   const P = (o: ConstructorParameters<typeof MeshPhysicalMaterial>[0]) => new MeshPhysicalMaterial({ name: src.name, ...o });
   switch (k) {
+    // Kolory płytki: AgX (tone mapping niżej) z założenia tłumi nasycenie, więc barwy bazowe są o 15–20 % bardziej
+    // nasycone (chroma OKLCH, ten sam odcień), a maska ma mniej białego połysku, który robił z zieleni szarość.
+    // Na renderze chroma maski ok. 0,05 przy niezmienionej jasności płytki; przycisk strony (#00704a) ma 0,107,
+    // więc płytka zostaje spokojniejsza od akcentu. Po zmianie: node scripts/render-frames.mjs (klatki, og.png).
     // satynowa soldermaska; lekko przejrzysta, więc miedź pod nią (ścieżki, strefy) jaśnieje jak na płytce
-    case 'mask': return P({ color: 0x062b18, roughness: 0.52, specularIntensity: 0.45, clearcoat: 0.2, clearcoatRoughness: 0.45, envMapIntensity: 0.5, transparent: true, opacity: 0.82 });
-    case 'copper': return P({ color: 0xd8955f, metalness: 1, roughness: 0.38 });
-    case 'substrate': return P({ color: 0x101c13, roughness: 0.8 }); // laminat FR-4 pod maską i na krawędzi
-    case 'enig': return P({ color: 0xd9b25e, metalness: 1, roughness: 0.26 }); // złoto ENIG
+    case 'mask': return P({ color: 0x04311b, roughness: 0.52, specularIntensity: 0.36, clearcoat: 0.15, clearcoatRoughness: 0.45, envMapIntensity: 0.42, transparent: true, opacity: 0.82 });
+    case 'copper': return P({ color: 0xe1914c, metalness: 1, roughness: 0.38 });
+    case 'substrate': return P({ color: 0x0e1d12, roughness: 0.8 }); // laminat FR-4 pod maską i na krawędzi
+    case 'enig': return P({ color: 0xdfb043, metalness: 1, roughness: 0.26 }); // złoto ENIG
     case 'silk': return P({ color: 0xf0eee6, roughness: 0.85 });
     case 'ic': return P({ color: 0x141516, roughness: 0.55, clearcoat: 0.15 });
     case 'shell': return P({ color: 0xb5b5b0, metalness: 1, roughness: 0.38 });
     case 'pin': return P({ color: 0xd6d5cf, metalness: 1, roughness: 0.24 });
     case 'plastic': return P({ color: 0x1d1e1d, roughness: 0.62 }); // tworzywo złącz
-    case 'ceramic': return P({ color: 0x9a7a52, roughness: 0.6 }); // kondensatory MLCC
+    case 'ceramic': return P({ color: 0x9f7847, roughness: 0.6 }); // kondensatory MLCC
     default: return P({ color: src.color, metalness: src.metalness, roughness: Math.max(0.25, src.roughness) });
   }
 }
