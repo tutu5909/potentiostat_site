@@ -816,6 +816,182 @@ test('nawigacja: najwyżej 5 pozycji, „Przejdź do treści” działa, menu na
   assert.deepEqual(errors, []);
 });
 
+// ── statystyki GoatCountera ──
+// Produkcję udaje page.route: https://potentiostat.wavecross.eu serwuje dist/, a GoatCounter
+// i aplikacja to zaślepki. Każde zapytanie do GoatCountera ląduje w `hits` jako parametry
+// (p – ścieżka albo nazwa zdarzenia, e – zdarzenie, r – źródło wejścia, q – parametry adresu).
+const PROD = 'https://potentiostat.wavecross.eu';
+const APP_ORIGIN = 'https://app.potentiostat.wavecross.eu';
+async function prodContext(opts = DESKTOP, { blockScript = false, blockBeacon = false, appDelay = 0 } = {}) {
+  const ctx = await browser.newContext(opts);
+  await ctx.addInitScript(() => { try { localStorage.setItem('stage', 'static'); } catch {} });
+  const hits = [], app = [], scripts = [];
+  await ctx.route(`${PROD}/**`, (route) => {
+    let p = decodeURIComponent(new URL(route.request().url()).pathname);
+    if (p.endsWith('/')) p += 'index.html';
+    if (p === '/js/count.js') { scripts.push(p); if (blockScript) return route.abort('blockedbyclient'); }
+    const f = normalize(join(DIST, p));
+    if (!f.startsWith(DIST) || !existsSync(f) || statSync(f).isDirectory()) return route.fulfill({ status: 404, body: '' });
+    return route.fulfill({ status: 200, contentType: TYPES[extname(f)] ?? 'application/octet-stream', body: readFileSync(f) });
+  });
+  await ctx.route('https://potentiostat.goatcounter.com/**', (route) => {
+    if (blockBeacon) return route.abort('blockedbyclient');
+    hits.push(Object.fromEntries(new URL(route.request().url()).searchParams));
+    return route.fulfill({ status: 200, contentType: 'image/gif', body: '' });
+  });
+  await ctx.route('https://forum.example/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: `<!doctype html><a id="go" href="${PROD}/en/?utm_source=newsletter&utm_campaign=zima">AD5941</a>` }));
+  await ctx.route(`${APP_ORIGIN}/**`, async (route) => {
+    app.push(route.request().url());
+    if (appDelay) await new Promise((r) => setTimeout(r, appDelay));
+    return route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>app</title>' });
+  });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  return { ctx, page, hits, app, scripts, errors };
+}
+const until = async (cond, ms = 4000) => { const t0 = Date.now(); while (!cond() && Date.now() - t0 < ms) await new Promise((r) => setTimeout(r, 50)); return cond(); };
+
+test('statystyki: poza produkcyjną domeną (serwer testowy) count.js się nie ładuje i nic nie idzie do GoatCountera', async () => {
+  const ctx = await browser.newContext(DESKTOP);
+  const page = await ctx.newPage();
+  const reqs = [];
+  page.on('request', (r) => reqs.push(r.url()));
+  await page.goto(base + '/', { waitUntil: 'load' });
+  await page.waitForTimeout(800);
+  const gc = await page.evaluate(() => ({ script: !!document.querySelector('script[data-goatcounter]'), api: typeof window.goatcounter }));
+  await ctx.close();
+  assert.deepEqual(reqs.filter((u) => /count\.js|goatcounter/.test(u)), []);
+  assert.deepEqual(gc, { script: false, api: 'undefined' });
+});
+
+test('statystyki na produkcji: jedno wejście, ze źródłem wejścia i parametrami utm', async () => {
+  const { ctx, page, hits, scripts, errors } = await prodContext();
+  await page.goto('https://forum.example/watek', { waitUntil: 'load' });
+  await page.click('#go');
+  await page.waitForURL(`${PROD}/en/?utm_source=newsletter&utm_campaign=zima`);
+  assert.ok(await until(() => hits.length > 0), 'brak wejścia w statystykach');
+  await page.waitForTimeout(800);
+  const async = await page.evaluate(() => document.querySelector('script[data-goatcounter]')?.async);
+  await page.goto(PROD + '/', { waitUntil: 'load' });
+  assert.ok(await until(() => hits.length > 1), 'brak drugiego wejścia');
+  await page.waitForTimeout(500);
+  await ctx.close();
+  assert.equal(scripts.length, 2, 'count.js z naszego serwera, raz na wejście');
+  assert.equal(async, true);
+  assert.equal(hits.length, 2, `wejścia: ${JSON.stringify(hits)}`);
+  assert.equal(hits[0].p, '/en/', 'ścieżka bez parametrów (adres kanoniczny)');
+  assert.equal(hits[0].q, '?utm_source=newsletter&utm_campaign=zima', 'parametry utm');
+  assert.equal(hits[0].r, 'https://forum.example/', 'źródło wejścia');
+  assert.equal(hits[0].e, undefined, 'wejście to nie zdarzenie');
+  assert.equal(hits[1].p, '/');
+  assert.deepEqual(errors, []);
+});
+
+test('statystyki: wejścia, które od razu przechodzą do aplikacji (?demo, #licenses), nie są liczone', async () => {
+  // Aplikacja odpowiada z opóźnieniem jak w sieci. Chromium po location.replace w <head> i tak nie
+  // dochodzi do końca strony; inne przeglądarki mogą, dlatego jest też znacznik data-to-app
+  // (warunek sprawdza tests/stats.test.mjs).
+  const { ctx, page, hits, app, scripts } = await prodContext(DESKTOP, { appDelay: 1500 });
+  for (const [from, to] of [['/?demo&utm_source=x', '/?demo&utm_source=x'], ['/en/?demo', '/?demo'], ['/#licenses', '/#licenses']]) {
+    await page.goto(PROD + from);
+    await page.waitForURL(APP_ORIGIN + to);
+  }
+  await page.waitForTimeout(1200);
+  await ctx.close();
+  assert.equal(app.length, 3, 'trzy przejścia do aplikacji');
+  assert.deepEqual(hits, [], `policzone: ${JSON.stringify(hits)}`);
+  assert.deepEqual(scripts, [], 'count.js nie powinien się nawet ładować');
+});
+
+// [selektor, nazwa zdarzenia, gdzie: k – komputer, t – telefon]
+const STATS_CTAS = [
+  ['.hero .cta .btn', 'demo-hero', 'kt'],
+  ['[data-nav-cta]', 'demo-nav', 'k'],
+  ['#compare .cta .btn', 'demo-porownanie', 'kt'],
+  ['#price .cta-final .btn-primary', 'demo-cena', 'kt'],
+  ['#price .cta-final .btn-secondary', 'lista-cena', 'kt'],
+  ['.scene-list', 'lista-karta', 'k'],
+  ['.tools .nav-link[href^="https://app."]', 'aplikacja', 'k'],
+  ['.colophon a[href^="https://app."]', 'aplikacja', 'kt'],
+  ['[data-sticky-cta] .btn', 'demo-pasek', 't'],
+  ['.menu-cta', 'demo-nav', 't'],
+  ['.menu-app', 'aplikacja', 't'],
+];
+for (const phone of [false, true]) {
+  test(`statystyki, ${phone ? 'telefon' : 'komputer'}: każdy przycisk wysyła swoje zdarzenie w chwili kliknięcia i nie wstrzymuje przejścia pod link`, async () => {
+    const { ctx, page, hits, errors } = await prodContext(phone ? PHONE : DESKTOP);
+    await page.goto(PROD + '/', { waitUntil: 'load' });
+    assert.ok(await until(() => hits.length === 1), 'brak wejścia');
+    await page.waitForFunction(() => document.querySelector('[data-goatcounter-bound]'));
+    await page.evaluate(() => {
+      const send = navigator.sendBeacon.bind(navigator);
+      window.__beacons = 0;
+      navigator.sendBeacon = (u, d) => { window.__beacons++; return send(u, d); };
+      // po obsłudze kliknięcia przez count.js (jego słuchacz siedzi na samym linku):
+      // zapisz, czy coś wstrzymało przejście i czy zapytanie już wyszło, potem zostań na stronie
+      addEventListener('click', (e) => { window.__click = { prevented: e.defaultPrevented, beacons: window.__beacons }; e.preventDefault(); });
+    });
+    for (const [sel, name] of STATS_CTAS.filter((c) => c[2].includes(phone ? 't' : 'k'))) {
+      const before = { hits: hits.length, beacons: await page.evaluate(() => window.__beacons) };
+      const r = await page.evaluate((sel) => {
+        const el = document.querySelector(sel);
+        if (!el) return null;
+        el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+        return window.__click;
+      }, sel);
+      assert.ok(r, `${sel}: brak elementu`);
+      assert.equal(r.prevented, false, `${name}: pomiar wstrzymał przejście pod link`);
+      assert.equal(r.beacons, before.beacons + 1, `${name}: zapytanie nie wyszło w chwili kliknięcia`);
+      assert.ok(await until(() => hits.length > before.hits), `${name}: GoatCounter nie dostał zdarzenia`);
+      const h = hits[hits.length - 1];
+      assert.equal(h.p, name, sel);
+      assert.equal(h.e, 'true', `${name}: to ma być zdarzenie`);
+      assert.match(h.t, / · PL$/, `${name}: tytuł zdarzenia`);
+    }
+    await ctx.close();
+    assert.deepEqual(errors, []);
+  });
+}
+
+test('statystyki: kliknięcie „Wypróbuj demo” od razu przechodzi do aplikacji, a zdarzenie i tak dochodzi', async () => {
+  const { ctx, page, hits, app } = await prodContext();
+  await page.goto(PROD + '/', { waitUntil: 'load' });
+  await page.waitForFunction(() => document.querySelector('.hero .cta .btn[data-goatcounter-bound]'));
+  const t0 = Date.now();
+  await Promise.all([page.waitForURL(`${APP_ORIGIN}/?demo`), page.click('.hero .cta .btn')]);
+  const ms = Date.now() - t0;
+  assert.ok(await until(() => hits.some((h) => h.p === 'demo-hero')), 'brak zdarzenia demo-hero');
+  await ctx.close();
+  assert.equal(app.length, 1);
+  assert.ok(ms < 1500, `przejście trwało ${ms} ms`);
+});
+
+for (const [what, opts] of [['zablokowany count.js', { blockScript: true }], ['zablokowane zapytania do GoatCountera', { blockBeacon: true }]]) {
+  test(`statystyki, adblock (${what}): strona działa bez błędów, przyciski przechodzą pod link`, async () => {
+    const { ctx, page, app, errors } = await prodContext(DESKTOP, opts);
+    await page.goto(PROD + '/', { waitUntil: 'load' });
+    await page.waitForTimeout(800);
+    await Promise.all([page.waitForURL(`${APP_ORIGIN}/?demo`), page.click('.hero .cta .btn')]);
+    await ctx.close();
+    assert.equal(app.length, 1);
+    assert.deepEqual(errors, []);
+  });
+}
+
+test('statystyki: #toggle-goatcounter wyłącza liczenie własnych wejść w tej przeglądarce (README)', async () => {
+  const { ctx, page, hits } = await prodContext();
+  const dialogs = [];
+  page.on('dialog', (d) => { dialogs.push(d.message()); d.accept(); });
+  await page.goto(PROD + '/#toggle-goatcounter', { waitUntil: 'load' });
+  assert.ok(await until(() => dialogs.length > 0), 'brak komunikatu GoatCountera');
+  await page.goto(PROD + '/en/', { waitUntil: 'load' });
+  await page.waitForTimeout(1200);
+  await ctx.close();
+  assert.match(dialogs[0], /DISABLED/);
+  assert.deepEqual(hits, [], `policzone mimo wyłączenia: ${JSON.stringify(hits)}`);
+});
+
 // ── tryb sceny: komputer z kartą graficzną → WebGL, ekran dotykowy (telefon, tablet) → klatki bez modelu ──
 // Na CI nie ma karty graficznej, więc strona sama wybrałaby klatki wszędzie i test niczego by nie sprawdził.
 // Dlatego podstawia nazwę GPU oraz 8 rdzeni i 8 GB: sprawdza regułę dla ekranu dotykowego, nie sprzęt maszyny.
@@ -860,6 +1036,7 @@ test('JS bez three.js ≤ 120 KB gzip, model GLB ≤ 2 MB, klatki ≤ 1 MB', () 
     if (/WebGLRenderer|three\.module/.test(src.toString('latin1').slice(0, 400000)) && f.startsWith('stage-gl')) continue;
     js += gzipSync(src).length;
   }
+  js += gzipSync(readFileSync(join(DIST, 'js/count.js'))).length; // statystyki (tylko na produkcji)
   assert.ok(js <= 120 * 1024, `JS ${(js / 1024).toFixed(1)} KB gzip`);
   const glb = statSync(join(DIST, 'models/board.glb')).size;
   assert.ok(glb <= 2 * 1024 * 1024, `GLB ${(glb / 1024).toFixed(0)} KB`);

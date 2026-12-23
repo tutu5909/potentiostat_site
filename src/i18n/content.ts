@@ -39,7 +39,7 @@ export interface Content {
   scene: { label: string; eisTo: string; browser: string; steps: string; techWord: string; withEis: string; source: string };
   price: { kicker: string; h2: string; note2: string; kitTitle: string; noElectrodes: string; electrodesQ: string; list: string; listSubject: string; listNote: string; author: string };
   faq: { label: string; h2: string; items: Faq[] };
-  colophon: { title: string; author: string; contact: string; app: string; guide: string; licences: string; licencesText: string; fontLicences: [string, string]; edition: string; editionText: string };
+  colophon: { title: string; author: string; contact: string; app: string; guide: string; licences: string; licencesText: string; fontLicences: [string, string]; edition: string; editionText: string; privacy: string; privacyText: string; privacyQuestions: string; privacyPolicy: string };
   notFound: { title: string; h1: string; text: string; home: string };
 }
 
@@ -272,7 +272,7 @@ const RAW: Record<Lang, Content> = {
       electrodesQ: 'Jakie elektrody pasują?',
       list: 'Zapisz się na listę',
       listSubject: 'Potencjostat AD5941: lista zainteresowanych',
-      listNote: 'Otwiera program pocztowy. Strona niczego nie zapisuje.',
+      listNote: 'Otwiera program pocztowy.',
       author: 'Projekt i kontakt',
     },
     faq: {
@@ -307,6 +307,12 @@ const RAW: Record<Lang, Content> = {
       fontLicences: ['Licencja Mona Sans', 'Licencja Monaspace'],
       edition: 'Wydanie',
       editionText: 'dane z firmware 0.1.0',
+      // Na podstawie polityki prywatności GoatCountera (8 czerwca 2025) i jego domyślnych ustawień
+      // zbierania danych. Gdy w panelu GoatCountera włączysz coś więcej, popraw ten tekst (README).
+      privacy: 'Prywatność',
+      privacyText: 'Liczymy wejścia na stronę i kliknięcia przycisków, żeby wiedzieć, ile osób ją odwiedza i co klika. Robi to GoatCounter (serwery w UE): zapisuje tylko zbiorcze liczby – strona, źródło wejścia, przeglądarka, system, szerokość ekranu, kraj lub region. Nie zapisuje adresów IP, nie używa ciasteczek i nikomu nie udostępnia danych.',
+      privacyQuestions: 'Pytania:',
+      privacyPolicy: 'Polityka prywatności GoatCountera',
     },
     notFound: { title: 'Nie ma takiej strony – Potencjostat AD5941', h1: 'Nie ma takiej strony', text: 'Ten adres nie istnieje. Aplikacja potencjostatu działa pod osobnym adresem.', home: 'Strona główna' },
   },
@@ -527,7 +533,7 @@ const RAW: Record<Lang, Content> = {
       electrodesQ: 'Which electrodes fit?',
       list: 'Join the list',
       listSubject: 'AD5941 potentiostat: interest list',
-      listNote: 'Opens your e-mail program. This page stores nothing.',
+      listNote: 'Opens your e-mail program.',
       author: 'Design and contact',
     },
     faq: {
@@ -562,6 +568,10 @@ const RAW: Record<Lang, Content> = {
       fontLicences: ['Mona Sans licence', 'Monaspace licence'],
       edition: 'Edition',
       editionText: 'data from firmware 0.1.0',
+      privacy: 'Privacy',
+      privacyText: 'We count page visits and button clicks to know how many people visit and what they click. GoatCounter does this (servers in the EU): it stores only aggregate counts – page, referring site, browser, system, screen width, country or region. It stores no IP addresses, uses no cookies and shares no data.',
+      privacyQuestions: 'Questions:',
+      privacyPolicy: 'GoatCounter privacy policy',
     },
     notFound: { title: 'Page not found – AD5941 Potentiostat', h1: 'Page not found', text: 'This address does not exist. The potentiostat app lives at its own address.', home: 'Home page' },
   },

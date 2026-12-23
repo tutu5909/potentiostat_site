@@ -15,6 +15,7 @@ import { CONTENT, type Lang } from '../i18n/content';
 import { PRICE, INTEREST_EMAIL } from '../config';
 import { OURS, COMPETITORS } from '../data/comparison';
 import { PARTS } from '../data/board';
+import { track } from '../data/stats';
 
 interface Props { lang: Lang }
 const { lang } = Astro.props;
@@ -51,7 +52,7 @@ const lines: { key: string; text: string; link?: { href: string; text: string } 
     <div class="scene-buy">
       <p class="scene-name">{name}</p>
       <p class="scene-price">{PRICE.label[lang]}</p>
-      <Button href={mailto} variant="secondary" icon="none" class="scene-list">{t.price.list}</Button>
+      <Button href={mailto} variant="secondary" icon="none" class="scene-list" {...track('lista-karta', t.price.list, lang)}>{t.price.list}</Button>
       <p class="scene-note">{PRICE.note[lang]}</p>
       <p class="status-tag"><span class="status-dot" aria-hidden="true"></span>{t.nav.status}</p>
     </div>

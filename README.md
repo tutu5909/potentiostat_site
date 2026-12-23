@@ -19,6 +19,7 @@ Strona jest statyczna, zbudowana w [Astro](https://astro.build). Wynik to zwykł
 | Układ sekcji | `src/components/Home.astro` |
 | Model celki Randlesa (Rys. 1) | `src/data/randles.ts` |
 | Model 3D płytki, elementy do podpisów (U1, J2…) | `assets-src/kicad/`, `src/data/board.ts` (niżej: „Model 3D płytki”) |
+| Statystyki odwiedzin: kod GoatCountera (pusty = wyłączone), zdarzenia przycisków | `src/config.ts` (`GOATCOUNTER_CODE`), `src/data/stats.ts` (niżej: „Statystyki odwiedzin”) |
 | Ujęcia kamery w każdej sekcji | `src/data/shots.ts` |
 | Kształty przebiegów w sekcji Techniki | `src/data/techniques.ts` |
 | Zasady odbioru strony, storyboard, test 5 sekund | `docs/UX-ZASADY.md`, `docs/STORYBOARD.md`, `docs/TEST-5S.md` |
@@ -154,7 +155,7 @@ npm run build
 ```bash
 npm test
 ```
-Testy sprawdzają przekierowanie starych linków (`tests/app-redirect.test.mjs`) i gotowe pliki w `dist/` (`tests/build.test.mjs`): SEO w `<head>`, hreflang, sitemap, schema.org, brak „netto”, przyciski i stopkę, a w Technikach wykres EIS (obie osie w tej samej skali, półokrąg na 80 ± 2 % szerokości pola, końce na osi Z′).
+Testy sprawdzają przekierowanie starych linków (`tests/app-redirect.test.mjs`), gotowe pliki w `dist/` (`tests/build.test.mjs`): SEO w `<head>`, hreflang, sitemap, schema.org, brak „netto”, przyciski i stopkę, a w Technikach wykres EIS (obie osie w tej samej skali, półokrąg na 80 ± 2 % szerokości pola, końce na osi Z′), oraz statystyki (`tests/stats.test.mjs`): warunki ładowania skryptu, niezmieniony `count.js`, zdarzenia przy przyciskach i sekcję „Prywatność”.
 
 Testy w przeglądarce (`tests/browser.test.mjs`, Playwright + Chromium):
 ```bash
@@ -179,7 +180,8 @@ Sprawdzają:
 - dolny pasek na telefonie: 56–64 px, pojawia się po hero, chowa się w Cenie i w stopce;
 - brak przewijania w poziomie na 360, 390 i 820 px i żaden tekst poza oknem (także w rozwiniętych blokach i w podpowiedziach na osiach porównania);
 - nawigację: najwyżej 5 pozycji, działający link „Przejdź do treści”, menu na telefonie zamykane Esc z powrotem fokusu;
-- rozmiar JS bez three.js (≤ 120 KB gzip), modelu (≤ 2 MB) i klatek (≤ 1 MB).
+- statystyki (produkcyjna domena udawana przez `page.route`, GoatCounter i aplikacja to zaślepki): poza produkcją nic nie idzie do GoatCountera; wejście liczy się raz, razem ze źródłem wejścia i parametrami `utm`; `?demo` i `#licenses` przechodzą do aplikacji bez liczenia; każdy z 11 przycisków i linków wysyła swoje zdarzenie w chwili kliknięcia i nie wstrzymuje przejścia (komputer i telefon); przy zablokowanym `count.js` albo zablokowanych zapytaniach strona działa bez błędów; `#toggle-goatcounter` wyłącza liczenie;
+- rozmiar JS bez three.js (≤ 120 KB gzip, razem z `count.js`), modelu (≤ 2 MB) i klatek (≤ 1 MB).
 
 Testy zależne od sceny po każdym przewinięciu czekają, aż scena dogoni scroll: model jest wczytany, a kamera i przenikanie modelu stoją na celu (`stageNow().settled` na `[data-stage-fx]`). Limit to 15 s. Stały czas oczekiwania nie wystarcza, bo na CI nie ma karty graficznej: WebGL liczy tam procesor, a jedna klatka z modelem z KiCada trwa około 300 ms.
 
@@ -202,7 +204,36 @@ Do grudnia 2026 aplikacja działała pod `potentiostat.wavecross.eu`, więc w ś
 | `/?fbclid=…`, `/?utm_source=…`, `/?gclid=…` i inne parametry reklam | zostaje na stronie produktu |
 | `/#faq`, `/#price` i inne kotwice strony | zostaje na stronie produktu |
 
-Parametry reklam i mediów społecznościowych są pominięte celowo: link do strony produktu udostępniony na Facebooku dostaje `?fbclid=…` i bez tego wyjątku trafiłby do aplikacji. Listę takich parametrów ma stała `IGNORED` w skrypcie.
+Parametry reklam i mediów społecznościowych są pominięte celowo: link do strony produktu udostępniony na Facebooku dostaje `?fbclid=…` i bez tego wyjątku trafiłby do aplikacji. Tak samo parametry kampanii i źródła, które czyta GoatCounter (`campaign`, `src`, `source`, obok `utm_*` i `ref`). Listę takich parametrów ma stała `IGNORED` w skrypcie. Wejścia przekierowane do aplikacji nie trafiają do statystyk (niżej).
+
+## Statystyki odwiedzin (GoatCounter)
+Strona liczy wejścia i kliknięcia w [GoatCounter](https://www.goatcounter.com), kod strony `potentiostat` (panel: https://potentiostat.goatcounter.com). Bez ciasteczek i bez publicznego licznika na stronie. Co i po co zbieramy, mówi sekcja „Prywatność” w stopce (`colophon.privacy*` w `src/i18n/content.ts`), napisana na podstawie [polityki prywatności GoatCountera](https://www.goatcounter.com/help/privacy) z 8 czerwca 2025.
+
+- **Wyłączenie:** `GOATCOUNTER_CODE = ''` w `src/config.ts`. Strona nie dostaje wtedy skryptu, znaczników zdarzeń ani sekcji „Prywatność”.
+- **Skrypt u nas:** `public/js/count.js` to niezmieniona kopia `https://gc.zgo.at/count.js` (licencja ISC, pobrana 22 grudnia 2026, SHA-256 `792b7abd26c1fb6ae62906833e09a301251e2641816e69e4f95aba518f3fe3f0`; test pilnuje sumy). Ładuje go ostatni skrypt w `<body>` (`src/scripts/stats-loader.js`), asynchronicznie, po całej treści. Aktualizacja: pobierz nowy plik i wpisz jego sumę tutaj i w `tests/stats.test.mjs`.
+- **Tylko produkcja:** skrypt ładuje się wyłącznie na `potentiostat.wavecross.eu`. W `npm run dev` nie ma go wcale, a w testach i w `npm run preview` (127.0.0.1) zatrzymuje go warunek domeny.
+- **Wejścia do aplikacji:** `/?demo`, `/#licenses` i stare pliki aplikacji od razu przechodzą do aplikacji i nie są liczone jako wizyta. Aplikacja nie ma statystyk.
+- **Źródło wejścia i kampanie:** GoatCounter dostaje adres strony, z której ktoś przyszedł, i parametry adresu: kampanię z `utm_campaign` albo `campaign`, źródło z `utm_source`, `ref`, `src` albo `source`. Ścieżka w statystykach jest bez parametrów (`/`, `/en/`), bo `count.js` bierze adres kanoniczny.
+- **Pomiar nie opóźnia linków:** `count.js` wysyła zdarzenie przez `navigator.sendBeacon` w chwili kliknięcia i niczego nie wstrzymuje. Gdy adblock zablokuje skrypt albo zapytania, przyciski działają tak samo.
+
+Zdarzenia (`src/data/stats.ts`). W panelu mają tytuł z tekstem przycisku i językiem strony, np. „Wypróbuj demo · PL”:
+
+| Zdarzenie | Gdzie |
+|---|---|
+| `demo-hero` | „Wypróbuj demo” w pierwszym ekranie |
+| `demo-nav` | „Wypróbuj demo” w nagłówku i w menu na telefonie |
+| `demo-porownanie` | „Wypróbuj demo” pod osiami w Porównaniu |
+| `demo-cena` | „Wypróbuj demo” w Cenie |
+| `demo-pasek` | „Wypróbuj demo” w dolnym pasku na telefonie |
+| `lista-karta` | „Zapisz się na listę” w karcie produktu obok modelu |
+| `lista-cena` | „Zapisz się na listę” w Cenie |
+| `aplikacja` | „Aplikacja ↗” w nagłówku, w menu na telefonie i w stopce |
+
+**Jak nie liczyć własnych wejść:**
+1. W każdej przeglądarce, z której wchodzisz na stronę, otwórz raz `https://potentiostat.wavecross.eu/#toggle-goatcounter`. Pojawi się okienko „GoatCounter tracking is now DISABLED in this browser…”. Ten sam adres włącza liczenie z powrotem (okienko „…ENABLED…”). Wyłącznik siedzi w pamięci tej przeglądarki, więc tryb prywatny i wyczyszczenie danych strony go kasują. Jeśli wpisujesz kotwicę ręcznie w pasku adresu, odśwież stronę (F5), żeby okienko się pokazało.
+2. Albo w panelu GoatCountera: **Settings → Tracking → Ignore IPs** i dodaj swój adres IP. To działa dla wszystkich urządzeń w tej sieci, ale dostawca internetu może ten adres zmieniać.
+
+**Ustawienia panelu a tekst „Prywatność”:** tekst opisuje domyślne zbieranie danych GoatCountera (Settings → Data collection): ścieżka, źródło wejścia, przeglądarka i system, szerokość ekranu, kraj, a dla kilku krajów też region. Jeśli włączysz tam pojedyncze odsłony („Individual pageviews”) albo język, dopisz to do tekstu.
 
 ## Publikacja (GitHub Pages)
 Każdy push do `main` uruchamia workflow `deploy` (`.github/workflows/deploy.yml`): build, testy i wgranie `dist/` na GitHub Pages. Gałęzie robocze i pull requesty sprawdza workflow `ci` (build, testy, Lighthouse), bez publikacji.
@@ -226,6 +257,8 @@ src/i18n/content.ts        treść PL i EN
 src/data/comparison.ts     porównanie z konkurencją (źródła i daty w komentarzach)
 src/seo.ts                 schema.org/Product
 src/scripts/app-redirect.js  przekierowanie starych linków do aplikacji
+src/scripts/stats-loader.js  warunki ładowania statystyk (GoatCounter), wklejane na koniec <body>
+src/data/stats.ts          zdarzenia statystyk przy przyciskach i linkach do aplikacji
 src/layouts/Base.astro     <head>: SEO, Open Graph, hreflang, skrypty
 src/data/randles.ts        model celki Randlesa (Rys. 1)
 src/data/board.ts          płytka: wymiary, elementy (U1, J2…), adres modelu
@@ -250,6 +283,7 @@ scripts/render-frames.mjs  klatki WebP z modelu (ta sama scena co na stronie)
 public/fonts/              Fala Sans / Fala Mono (Mona Sans i Monaspace Neon, OFL) + teksty licencji
 src/pages/                 /, /en/, 404, sitemap.xml
 public/                    CNAME, robots.txt, favicon, og.png
+public/js/count.js         skrypt GoatCountera (kopia z gc.zgo.at, ISC)
 scripts/make-og.mjs        generator obrazka podglądu linku
 scripts/subset-fonts.py    przycinanie fontów do potrzebnych znaków
 docs/screenshots/          zrzuty ekranu (v5-*: pierwszy ekran, wersje rozmyte, przegląd sekcji; v5-fix-*: poprawki przed scaleniem; v5-kicad-*: przed/po modelu z KiCada)
