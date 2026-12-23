@@ -26,7 +26,7 @@ Model to płytka z KiCada (`assets-src/kicad/`). W każdym ujęciu poza celowym 
 | 08 | Zestaw i cena | Scena znika; złożona płytka w największym kadrze strony, obok cena (widoczna tylko raz). | – | Sygnał z DE-9 wchodzi w prawą krawędź „Wypróbuj demo” w połowie jej wysokości; „Zapisz się na listę” stoi pod nim, więc linia nie przechodzi pod żadnym przyciskiem. | 6, 8, 9, 10 |
 | 09 | Pytania | – (pełna szerokość) | – | Rozwijanie z płynną wysokością. | 4, 8 |
 | — | Nagłówek | – | – | Pięć pozycji bez numerów, bieżąca sekcja podkreślona akcentem (scroll-spy), po zjechaniu z hero przycisk „Wypróbuj demo”; na telefonie menu pełnoekranowe. | 1, 6 |
-| — | Tablet i telefon | Hero: tekst i model obok siebie (tablet) albo model pod przyciskiem (telefon); w Budowie pas z modelem pod nagłówkiem. | – | Pasek z ceną i „Wypróbuj demo” u dołu po hero; chowa się przy innym głównym przycisku, w Cenie i w stopce. | 6, 7 |
+| — | Tablet i telefon | Hero: tekst i model obok siebie (tablet) albo model pod przyciskiem (telefon); w Budowie pas z modelem pod nagłówkiem. Na ekranie dotykowym model pokazują gotowe klatki zamiast WebGL, więc w hero nie ma obrotu. | – | Pasek z ceną i „Wypróbuj demo” u dołu po hero; chowa się przy innym głównym przycisku, w Cenie i w stopce. | 6, 7 |
 
 ## Test nagłówków: same H2 po kolei
 

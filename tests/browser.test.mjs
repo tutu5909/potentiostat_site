@@ -45,6 +45,25 @@ async function open(ctxOpts, path, extra = {}) {
   await page.goto(base + path, { waitUntil: 'load' });
   return { ctx, page, errors };
 }
+/**
+ * Czeka, aż scena dogoni scroll: tryb WebGL ma wczytany model, a kamera i przenikanie modelu stoją na celu
+ * (stageNow().settled). Na CI WebGL liczy procesor (nie ma karty graficznej): klatka z modelem z KiCada trwa
+ * tam kilkaset ms, a wygładzanie posuwa się najwyżej o 100 ms na klatkę, więc stały czas oczekiwania nie
+ * wystarcza. Limit 15 s to wiele razy dłużej niż potrzeba nawet tam; po nim test pada z opisem stanu sceny.
+ */
+async function settleStage(page, timeout = 15_000) {
+  // dwie klatki: zdarzenie scroll i to, co od niego zależy (Techniki, scena), są już obsłużone
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  try {
+    await page.waitForFunction(() => {
+      const fx = document.querySelector('[data-stage-fx]');
+      return document.documentElement.classList.contains('stage-done') && (fx?.stageNow?.().settled ?? true);
+    }, null, { timeout, polling: 'raf' });
+  } catch {
+    const s = await page.evaluate(() => ({ y: Math.round(scrollY), done: document.documentElement.classList.contains('stage-done'), ...document.querySelector('[data-stage-fx]')?.stageNow?.() }));
+    throw new Error(`scena nie dogoniła scrollu w ${timeout / 1000} s: ${JSON.stringify(s)}`);
+  }
+}
 /** Przewija całą stronę krokami (uruchamia obserwatory i leniwe ładowanie). */
 async function scrollThrough(page, step = 0.5, wait = 60) {
   const h = await page.evaluate(() => document.documentElement.scrollHeight);
@@ -224,14 +243,14 @@ for (const [vpName, vp] of [['komputer', DESKTOP], ['komputer 1280', { viewport:
       const errors = [];
       page.on('pageerror', (e) => errors.push(e.message));
       await page.goto(base + '/', { waitUntil: 'load' });
-      await page.waitForTimeout(1500);
+      await settleStage(page);
       const h = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
       const bad = [];
       let areas = 0;
       for (let k = 0; k < 12; k++) {
         const y = Math.round((h * k) / 11);
         await page.evaluate((y) => scrollTo(0, y), y);
-        await page.waitForTimeout(500);
+        await settleStage(page);
         const r = await page.evaluate(overlapProbe);
         areas += r.areas;
         bad.push(...r.out.map((o) => `y = ${y}: ${o}`));
@@ -340,13 +359,7 @@ for (const [w, h] of [[1280, 800], [1440, 900], [1920, 1080]]) {
             const y = how === 'start' && id !== 'price' ? r.top + Math.min(r.height / 2, innerHeight) - innerHeight / 2 : r.top + r.height / 2 - innerHeight / 2 - (id === 'price' ? 40 : 0);
             scrollTo(0, scrollY + y);
           }, [id, how]);
-          let last = -1;
-          for (let k = 0; k < 60; k++) {
-            await page.waitForTimeout(80);
-            const t = await stageT();
-            if (Math.abs(t - last) < 1e-4 && (id === 'price' || Math.abs(t - i) < 0.01)) break;
-            last = t;
-          }
+          await settleStage(page);
           if (id === 'price' || Math.abs((await stageT()) - i) < 0.01) return true;
         }
         return false;
@@ -437,9 +450,9 @@ for (const [vpName, vp, mode] of [['komputer', DESKTOP, 'gl'], ['komputer', DESK
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto(base + '/', { waitUntil: 'load' });
-    await page.waitForTimeout(1500);
+    await settleStage(page);
     await page.evaluate(() => document.querySelector('#tech').scrollIntoView());
-    await page.waitForTimeout(500);
+    await settleStage(page);
     const { tl, wide, vh } = await page.evaluate(() => ({ tl: JSON.parse(JSON.stringify(document.querySelector('#tech').techTimeline)), wide: innerWidth >= 1200, vh: innerHeight }));
     const len = ([a, b]) => b - a;
     const holds = tl.holds.map(len);
@@ -454,7 +467,7 @@ for (const [vpName, vp, mode] of [['komputer', DESKTOP, 'gl'], ['komputer', DESK
     for (let i = 0; i < 7; i++) {
       for (const f of [0.1, 0.5, 0.9]) {
         await page.evaluate((y) => scrollTo(0, y), Math.round(tl.holds[i][0] + f * holds[i]));
-        await page.waitForTimeout(i === 0 && f === 0.1 ? 900 : 350);
+        await settleStage(page);
         const r = await page.evaluate(techProbe);
         const where = `technika ${i + 1}, ${Math.round(f * 100)} % odcinka`;
         if (r.sel !== i) bad.push(`${where}: wybrana zakładka ${r.sel + 1}`);
@@ -468,7 +481,7 @@ for (const [vpName, vp, mode] of [['komputer', DESKTOP, 'gl'], ['komputer', DESK
     if (wide) {
       // tuż przed przypięciem kamera już stoi na AD5941 (to samo ujęcie co pod ekranem EIS), a ekranu jeszcze nie ma
       await page.evaluate((y) => scrollTo(0, y), Math.round(tl.s0 - 0.1 * vh));
-      await page.waitForTimeout(900);
+      await settleStage(page);
       const pre = await page.evaluate(() => ({ t: document.querySelector('[data-stage-fx]').stageNow().t, vis: parseFloat(document.querySelector('#tech').style.getPropertyValue('--scope-vis')) || 0 }));
       assert.ok(Number.isInteger(camAtHold), `kamera pod ekranem EIS w ruchu: t = ${camAtHold}`);
       assert.equal(pre.t, camAtHold, `0,1 okna przed przypięciem kamera jeszcze jedzie: t = ${pre.t}`);
@@ -541,7 +554,7 @@ for (const [vpName, vp, mode] of [['komputer', DESKTOP, 'gl'], ['komputer', DESK
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto(base + '/', { waitUntil: 'load' });
-    await page.waitForTimeout(1500);
+    await settleStage(page);
     const wide = await page.evaluate(() => innerWidth >= 1200);
     const bad = [];
     const ready = (k) => page.waitForFunction((k) => {
@@ -553,11 +566,13 @@ for (const [vpName, vp, mode] of [['komputer', DESKTOP, 'gl'], ['komputer', DESK
 
     // hero: na komputerze pierwszy ekran, na telefonie i tablecie rycina w 45 % wysokości okna
     if (!wide) await page.evaluate(() => scrollTo(0, document.querySelector('[data-signal-to]').getBoundingClientRect().top + scrollY - 0.45 * innerHeight));
+    await settleStage(page);
     if (await ready(0)) await checkSigCap(page, 0, 'hero', bad);
     else bad.push('hero: linia sygnału z podpisem się nie pokazała');
 
     if (wide) {
       await page.evaluate(() => { const r = document.getElementById('price').getBoundingClientRect(); scrollTo(0, r.top + scrollY + r.height / 2 - innerHeight / 2); });
+      await settleStage(page);
       if (await ready(1)) {
         const { pts, btns, hasCap } = await page.evaluate(sigProbe, 1);
         if (hasCap) bad.push('Cena: przy linii jest podpis, a ma być sama linia');
@@ -800,6 +815,41 @@ test('nawigacja: najwyżej 5 pozycji, „Przejdź do treści” działa, menu na
   await ctx.close();
   assert.deepEqual(errors, []);
 });
+
+// ── tryb sceny: komputer z kartą graficzną → WebGL, ekran dotykowy (telefon, tablet) → klatki bez modelu ──
+// Na CI nie ma karty graficznej, więc strona sama wybrałaby klatki wszędzie i test niczego by nie sprawdził.
+// Dlatego podstawia nazwę GPU oraz 8 rdzeni i 8 GB: sprawdza regułę dla ekranu dotykowego, nie sprzęt maszyny.
+const fakeGpu = () => {
+  const UNMASKED_RENDERER = 0x9246;
+  for (const C of [WebGLRenderingContext, WebGL2RenderingContext]) {
+    const get = C.prototype.getParameter;
+    C.prototype.getParameter = function (p) { return p === UNMASKED_RENDERER ? 'ANGLE (Test GPU)' : get.call(this, p); };
+  }
+  Object.defineProperty(Navigator.prototype, 'hardwareConcurrency', { get: () => 8 });
+  Object.defineProperty(Navigator.prototype, 'deviceMemory', { get: () => 8 });
+};
+for (const [name, vp, gl] of [
+  ['komputer', DESKTOP, true],
+  ['telefon', PHONE, false],
+  ['tablet 1024', { viewport: { width: 1024, height: 768 }, isMobile: true, hasTouch: true }, false],
+]) {
+  test(`${name}, automat: ${gl ? 'WebGL, model GLB się pobiera' : 'klatki zamiast WebGL, model GLB się nie pobiera'}`, async () => {
+    const ctx = await browser.newContext(vp);
+    await ctx.addInitScript(fakeGpu);
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    const glb = [];
+    page.on('request', (r) => { if (new URL(r.url()).pathname === '/models/board.glb') glb.push(r.url()); });
+    await page.goto(base + '/', { waitUntil: 'load' });
+    await settleStage(page);
+    const coarse = await page.evaluate(() => matchMedia('(pointer: coarse)').matches);
+    await ctx.close();
+    assert.deepEqual(errors, []);
+    assert.equal(coarse, !gl, `(pointer: coarse) = ${coarse}`);
+    assert.equal(glb.length > 0, gl, gl ? 'komputer nie pobrał modelu, czyli nie przeszedł na WebGL' : 'urządzenie dotykowe pobrało model GLB');
+  });
+}
 
 // ── budżety plików ──
 test('JS bez three.js ≤ 120 KB gzip, model GLB ≤ 2 MB, klatki ≤ 1 MB', () => {

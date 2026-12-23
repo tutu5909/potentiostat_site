@@ -64,6 +64,10 @@ function pickMode(): Mode {
   const nav = navigator as Navigator & { connection?: { saveData?: boolean }; deviceMemory?: number };
   if (nav.connection?.saveData) return 'frames';
   if ((nav.deviceMemory ?? 8) < 4 || (nav.hardwareConcurrency ?? 8) < 4) return 'frames';
+  // telefon i tablet (ekran dotykowy): klatki. Model z KiCada to 217 tys. trójkątów (1,4 MB), a w hero
+  // obraca się bez przerwy, więc słaba karta graficzna telefonu rysowałaby go co klatkę. Przed pobraniem
+  // modelu nie da się sprawdzić, czy telefon da radę; klatki przy CPU zwolnionym 4× trzymają 60 fps.
+  if (matchMedia('(pointer: coarse)').matches) return 'frames';
   return gpuOk() ? 'gl' : 'frames';
 }
 
@@ -193,8 +197,6 @@ export function initStage() {
   // ── stan ──
   let gl: GlStage | null = null;
   let ts = 0, last = 0, raf = 0, frameIdx = -1, alpha = 1;
-  // bieżące ujęcie (indeks z częścią ułamkową) i przejrzystość modelu w scenie – dla testów
-  (fx as HTMLElement & { stageNow?: () => { t: number; alpha: number } }).stageNow = () => ({ t: ts, alpha });
   let anchors: AnchorsFile | null = null;
 
   /** Punkt kotwicy w klatce WebP → ekran. */
@@ -297,15 +299,16 @@ export function initStage() {
   const hotNow = (): PartKey | null => (scene?.dataset.hot as PartKey | undefined) ?? null;
   const scopeVis = () => (tech ? parseFloat(tech.style.getPropertyValue('--scope-vis')) || 0 : 0);
 
+  // przejrzystość sceny: gaśnie przy szerokich tabelach i od Ceny; w Technikach przenika w oscyloskop
+  const alphaGoal = () => (scene?.classList.contains('is-off') ? 0 : 1) * (1 - clamp(scopeVis()));
+
   // ── komputer: scena (hero → dok) i finał w Cenie ──
   const renderWide = (now: number, dt: number) => {
     const head = headBottom();
     let animating = false;
     if (mode === 'gl' && gl) gl.clear();
 
-    // przejrzystość sceny: gaśnie przy szerokich tabelach i od Ceny; w Technikach przenika w oscyloskop
-    const off = !!scene?.classList.contains('is-off');
-    const target = (off ? 0 : 1) * (1 - clamp(scopeVis()));
+    const target = alphaGoal();
     alpha += (target - alpha) * (1 - Math.exp(-dt / TAU));
     if (Math.abs(target - alpha) < 0.01) alpha = target;
     else animating = true;
@@ -441,6 +444,14 @@ export function initStage() {
   const kick = () => {
     if (!raf && !document.hidden) raf = requestAnimationFrame(frame);
   };
+  // dla testów: bieżące ujęcie (indeks z częścią ułamkową), przejrzystość modelu w scenie i czy scena
+  // dogoniła scroll, czyli kamera i przenikanie stoją na celu liczonym teraz (obrót w hero i w Cenie
+  // trwa dalej). Bez karty graficznej klatka trwa do kilkuset ms, więc testy czekają na to, nie na czas.
+  (fx as HTMLElement & { stageNow?: () => { t: number; alpha: number; settled: boolean } }).stageNow = () => ({
+    t: ts,
+    alpha,
+    settled: ts === (wide ? timeline() : 0) && (!wide || alpha === alphaGoal()),
+  });
 
   // podmiana bez mrugnięcia: render statyczny i płótno mają ten sam kadr, więc zamiana jest
   // natychmiastowa, ale dopiero po narysowaniu pierwszej klatki (dwa rAF)

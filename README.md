@@ -88,6 +88,11 @@ Ruch ma prowadzić do celu albo coś tłumaczyć. Jeśli nie pomaga szybciej zro
   - pauza, gdy karta jest niewidoczna;
   - three.js ładuje się po zdarzeniu `load`, w wolnej chwili przeglądarki.
   - Bez GPU (programowy renderer, np. SwiftShader), przy oszczędzaniu danych, małej pamięci albo < 4 rdzeniach strona używa sekwencji klatek WebP zamiast WebGL. Przy CPU spowolnionym 4× klatki trzymają 60 fps.
+  - Telefony i tablety (ekran dotykowy, `pointer: coarse`) też dostają klatki, a model GLB się nie pobiera:
+    - model z KiCada ma 217 tys. trójkątów (1,4 MB) i w hero obraca się bez przerwy, więc słaba karta graficzna rysowałaby go co klatkę;
+    - przed pobraniem modelu nie da się sprawdzić, czy telefon da radę.
+
+    Pomiar (ekran 412×823 jak w Lighthouse, CPU 4×): z klatkami scena jest gotowa po 0,7 s, hero ma 60 fps, a przewijanie przebiega bez długich zadań. W WebGL start trwał 3,2 s, wątek był zablokowany łącznie 4,2 s, a hero miało 9 fps. Ten pomiar powstał bez karty graficznej, więc dla prawdziwego telefonu z GPU wypada za nisko, ale kierunek jest jasny.
 - **Wymuszenie trybu do testów:** w konsoli przeglądarki `localStorage.stage = 'gl'` (albo `'frames'`, `'static'`) i odśwież; `delete localStorage.stage` przywraca automat. Parametr w adresie się nie nadaje, bo każdy nieznany parametr przekierowuje do aplikacji.
 
 ## Model 3D płytki
@@ -166,6 +171,7 @@ Sprawdzają:
 - Techniki (1440, 1280 i 1024 px, telefon; WebGL i klatki): na początku, w środku i pod koniec odcinka każdej z 7 technik jej wykres stoi w pełni widoczny (bez przejścia, w oknie, nad dolnym paskiem), a model go nie zasłania; EIS stoi co najmniej 1,5 raza dłużej niż techniki w środku, OCP nie krócej; na komputerze najazd na AD5941 kończy się przed przypięciem sekcji. Odcinki osi czasu `tech.ts` odkłada w `techTimeline` na sekcji `#tech`, a bieżące ujęcie i przejrzystość modelu daje `stageNow()` na `[data-stage-fx]`;
 - Sygnał z DE-9 (1440, 1280 i 1024 px, telefon; WebGL i klatki): w hero podpis „sygnał → WE” stoi 4–12 px od pionowego odcinka linii, co najmniej 40 px od złącza, a pod nim (zrzut bez nakładki) jest samo tło; w Cenie jest sama linia, bez podpisu, kończy się na prawej krawędzi „Wypróbuj demo” w połowie wysokości i nie przechodzi przez przyciski ani pod nimi.
 - Kadr modelu (1280, 1440 i 1920 px; WebGL i klatki): w każdym ujęciu poza celowym zbliżeniem w Technikach płytka jest cała, co najmniej 2 px od krawędzi obszaru, w którym model może się narysować (wycinka płótna i okno, w trybie klatek także kwadrat klatki). Test robi zrzut z samym modelem i bez niego; różnica to obrys płytki.
+- tryb sceny: komputer z kartą graficzną dostaje WebGL i pobiera model, telefon i tablet (ekran dotykowy) dostają klatki i modelu nie pobierają. Na CI nie ma karty graficznej, więc test podstawia jej nazwę oraz 8 rdzeni i 8 GB;
 - Krok 2 w sekcji „Start” (1440 i 1280 px, tablet, telefon): na szerszych ekranach wczytuje się kadr z panelem i wykresem obok i wypełnia kolumnę kroku, na telefonie sam panel; zrzut nie jest powiększony ani pomniejszony o więcej niż 20 %.
 - Specyfikacja (360–1920 px, PL i EN): „0,1 Hz – 200 kHz” mieści się w jednej linii (pole ma dwie kolumny), a każdy wiersz siatki liczb jest wypełniony do końca.
 - że Monaspace jest tylko w odczytach i w kodzie, a cyfry Mona Sans są zwykłe;
@@ -174,6 +180,8 @@ Sprawdzają:
 - brak przewijania w poziomie na 360, 390 i 820 px i żaden tekst poza oknem (także w rozwiniętych blokach i w podpowiedziach na osiach porównania);
 - nawigację: najwyżej 5 pozycji, działający link „Przejdź do treści”, menu na telefonie zamykane Esc z powrotem fokusu;
 - rozmiar JS bez three.js (≤ 120 KB gzip), modelu (≤ 2 MB) i klatek (≤ 1 MB).
+
+Testy zależne od sceny po każdym przewinięciu czekają, aż scena dogoni scroll: model jest wczytany, a kamera i przenikanie modelu stoją na celu (`stageNow().settled` na `[data-stage-fx]`). Limit to 15 s. Stały czas oczekiwania nie wystarcza, bo na CI nie ma karty graficznej: WebGL liczy tam procesor, a jedna klatka z modelem z KiCada trwa około 300 ms.
 
 Jeśli Chromium z Playwright nie jest zainstalowany: `npx playwright install chromium` albo `CHROMIUM_PATH=/ścieżka/do/chrome`.
 
