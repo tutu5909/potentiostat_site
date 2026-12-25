@@ -10,6 +10,7 @@ export const STATS_EVENTS = {
   'demo-porownanie': '„Wypróbuj demo” pod osiami w Porównaniu',
   'demo-cena': '„Wypróbuj demo” w Cenie',
   'demo-pasek': '„Wypróbuj demo” w dolnym pasku na telefonie',
+  'demo-artykul': '„Otwórz demo” na końcu artykułu o EIS',
   'lista-karta': '„Zapisz się na listę” w karcie produktu obok modelu',
   'lista-cena': '„Zapisz się na listę” w Cenie',
   aplikacja: '„Aplikacja ↗” w nagłówku, w menu na telefonie i w stopce',

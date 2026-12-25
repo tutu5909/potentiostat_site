@@ -19,7 +19,7 @@ Wynik:
                      ustawiamy w CSS), rozmiar optyczny przypięty na 20 (krój „tekstowy”;
                      nagłówki dostają ciaśniejszy tracking w CSS). Łacina + łacina rozszerzona A
                      (polskie znaki) + symbole z treści. Wszystko inne: ok. 84 KB.
-  fala-symbols.woff2 Znaki, których Mona Sans nie ma (Ω Δ ′ ″ ∥ ↗), wzięte z Monaspace Neon
+  fala-symbols.woff2 Znaki, których Mona Sans nie ma (Ω Δ ′ ″ ∥ ↗, α σ φ ω √), wzięte z Monaspace Neon
                      (ten sam „dom” krojów GitHuba, więc nadal tylko dwa kroje na stronie)
                      i rozstawione proporcjonalnie zamiast w stałej komórce. CSS dokłada je
                      do rodziny „Fala Sans” przez unicode-range. Grubość idzie za font-weight
@@ -60,7 +60,9 @@ LATIN_EXT_A = 'U+0100-017F'
 SANS_SYMBOLS = 'U+03BC,U+03C0,U+2248,U+2260,U+2264,U+2265,U+221E'
 # czego Mona Sans nie ma → fala-symbols.woff2; boczne odstępy w em po rozstawieniu
 SYMBOLS = {0x0394: .03, 0x2206: .03, 0x03A9: .07, 0x2126: .07, 0x2032: .04, 0x2033: .04,
-           0x2225: .09, 0x2016: .09, 0x2197: .05}
+           0x2225: .09, 0x2016: .09, 0x2197: .05,
+           # wzory w artykule o EIS: α σ φ ω √
+           0x03B1: .04, 0x03C3: .04, 0x03C6: .04, 0x03C9: .04, 0x221A: .03}
 # odczyty i kod: drukowalne ASCII + jednostki i znaki pomiarowe
 MONO = ('U+0020-007E,U+00A0,U+00B0,U+00B1,U+00B2,U+00B5,U+00B7,U+00D7,U+0394,U+03A9,U+2126,'
         'U+2013,U+2014,U+2026,U+2032,U+2033,U+2192,U+2212,U+2248,U+2264,U+2265')

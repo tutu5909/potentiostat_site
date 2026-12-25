@@ -1,5 +1,6 @@
 import { AUTHOR, AVAILABILITY, KIT, PRICE, SITE_URL } from './config';
 import { CONTENT, type Lang } from './i18n/content';
+import { ARTICLE, ARTICLE_DATES, ARTICLE_PATHS, SOURCES, ogImagePath } from './i18n/eis';
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -35,5 +36,27 @@ export function productJsonLd(lang: Lang, path: string) {
       description: PRICE.planned[lang] ? `${cap(PRICE.planned[lang])}. ${PRICE.note[lang]}` : PRICE.note[lang],
       seller: { '@type': 'Person', name: AUTHOR },
     },
+  };
+}
+
+/** schema.org/Article dla artykułu o EIS, ze źródłami (DOI). Bez ceny i bez oferty. */
+export function articleJsonLd(lang: Lang) {
+  const t = ARTICLE[lang];
+  const url = new URL(ARTICLE_PATHS[lang], SITE_URL).href;
+  const author = { '@type': 'Person', name: AUTHOR, url: new URL(lang === 'pl' ? '/' : '/en/', SITE_URL).href };
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: t.h1,
+    description: t.description,
+    url,
+    mainEntityOfPage: url,
+    image: new URL(ogImagePath(lang), SITE_URL).href,
+    inLanguage: CONTENT[lang].htmlLang,
+    datePublished: ARTICLE_DATES.published,
+    dateModified: ARTICLE_DATES.modified,
+    author,
+    publisher: author,
+    citation: SOURCES.map((s) => ({ '@type': 'ScholarlyArticle', name: s.title, sameAs: `https://doi.org/${s.doi}` })),
   };
 }

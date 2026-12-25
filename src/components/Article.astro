@@ -1,0 +1,134 @@
+---
+// Artykuł „Co to jest EIS”: treść z src/i18n/eis.ts, wykres z suwakami, źródła i jeden odnośnik do demo na końcu.
+import '../styles/article.css';
+import Base from '../layouts/Base.astro';
+import Header from './Header.astro';
+import Footer from './Footer.astro';
+import LabFigure from './LabFigure.astro';
+import Circuit from './Circuit.astro';
+import Nyquist from './Nyquist.astro';
+import Rich from './Rich.astro';
+import Button from './ui/Button.astro';
+import ExtLink from './ui/ExtLink.astro';
+import type { Lang } from '../i18n/content';
+import { ARTICLE, ARTICLE_DATES, ARTICLE_PATHS, SOURCES, ogImagePath } from '../i18n/eis';
+import { AUTHOR, DEMO_URL } from '../config';
+import { track } from '../data/stats';
+import { articleJsonLd } from '../seo';
+import { EDITION } from '../edition';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = ARTICLE[lang];
+const items = [
+  { id: 'nyquist', label: t.nyquist.nav }, { id: 'bode', label: t.bode.nav }, { id: 'randles', label: t.randles.nav },
+  { id: 'errors', label: t.errors.nav }, { id: 'example', label: t.example.nav },
+];
+const date = new Intl.DateTimeFormat(lang === 'pl' ? 'pl-PL' : 'en-GB', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(ARTICLE_DATES.published));
+---
+<Base lang={lang} title={t.title} description={t.description} path={ARTICLE_PATHS[lang]} paths={ARTICLE_PATHS}
+  og={{ type: 'article', image: ogImagePath(lang), alt: t.ogAlt }} jsonLd={articleJsonLd(lang)}>
+  <Header lang={lang} minimal items={items} paths={ARTICLE_PATHS} edition={EDITION} />
+  <main id="main" class="wrap article">
+    <article>
+      <header class="art-head">
+        <h1>{t.h1}</h1>
+        <p class="art-lead">{t.lead}</p>
+        <p class="note">{AUTHOR}. {t.dateLabel} <time datetime={ARTICLE_DATES.published}>{date}</time>.</p>
+      </header>
+
+      <section id="what" class="art-sec" aria-labelledby="what-h">
+        <p class="kicker">{t.what.kicker}</p>
+        <h2 id="what-h">{t.what.h2}</h2>
+        {t.what.paras.map((p) => <p><Rich text={p} lang={lang} /></p>)}
+      </section>
+
+      <section id="nyquist" class="art-sec" aria-labelledby="nyquist-h">
+        <p class="kicker">{t.nyquist.kicker}</p>
+        <h2 id="nyquist-h">{t.nyquist.h2}</h2>
+        <p><Rich text={t.nyquist.lead} lang={lang} /></p>
+        <LabFigure lang={lang} />
+        <dl class="terms">
+          {t.nyquist.read.map((r) => <div><dt>{r.term}</dt><dd><Rich text={r.text} lang={lang} /></dd></div>)}
+        </dl>
+        <div class="needs-js">
+          <h3>{t.nyquist.tryTitle}</h3>
+          <ol class="tries">{t.nyquist.tries.map((s) => <li><Rich text={s} lang={lang} /></li>)}</ol>
+        </div>
+      </section>
+
+      <section id="bode" class="art-sec" aria-labelledby="bode-h">
+        <p class="kicker">{t.bode.kicker}</p>
+        <h2 id="bode-h">{t.bode.h2}</h2>
+        <p><Rich text={t.bode.lead} lang={lang} /></p>
+        <dl class="terms">
+          {t.bode.read.map((r) => <div><dt>{r.term}</dt><dd><Rich text={r.text} lang={lang} /></dd></div>)}
+        </dl>
+        <p><Rich text={t.bode.trap} lang={lang} /></p>
+      </section>
+
+      <section id="randles" class="art-sec" aria-labelledby="randles-h">
+        <p class="kicker">{t.randles.kicker}</p>
+        <h2 id="randles-h">{t.randles.h2}</h2>
+        <p><Rich text={t.randles.lead} lang={lang} /></p>
+        <Circuit alt={t.randles.circuitAlt} solution={t.randles.solution} electrode={t.randles.electrode} />
+        <dl class="terms terms-sym">
+          {t.randles.items.map((r) => <div><dt><span class="sym"><Rich text={r.sym} lang={lang} /></span>{r.term}</dt><dd><Rich text={r.text} lang={lang} /></dd></div>)}
+        </dl>
+        <h3>{t.randles.formulaTitle}</h3>
+        <ul class="formulas">{t.randles.formulas.map((f) => <li><Rich text={f} lang={lang} /></li>)}</ul>
+        <p class="note"><Rich text={t.randles.name} lang={lang} /></p>
+      </section>
+
+      <section id="errors" class="art-sec" aria-labelledby="errors-h">
+        <p class="kicker">{t.errors.kicker}</p>
+        <h2 id="errors-h">{t.errors.h2}</h2>
+        <ol class="errors">
+          {t.errors.items.map((r) => <li><h3>{r.term}</h3><p><Rich text={r.text} lang={lang} /></p></li>)}
+        </ol>
+      </section>
+
+      <section id="example" class="art-sec" aria-labelledby="example-h">
+        <p class="kicker">{t.example.kicker}</p>
+        <h2 id="example-h">{t.example.h2}</h2>
+        <p><Rich text={t.example.lead} lang={lang} /></p>
+        <figure class="fig art-fig">
+          <Nyquist variant="screen" axisX={t.lab.axisX} axisY={t.lab.axisY} alt={t.example.figAlt} />
+          <Nyquist variant="compact" axisX={t.lab.axisX} axisY={t.lab.axisY} alt={t.example.figAlt} />
+          <figcaption>{t.example.caption}</figcaption>
+        </figure>
+        <dl class="terms">
+          {t.example.steps.map((r) => <div><dt>{r.term}</dt><dd><Rich text={r.text} lang={lang} /></dd></div>)}
+        </dl>
+        <p>{t.example.end}</p>
+      </section>
+
+      <section id="sources" class="art-sec" aria-labelledby="sources-h">
+        <p class="kicker">{t.sources.kicker}</p>
+        <h2 id="sources-h">{t.sources.h2}</h2>
+        <ol class="art-sources">
+          {SOURCES.map((s, i) => (
+            <li id={`src-${i + 1}`}>
+              <span class="src-no" aria-hidden="true">{i + 1}</span>
+              <span>{s.authors}, <cite lang="en">{s.title}</cite>, {s.ref}. <ExtLink href={`https://doi.org/${s.doi}`}>{`doi:${s.doi}`}</ExtLink> <span class="src-use">{s.use[lang]}; {s.open ? t.sources.open : t.sources.paid}</span></span>
+            </li>
+          ))}
+        </ol>
+      </section>
+    </article>
+
+    <section id="demo" class="art-sec art-demo" aria-labelledby="demo-h">
+      <h2 id="demo-h">{t.demo.h2}</h2>
+      <p>{t.demo.text}</p>
+      <p class="cta"><Button href={DEMO_URL} size="lg" {...track('demo-artykul', t.demo.button, lang)}>{t.demo.button}</Button></p>
+      <p class="note">{t.demo.home} <a href={lang === 'pl' ? '/' : '/en/'}>{t.demo.homeLink}</a>.</p>
+    </section>
+  </main>
+  <Footer lang={lang} edition={EDITION} />
+</Base>
+<script>
+  import { initUi } from '../scripts/ui';
+  import { initLab } from '../scripts/lab';
+  initUi();
+  initLab();
+</script>

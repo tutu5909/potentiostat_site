@@ -1,0 +1,17 @@
+---
+// Tekst artykułu z prostym zapisem: R_ct → R<sub>ct</sub>, **tekst** → <strong>, ^α → <sup>, [1] → odnośnik do źródła.
+import type { Lang } from '../i18n/content';
+interface Props { text: string; lang: Lang }
+const { text, lang } = Astro.props;
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const src = lang === 'pl' ? 'źródło' : 'source';
+const html = esc(text)
+  .replace(/(\S) = (?=\S)/g, '$1\u00a0=\u00a0') // „φ = 0°” nie dzieli się na końcu linii
+  .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+  .replace(/([A-Za-z])_([A-Za-z]+)/g, '$1<sub>$2</sub>')
+  .replace(/\^(\S)/g, '<sup class="pow">$1</sup>')
+  // odnośnik trzyma się ostatniego słowa, nie spada sam do nowej linii
+  .replace(/(\S*)((?: ?\[\d+\])+)([.,:]?)/g, (_, word, refs, end) =>
+    `<span class="nowrap">${word}${refs.replace(/ ?\[(\d+)\]/g, `<sup class="fn"><a href="#src-$1" aria-label="${src} $1">$1</a></sup>`)}${end}</span>`);
+---
+<Fragment set:html={html} />

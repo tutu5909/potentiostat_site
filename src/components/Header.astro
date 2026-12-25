@@ -11,15 +11,24 @@ import Button from './ui/Button.astro';
 import Segmented from './ui/Segmented.astro';
 import ThemeToggle from './ui/ThemeToggle.astro';
 
-interface Props { lang: Lang; minimal?: boolean; edition: string }
-const { lang, minimal = false } = Astro.props;
+interface Props {
+  lang: Lang;
+  /** Bez przycisków „Wypróbuj demo” i (jeśli nie podano `items`) bez spisu sekcji. */
+  minimal?: boolean;
+  edition: string;
+  /** Spis sekcji inny niż na stronie głównej (artykuł). */
+  items?: { id: string; label: string }[];
+  /** Adresy obu wersji językowych tej strony. Brak = strona główna. */
+  paths?: Record<Lang, string>;
+}
+const { lang, minimal = false, paths = { pl: '/', en: '/en/' } } = Astro.props;
 const t = CONTENT[lang];
 const home = lang === 'pl' ? '/' : '/en/';
 const name = lang === 'pl' ? 'Potencjostat AD5941' : 'AD5941 Potentiostat';
-const items = minimal ? [] : t.nav.items;
+const items = Astro.props.items ?? (minimal ? [] : t.nav.items);
 const langs = [
-  { label: 'PL', href: '/', lang: 'pl', current: lang === 'pl', ariaLabel: `PL – ${CONTENT.en.nav.switchLang}` },
-  { label: 'EN', href: '/en/', lang: 'en', current: lang === 'en', ariaLabel: `EN – ${CONTENT.pl.nav.switchLang}` },
+  { label: 'PL', href: paths.pl, lang: 'pl', current: lang === 'pl', ariaLabel: `PL – ${CONTENT.en.nav.switchLang}` },
+  { label: 'EN', href: paths.en, lang: 'en', current: lang === 'en', ariaLabel: `EN – ${CONTENT.pl.nav.switchLang}` },
 ];
 const names = t.nav.themeNames;
 

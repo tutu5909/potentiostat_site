@@ -1,0 +1,52 @@
+---
+// Wykres Bodego pod suwaki w artykule o EIS: |Z| i −φ nad wspólną osią częstotliwości.
+// Kształt początkowy (sztuczna celka) liczony przy budowaniu strony, dalej zmienia go src/scripts/lab.ts.
+import { DUMMY_CELL, cellImpedance } from '../data/randles';
+import { BODE, bodeX, bodeMagY, bodePhaseY, polar, labFreq, labCurve, LAB_LAST, LAB_PEAK_POINT } from '../data/plots';
+
+interface Props { mag: string; phase: string; f: string; alt: string; locale: string }
+const { mag, phase, f, alt, locale } = Astro.props;
+const { W, H, ML, MR } = BODE;
+const r1 = (n: number) => Math.round(n * 10) / 10;
+const R = W - MR;
+const curve = labCurve(DUMMY_CELL).map((p, i) => ({ f: labFreq(i / 4), ...polar(p) }));
+const magLine = curve.map((p) => `${r1(bodeX(p.f))},${r1(bodeMagY(p.mag))}`).join(' ');
+const phaseLine = curve.map((p) => `${r1(bodeX(p.f))},${r1(bodePhaseY(p.phase))}`).join(' ');
+const pts = Array.from({ length: LAB_LAST + 1 }, (_, i) => ({ f: labFreq(i), ...polar(cellImpedance(DUMMY_CELL, labFreq(i))) }));
+const m = pts[LAB_PEAK_POINT];
+const tenth = new Intl.NumberFormat(locale).format(0.1);
+const fTicks = [[0.1, tenth], [1, '1'], [10, '10'], [100, '100'], [1e3, '1k'], [1e4, '10k'], [1e5, '100k']] as [number, string][];
+const zTicks = [[100, '100'], [1e3, '1k'], [1e4, '10k'], [1e5, '100k']] as [number, string][];
+const pTicks = [0, 45, 90];
+const panels = [BODE.mag, BODE.phase];
+---
+<svg class="nyq bode" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={alt} style="--fs:10.5px" data-bode>
+  <g class="nyq-grid" aria-hidden="true">
+    {panels.map((p) => fTicks.slice(1).map(([v]) => <line x1={r1(bodeX(v))} y1={p.top} x2={r1(bodeX(v))} y2={p.top + p.h} />))}
+    {zTicks.slice(1).map(([v]) => <line x1={ML} y1={r1(bodeMagY(v))} x2={R} y2={r1(bodeMagY(v))} />)}
+    {pTicks.slice(1).map((v) => <line x1={ML} y1={r1(bodePhaseY(v))} x2={R} y2={r1(bodePhaseY(v))} />)}
+  </g>
+  <g class="nyq-axis" aria-hidden="true">
+    {panels.map((p) => <Fragment><line x1={ML} y1={p.top} x2={ML} y2={p.top + p.h} /><line x1={ML} y1={p.top + p.h} x2={R} y2={p.top + p.h} /></Fragment>)}
+    {panels.map((p) => fTicks.map(([v]) => <line x1={r1(bodeX(v))} y1={p.top + p.h} x2={r1(bodeX(v))} y2={p.top + p.h + 5} />))}
+    {zTicks.map(([v]) => <line x1={ML - 5} y1={r1(bodeMagY(v))} x2={ML} y2={r1(bodeMagY(v))} />)}
+    {pTicks.map((v) => <line x1={ML - 5} y1={r1(bodePhaseY(v))} x2={ML} y2={r1(bodePhaseY(v))} />)}
+  </g>
+  <g class="nyq-num" aria-hidden="true">
+    {zTicks.map(([v, t]) => <text x={ML - 9} y={r1(bodeMagY(v) + 4)} text-anchor="end">{t}</text>)}
+    {pTicks.map((v) => <text x={ML - 9} y={r1(bodePhaseY(v) + 4)} text-anchor="end">{v}</text>)}
+    {fTicks.map(([v, t], i) => <text x={r1(bodeX(v))} y={BODE.phase.top + BODE.phase.h + 18} text-anchor={i === fTicks.length - 1 ? 'end' : 'middle'} dx={i === fTicks.length - 1 ? 10 : 0}>{t}</text>)}
+    <text x={ML} y={BODE.mag.top - 7} class="nyq-unit">{mag}</text>
+    <text x={ML} y={BODE.phase.top - 7} class="nyq-unit">{phase}</text>
+    <text x={R} y={H - 4} text-anchor="end" class="nyq-unit">{f}</text>
+  </g>
+  <line class="bode-guide" data-guide x1={r1(bodeX(m.f))} x2={r1(bodeX(m.f))} y1={BODE.mag.top} y2={BODE.phase.top + BODE.phase.h} aria-hidden="true" />
+  <g class="nyq-data">
+    <polyline class="nyq-trace" data-mag points={magLine} />
+    <polyline class="nyq-trace" data-phase points={phaseLine} />
+  </g>
+  <g aria-hidden="true">
+    <circle class="nyq-mark nyq-peak" data-mag-mark cx={r1(bodeX(m.f))} cy={r1(bodeMagY(m.mag))} r="4.5" />
+    <circle class="nyq-mark nyq-peak" data-phase-mark cx={r1(bodeX(m.f))} cy={r1(bodePhaseY(m.phase))} r="4.5" />
+  </g>
+</svg>
