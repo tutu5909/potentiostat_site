@@ -261,7 +261,7 @@ save(mono, 'fala-mono.woff2')
 # a ascent/descent-override – położenie linii bazowej, więc podmiana fontu nie przesuwa tekstu.
 # Wartości wklejasz do src/styles/fonts.css (skrypt je wypisuje).
 SAMPLE = ('Tani potencjostat z EIS. Mierzy w przeglądarce. Woltamperometria i EIS do 200 kHz przez USB-C, '
-          'bez instalacji. Dla laboratoriów, uczelni i pracowni, od 350 €. Low-cost potentiostat with EIS. '
+          'bez instalacji. Dla laboratoriów, uczelni i pracowni, za 450 € (planowana cena). Low-cost potentiostat with EIS. '
           'Measures in your browser. Voltammetry and EIS up to 200 kHz over USB-C, nothing to install. '
           'Zażółć gęślą jaźń. Budowa, techniki, specyfikacja, porównanie, cena. 0123456789')
 FALLBACKS = {

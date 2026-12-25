@@ -11,7 +11,7 @@ Strona jest statyczna, zbudowana w [Astro](https://astro.build). Wynik to zwykł
 |---|---|
 | Cena, dopisek „Cena końcowa – sprzedawca zwolniony z VAT”, skład zestawu, adresy, stan projektu, dostępność w schema.org | `src/config.ts` |
 | Teksty PL i EN (nagłówki, FAQ, opisy, meta title/description) | `src/i18n/content.ts` |
-| Porównanie z Rodeostat / Ossila / Sensit Smart | `src/data/comparison.ts` |
+| Porównanie z Rodeostat / Ossila / Sensit Smart / GalvanoPlot GX112 | `src/data/comparison.ts` |
 | Kolory jasne i ciemne, typografia, rozmiary, czasy przejść (tokeny) | `src/styles/tokens.css` |
 | Przyciski, linki, nawigacja, menu, akordeon, tabele (komponenty) | `src/styles/components.css`, `src/components/ui/` |
 | Wygląd sekcji | `src/styles/site.css` |
@@ -26,7 +26,7 @@ Strona jest statyczna, zbudowana w [Astro](https://astro.build). Wynik to zwykł
 | schema.org/Product | `src/seo.ts` |
 
 **Cena** jest w jednej stałej `PRICE`. Strona, meta, schema.org i obrazek podglądu linku biorą ją stamtąd. Sprzedawca jest zwolniony z VAT, więc nigdzie nie ma „netto” ani „net” (pilnuje tego test).
-- `amount` to kwota. `from: true` dopisuje „od” / „from”, a w schema.org zamienia `Offer` z `price` na `AggregateOffer` z `lowPrice`. Teraz `from: false`: jedna kwota, „350 €”.
+- `amount` to kwota. `from: true` dopisuje „od” / „from”, a w schema.org zamienia `Offer` z `price` na `AggregateOffer` z `lowPrice`. Teraz `from: false`: jedna kwota, „450 €”.
 - `planned` to dopisek „planowana cena” / „planned price”. Stoi przy każdej kwocie: w hero, w Cenie, w karcie sceny, w dolnym pasku na telefonie, w porównaniu (w tabeli „planowana cena końcowa”, bo obok są ceny bez VAT), w meta i na `og.png`. Po otwarciu sprzedaży wpisz pusty napis: dopisek zniknie wszędzie. Pilnuje tego test: każda kwota na stronie ma dopisek.
 - `note` („Cena końcowa – sprzedawca zwolniony z VAT”) stoi pod kwotą w Cenie i w karcie sceny.
 
@@ -34,7 +34,7 @@ Strona jest statyczna, zbudowana w [Astro](https://astro.build). Wynik to zwykł
 
 **Podpis pod modelem w Cenie** („Render płytki bez obudowy.”, bo zestaw ma obudowę, a render nie) stoi tuż pod płytką, a nie na dole kwadratu modelu. Miejsce ustawia `--cap-at` przy `.price-fig` w `src/styles/site.css` (71 % wysokości kwadratu). W ujęciu finałowym płytka kończy się na 65 %. Model rysuje się tylko nad podpisem: WebGL przycina go do górnej krawędzi podpisu (`stage.ts`), a statyczny render ucina pusty dół kwadratu (`clip-path`). Po zmianie ujęcia `price` w `src/data/shots.ts` sprawdź `--cap-at`: test kadru wymaga płytki co najmniej 2 px nad podpisem, a podpisu najwyżej 80 px pod płytką.
 
-**Porównanie:** przy każdej wartości konkurencji jest komentarz z adresem strony producenta i datą sprawdzenia. Przy aktualizacji zmień wartość, komentarz i stałą `CHECKED` (data pod tabelą). Ceny konkurencji są bez VAT, tak jak podają je producenci, a pod tabelą jest o tym zdanie.
+**Porównanie:** przy każdej wartości konkurencji jest komentarz z adresem strony producenta i datą sprawdzenia. Przy aktualizacji zmień wartość, komentarz i stałą `CHECKED` (data pod tabelą). Ceny konkurencji są bez VAT, tak jak podają je producenci, a pod tabelą jest o tym zdanie. GalvanoPlot nie podaje, czy cena GX112 (950 €) jest z VAT, więc w tabeli i w tym zdaniu jest to zaznaczone. Pole `chart: false` zostawia urządzenie tylko w tabeli, bez znacznika na osiach: tak jest z GX112, bo jego 1,5 mA na osi prądu leży między 1 a 3 mA i podpisy nachodziłyby na siebie.
 
 **Obrazek podglądu linku** (`public/og.png`, 1200×630, pokazuje się np. na Facebooku i LinkedInie) bierze cenę z gotowej strony, a render płytki z klatki kluczowej hero (`public/frames/`). Po zmianie ceny albo modelu wygeneruj go ponownie (potrzebny Playwright: `npm i -g playwright`):
 ```bash
@@ -172,7 +172,7 @@ npm run test:browser
 ```
 Sprawdzają:
 - jeden H1 i H2 w każdej sekcji, bez przeskoków poziomów;
-- najwyżej 450 widocznych słów na język (grudzień 2026: PL 430, EN 446, więc po angielsku zostało mało miejsca);
+- najwyżej 450 widocznych słów na język (grudzień 2026: PL 433, EN 449, więc po angielsku zostało mało miejsca);
 - że bez JS i przy „ogranicz ruch” cała treść jest widoczna;
 - axe-core bez błędów w motywie jasnym i ciemnym;
 - CLS < 0,02 przy przewinięciu całej strony, razem z wczytywaniem fontów;

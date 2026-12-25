@@ -58,7 +58,7 @@ for (const [lang, html] of Object.entries(pages)) {
     const p = jsonLd(html);
     assert.equal(p['@type'], 'Product');
     assert.equal(p.offers['@type'], 'Offer');
-    assert.equal(p.offers.price, 350);
+    assert.equal(p.offers.price, 450);
     assert.equal(p.offers.priceCurrency, 'EUR');
     // sprzedaż nie ruszyła: oferta nie może sugerować dostępności od ręki
     assert.equal(p.offers.availability, 'https://schema.org/OutOfStock');
@@ -69,9 +69,9 @@ for (const [lang, html] of Object.entries(pages)) {
     assert.doesNotMatch(JSON.stringify(p), /USB-C cable|kabel USB-C/, 'kabla USB-C nie ma w zestawie');
   });
 
-  // ── cena: wszędzie „350 €” z dopiskiem „planowana cena”, nigdzie „od 350 €” ──
+  // ── cena: wszędzie „450 €” z dopiskiem „planowana cena”, nigdzie „od 450 €” ──
   const N = '\u202f';
-  const amount = lang === 'pl' ? `350${N}€` : '€350';
+  const amount = lang === 'pl' ? `450${N}€` : '€450';
   const planned = lang === 'pl' ? 'planowana cena' : 'planned price';
   const priceText = `${amount} (${planned})`;
   // w tabeli porównania obok cen bez VAT: „planowana cena końcowa” / „planned final price”
@@ -81,7 +81,7 @@ for (const [lang, html] of Object.entries(pages)) {
     assert.ok(attr(/<meta name="description" content="([^"]+)"/).endsWith(`, ${priceText}.`), 'meta description');
     assert.ok(attr(/<meta property="og:description" content="([^"]+)"/).endsWith(`, ${priceText}.`), 'og:description');
     assert.ok(attr(/<meta property="og:image:alt" content="([^"]+)"/).endsWith(`, ${priceText}`), 'og:image:alt');
-    assert.doesNotMatch(html, lang === 'pl' ? /\bod\s+350/ : /\bfrom\s+€\s*350/, 'cena „od”');
+    assert.doesNotMatch(html, lang === 'pl' ? /\bod\s+450/ : /\bfrom\s+€\s*450/, 'cena „od”');
     // każde wystąpienie kwoty w tekście strony (hero, Cena, karta sceny, pasek, porównanie) ma zaraz po sobie dopisek
     // (bez \s: w JS obejmuje też wąską twardą spację między kwotą a €)
     const text = html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<head>[\s\S]*?<\/head>/, '').replace(/<[^>]+>/g, ' ').replace(/[ \t\r\n]+/g, ' ');
@@ -132,10 +132,33 @@ for (const [lang, html] of Object.entries(pages)) {
     assert.match(fig, new RegExp(`<figcaption class="price-cap">${lang === 'pl' ? 'Render płytki bez obudowy\\.' : 'Board render without the enclosure\\.'}</figcaption>`));
   });
 
+  test(`${lang}: porównanie – GX112 w tabeli, a nagłówek „najtańszy z EIS” zgadza się z tabelą`, () => {
+    const table = html.match(/<table class="dt cmp">[\s\S]*?<\/table>/)[0];
+    const cells = (row) => [...table.match(new RegExp(`<th scope="row">${row}</th>([\\s\\S]*?)</tr>`))[1].matchAll(/<td[^>]*>([^<]*)<\/td>/g)].map((m) => m[1]);
+    const names = [...table.matchAll(/<th scope="col"[^>]*>([^<]+)/g)].map((m) => m[1]);
+    const price = cells(lang === 'pl' ? 'Cena' : 'Price');
+    const eis = cells('EIS');
+    const gx = names.indexOf('GalvanoPlot GX112');
+    assert.ok(gx > 0, 'brak kolumny GX112');
+    assert.match(price[gx], lang === 'pl' ? /^950\s?€/ : /^€950/);
+    assert.match(eis[gx], /200\s?kHz/);
+    // cena w € (USD przeliczone kursem z comparison.ts, 1 € = 1,0704 USD)
+    // pierwsza liczba w komórce („450 € (…)”, „2100 USD (zestaw: …)”, „$2,100 (kit: …)”), bez separatorów tysięcy
+    const eur = (c) => { const v = Number(c.match(/\d[\d,\u202f]*/)[0].replace(/[,\u202f]/g, '')); return /USD|\$/.test(c) ? v / 1.0704 : v; };
+    const withEis = names.map((n, i) => ({ n, p: eur(price[i]), eis: /^(tak|yes)/.test(eis[i]) })).filter((d) => d.eis);
+    const cheapest = withEis.reduce((a, b) => (b.p < a.p ? b : a));
+    assert.equal(cheapest.n, names[0], `najtańszy z EIS: ${cheapest.n} (${cheapest.p} €)`);
+    assert.match(html, lang === 'pl' ? /<h2[^>]*>Najtańszy\sz\sEIS\sw\stym\szestawieniu<\/h2>/ : /<h2[^>]*>[^<]*cheapest[^<]*EIS[^<]*<\/h2>/i);
+    // na osiach GX112 nie ma (podpisy na osi prądu nachodziłyby na siebie), ale jego źródła są pod wykresem
+    const axes = html.match(/data-axes[\s\S]*?<figcaption/)[0];
+    assert.doesNotMatch(axes, /GX112/);
+    assert.match(html, /galvanoplot\.com\/store\/product\/gx112/);
+  });
+
   test(`${lang}: bez „netto” / „net” przy cenie i z dopiskiem o zwolnieniu z VAT`, () => {
     const text = html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, ' ');
     assert.doesNotMatch(text, /netto/i);
-    assert.doesNotMatch(text, /€\s*350\s+net|350 €\s+net/i);
+    assert.doesNotMatch(text, /€\s*450\s+net|450 €\s+net/i);
     if (lang === 'pl') assert.match(text, /Cena końcowa – sprzedawca zwolniony z VAT/);
     else assert.match(text, /Final price – seller is VAT-exempt/);
   });

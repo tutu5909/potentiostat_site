@@ -41,7 +41,7 @@ Gdzie wniosek idzie dalej niż źródło, jest to napisane wprost. Która zasada
 - W pierwszym ekranie pada:
   - co to jest (potencjostat z EIS);
   - dla kogo (laboratoria, uczelnie, pracownie);
-  - dlaczego warto (EIS do 200 kHz, przeglądarka, cena 350 € z dopiskiem „planowana cena”);
+  - dlaczego warto (EIS do 200 kHz, przeglądarka, cena 450 € z dopiskiem „planowana cena”);
   - co zrobić teraz (Wypróbuj demo).
 - Że jest coś niżej, mówi model wystający poza dolną krawędź. Nie ma strzałki „przewiń”.
 

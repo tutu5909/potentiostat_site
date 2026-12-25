@@ -253,11 +253,12 @@ const RAW: Record<Lang, Content> = {
       caption: 'Porównanie potencjostatów: cena, EIS, zakresy, oprogramowanie',
       scrollHint: 'Tabela przewija się w poziomie →',
       sourcesTitle: 'Źródła',
-      pricesNote: 'Ceny konkurencji są bez VAT, tak jak podają je producenci. Nasza cena jest końcowa: sprzedawca jest zwolniony z VAT.',
+      pricesNote: 'Ceny konkurencji są bez VAT, tak jak podają je producenci (GalvanoPlot tego nie podaje). Nasza cena jest końcowa: sprzedawca jest zwolniony z VAT.',
       picks: [
         { strong: 'Ossila', text: 'duże prądy i napięcia: baterie.' },
         { strong: 'Sensit Smart', text: 'kalibracja i wsparcie producenta.' },
         { strong: 'Rodeostat', text: 'otwarty sprzęt, bez EIS.' },
+        { strong: 'GX112', text: 'bipotencjostat, Android.' },
       ],
     },
     scene: {
@@ -519,11 +520,12 @@ const RAW: Record<Lang, Content> = {
       caption: 'Potentiostat comparison: price, EIS, ranges, software',
       scrollHint: 'The table scrolls sideways →',
       sourcesTitle: 'Sources',
-      pricesNote: 'Competitor prices exclude VAT, as the makers list them. Our price is final: the seller is VAT-exempt.',
+      pricesNote: 'Competitor prices exclude VAT, as the makers list them (GalvanoPlot does not say). Our price is final: the seller is VAT-exempt.',
       picks: [
         { strong: 'Ossila', text: 'large currents and voltages: batteries.' },
         { strong: 'Sensit Smart', text: 'calibration and vendor support.' },
         { strong: 'Rodeostat', text: 'open hardware, no EIS.' },
+        { strong: 'GX112', text: 'bi-potentiostat, Android.' },
       ],
     },
     scene: {

@@ -13,7 +13,8 @@ interface Props { lang: Lang; srcNo: Map<string, number[]> }
 const { lang, srcNo } = Astro.props;
 const t = CONTENT[lang];
 const C = t.compare;
-const devices: Device[] = [OURS, ...COMPETITORS];
+// znaczniki tylko dla urządzeń z chart !== false; źródła (numeracja przypisów tabeli) dla wszystkich
+const devices: Device[] = [OURS, ...COMPETITORS].filter((d) => d.chart !== false);
 const N = '\u202f';
 const nf = (v: number, d = 0) => new Intl.NumberFormat(t.dateLocale, { maximumFractionDigits: d }).format(v).replace(/[\s\u00a0]/g, N);
 const short = (d: Device) => (d.ours ? C.oursName : d.name.replace(/^(IO Rodeo|PalmSens) /, '').replace(' Potentiostat', ''));
