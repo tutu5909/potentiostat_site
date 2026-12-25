@@ -301,7 +301,7 @@ public/js/count.js         skrypt GoatCountera (kopia z gc.zgo.at, ISC)
 scripts/make-og.mjs        generator obrazka podglądu linku
 scripts/make-og-eis.mjs    to samo dla artykułu o EIS (public/og-eis-*.png)
 scripts/subset-fonts.py    przycinanie fontów do potrzebnych znaków
-docs/screenshots/          zrzuty ekranu (v5-*: pierwszy ekran, wersje rozmyte, przegląd sekcji; v5-fix-*: poprawki przed scaleniem; v5-kicad-*: przed/po modelu z KiCada; v6-*: poziomy pasek i kolory płytki; v7-*: cena planowana, zestaw, FAQ, prywatność, og.png)
+docs/screenshots/          zrzuty ekranu (v5-*: pierwszy ekran, wersje rozmyte, przegląd sekcji; v5-fix-*: poprawki przed scaleniem; v5-kicad-*: przed/po modelu z KiCada; v6-*: poziomy pasek i kolory płytki; v7-*: cena planowana, zestaw, FAQ, prywatność, og.png; eis-*: artykuł o EIS)
 docs/preview/              nagrania przewijania (v5-*.mp4: komputer i telefon, oba motywy)
 docs/                      zasady UX, storyboard, test 5 sekund, zrzuty
 tests/                     testy (node --test; browser.test.mjs w Chromium)

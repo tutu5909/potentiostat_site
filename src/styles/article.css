@@ -117,6 +117,7 @@ html:not(.js) :is(.lab-panel, .needs-js) { display: none; }
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: 'nyq' 'panel' 'ro' 'bode' 'cap';
   }
+  .lab-bode { max-width: 480px; }
   .lab-sliders { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 24px; }
 }
 @media (max-width: 600px) {

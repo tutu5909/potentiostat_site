@@ -4,11 +4,11 @@ import { DUMMY_CELL, type Cell } from './randles';
 export type LabKey = keyof Cell;
 /** Suwak pojemności jest logarytmiczny: jego wartość to log10(Q). */
 export const LAB_RANGES: Record<LabKey, { min: number; max: number; step: number }> = {
-  rs: { min: 100, max: 4000, step: 100 },
+  rs: { min: 100, max: 3000, step: 100 },
   rct: { min: 1000, max: 12_000, step: 200 },
   q: { min: -8, max: -5, step: 0.05 },
   alpha: { min: 0.6, max: 1, step: 0.01 },
-  sigma: { min: 0, max: 4000, step: 100 },
+  sigma: { min: 0, max: 3500, step: 100 },
 };
 export const toSlider = (k: LabKey, v: number) => (k === 'q' ? Math.round(Math.log10(v) * 1e6) / 1e6 : v);
 export const fromSlider = (k: LabKey, v: number) => (k === 'q' ? 10 ** v : v);

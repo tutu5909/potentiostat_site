@@ -1229,7 +1229,7 @@ test('artykuł: suwaki z klawiatury i dotykiem, przyciski gotowych ustawień', a
   const box = await tel.page.locator('#lab-sigma').boundingBox();
   assert.ok(box.height >= 40, `suwak ma ${box.height} px wysokości`);
   await tel.page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
-  await tel.page.waitForFunction(() => Math.abs(document.getElementById('lab-sigma').valueAsNumber - 2000) <= 200);
+  await tel.page.waitForFunction(() => Math.abs(document.getElementById('lab-sigma').valueAsNumber - 1750) <= 200);
   await tel.page.locator('[data-preset]').first().tap();
   await tel.page.waitForFunction(() => document.getElementById('lab-sigma').value === '0' && document.querySelector('[data-preset]').getAttribute('aria-pressed') === 'true');
   // telefon: wykres i wszystkie suwaki mieszczą się razem na ekranie
