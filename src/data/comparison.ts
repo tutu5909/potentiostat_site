@@ -181,7 +181,8 @@ export const COMPETITORS: Device[] = [
     potential: same(`±2${N}V`),
     // https://galvanoplot.com/store/product/gx112/ – „Best Maximum Current: 1,5 mA”, 8 zakresów + autorange – sprawdzone 2026-12-25
     current: { pl: `±1,5${N}mA`, en: `±1.5${N}mA` },
-    // https://galvanoplot.com/store/product/gx112/ – „DC Methods: CV, DPV, SWV, LSV, NP, CA, MA”, „PSA”, „EIS, IMP”; bipotencjostat (WE1, WE2) – sprawdzone 2026-12-25
+    // https://galvanoplot.com/store/product/gx112/ – „DC Methods: CV, DPV, SWV, LSV, NP, CA, MA”, „Galvanostatic Measurement Methods: PSA”,
+    // „Impedance Measurement Methods: EIS, IMP”, osobny wiersz „Open Circuit Potential: ±1,6 V” (stąd OCP); bipotencjostat (WE1, WE2) – sprawdzone 2026-12-25
     techniques: {
       pl: 'CV, LSV, DPV, SWV, NPV, CA, OCP, EIS i inne; bipotencjostat',
       en: 'CV, LSV, DPV, SWV, NPV, CA, OCP, EIS and more; bi-potentiostat',
