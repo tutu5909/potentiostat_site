@@ -28,7 +28,7 @@ export const GUIDE_URL = {
  * `planned` to dopisek przy każdej kwocie (hero, Cena, karta sceny, pasek na telefonie, porównanie,
  * meta, og.png), dopóki sprzedaż nie ruszy. Pusty napis = bez dopisku.
  */
-const amount = 350;
+const amount = 450;
 const from = false;
 export const PRICE = {
   amount,
@@ -43,7 +43,7 @@ export const PRICE = {
   },
 } as const;
 
-/** Kwota z dopiskiem w nawiasie, do zwykłego tekstu: „350 € (planowana cena)”. */
+/** Kwota z dopiskiem w nawiasie, do zwykłego tekstu: „450 € (planowana cena)”. */
 export const priceText = (lang: 'pl' | 'en') =>
   PRICE.planned[lang] ? `${PRICE.label[lang]} (${PRICE.planned[lang]})` : PRICE.label[lang];
 

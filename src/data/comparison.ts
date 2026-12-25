@@ -52,6 +52,8 @@ export interface Device {
   maturity: L;
   num: Num;
   ours?: boolean;
+  /** false = tylko w tabeli, bez znacznika na osiach (np. gdy podpisy by na siebie nachodziły) */
+  chart?: boolean;
 }
 
 export const OURS: Device = {
@@ -160,6 +162,40 @@ export const COMPETITORS: Device[] = [
     // wartości z komentarzy wyżej; |E| maks. = 2 V (zakres −1,7 … +2 V)
     num: { priceEur: 890, priceNative: `890${N}€`, eisMaxHz: 200_000, potentialV: 2, currentA: 0.003 },
   },
+  {
+    id: 'gx112',
+    // tylko w tabeli: na osi prądu 1,5 mA leży między Rodeostatem (1 mA) a nami (3 mA) i podpisy nachodzą na siebie
+    chart: false,
+    name: 'GalvanoPlot GX112',
+    url: 'https://galvanoplot.com/store/product/gx112/',
+    sources: [
+      { label: 'galvanoplot.com/store (cena)', url: 'https://galvanoplot.com/store/' },
+      { label: 'galvanoplot.com/store/product/gx112', url: 'https://galvanoplot.com/store/product/gx112/' },
+      { label: 'galvanoplot.com/gx100-series', url: 'https://galvanoplot.com/gx100-series/' },
+    ],
+    // https://galvanoplot.com/store/ – „GX112 … 950€”; ani sklep, ani strona produktu nie mówią, czy z VAT – sprawdzone 2026-12-25
+    price: { pl: `950${N}€, bez informacji o VAT`, en: '€950, VAT not stated' },
+    // https://galvanoplot.com/store/product/gx112/ – „Impedance Measurement Frequency Range: 15 mHz – 200 KHz” – sprawdzone 2026-12-25
+    eis: { pl: `tak, 0,015${N}Hz – 200${N}kHz`, en: `yes, 0.015${N}Hz – 200${N}kHz` },
+    // https://galvanoplot.com/store/product/gx112/ – „Scan Range: ±2 V” (kafelek na gx100-series: „±2V”) – sprawdzone 2026-12-25
+    potential: same(`±2${N}V`),
+    // https://galvanoplot.com/store/product/gx112/ – „Best Maximum Current: 1,5 mA”, 8 zakresów + autorange – sprawdzone 2026-12-25
+    current: { pl: `±1,5${N}mA`, en: `±1.5${N}mA` },
+    // https://galvanoplot.com/store/product/gx112/ – „DC Methods: CV, DPV, SWV, LSV, NP, CA, MA”, „PSA”, „EIS, IMP”; bipotencjostat (WE1, WE2) – sprawdzone 2026-12-25
+    techniques: {
+      pl: 'CV, LSV, DPV, SWV, NPV, CA, OCP, EIS i inne; bipotencjostat',
+      en: 'CV, LSV, DPV, SWV, NPV, CA, OCP, EIS and more; bi-potentiostat',
+    },
+    // https://galvanoplot.com/store/product/gx112/ – „Compatibility: PC, Android”, „Host Interface: USB Type C”
+    // (programy GalvanoPlot SUITE i TOUCH są w sklepie osobnymi pozycjami; strona produktu nie mówi, czy któryś jest w cenie) – sprawdzone 2026-12-25
+    software: { pl: 'PC i Android przez USB-C', en: 'PC and Android over USB-C' },
+    // https://galvanoplot.com/store/product/gx112/ – brak informacji o otwartym kodzie lub sprzęcie – sprawdzone 2026-12-25
+    openness: { pl: 'zamknięty', en: 'closed' },
+    // https://galvanoplot.com/store/product/gx112/ – „Add to cart”, bez oznaczenia „Out of stock” – sprawdzone 2026-12-25
+    maturity: { pl: 'produkt komercyjny', en: 'commercial product' },
+    // wartości z komentarzy wyżej
+    num: { priceEur: 950, priceNative: `950${N}€`, eisMaxHz: 200_000, potentialV: 2, currentA: 0.0015 },
+  },
 ];
 
 export const ROWS: { key: keyof Omit<Device, 'id' | 'name' | 'url' | 'ours' | 'sources'>; label: L }[] = [
@@ -173,5 +209,5 @@ export const ROWS: { key: keyof Omit<Device, 'id' | 'name' | 'url' | 'ours' | 's
   { key: 'maturity', label: { pl: 'Dojrzałość', en: 'Maturity' } },
 ];
 
-/** Data ostatniego sprawdzenia danych konkurencji (pokazywana pod tabelą). */
-export const CHECKED = { pl: '20.12.2026', en: '2026-12-20' } as const;
+/** Daty sprawdzenia danych konkurencji (pokazywane pod tabelą): Rodeostat, Ossila, Sensit 20.12, GX112 25.12. */
+export const CHECKED = { pl: '20–25.12.2026', en: '2026-12-20 – 2026-12-25' } as const;

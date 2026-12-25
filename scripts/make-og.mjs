@@ -19,7 +19,7 @@ const sharp = require('sharp');
 const root = new URL('..', import.meta.url);
 const html = readFileSync(new URL('dist/index.html', root), 'utf8');
 const htmlEn = readFileSync(new URL('dist/en/index.html', root), 'utf8');
-// <span class="h2-price">350 € <span class="price-plan">planowana cena</span></span>
+// <span class="h2-price">450 € <span class="price-plan">planowana cena</span></span>
 const price = html.match(/<span class="h2-price"[^>]*>([^<]+)/)?.[1].trim();
 const plan = (h) => h.match(/<span class="h2-price"[^>]*>[^<]*<span class="price-plan"[^>]*>([^<]+)<\/span>/)?.[1];
 const planned = [plan(html), plan(htmlEn)].filter(Boolean).join(' / ');
