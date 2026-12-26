@@ -7,6 +7,7 @@ import { CONTENT, type Lang } from '../i18n/content';
 import { APP_URL, AUTHOR, GUIDE_URL, INTEREST_EMAIL, GOATCOUNTER_CODE } from '../config';
 import { track } from '../data/stats';
 import Icon from './ui/Icon.astro';
+import { ARTICLE, ARTICLE_PATHS } from '../i18n/eis';
 
 interface Props { lang: Lang; edition: string }
 const { lang, edition } = Astro.props;
@@ -24,6 +25,7 @@ const c = t.colophon;
         <dd class="foot-links">
           <a class="foot-link" href={`${APP_URL}/`} {...track('aplikacja', t.nav.app, lang)}>{APP_URL.replace('https://', '')}<Icon name="arrow-up-right" class="ico-ext" /></a>
           <a class="foot-link" href={GUIDE_URL[lang]} rel="noopener">{c.guide}<Icon name="arrow-up-right" class="ico-ext" /></a>
+          <a class="foot-link" href={ARTICLE_PATHS[lang]}>{ARTICLE[lang].footLink}</a>
         </dd>
       </div>
       <div>

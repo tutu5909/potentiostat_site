@@ -1,0 +1,22 @@
+---
+// Schemat obwodu Randlesa: R_s, a za nim C_dl równolegle z gałęzią R_ct + W.
+interface Props { alt: string; solution: string; electrode: string }
+const { alt, solution, electrode } = Astro.props;
+---
+<svg class="circuit" viewBox="0 0 480 190" role="img" aria-label={alt}>
+  <g class="wire">
+    <path d="M22 96H60M120 96H170M170 96V44H276M288 44H402M170 96V148H200M260 148H310M370 148H402M402 44V148M402 96H458" />
+    <path d="M276 28V60M288 28V60" class="plate" />
+    <rect x="60" y="84" width="60" height="24" /><rect x="200" y="136" width="60" height="24" /><rect x="310" y="136" width="60" height="24" />
+    <path d="M326 142l7 12 7-12 7 12 7-12" class="w" />
+  </g>
+  <g class="node"><circle cx="18" cy="96" r="4" /><circle cx="462" cy="96" r="4" /></g>
+  <g class="dot"><circle cx="170" cy="96" r="3" /><circle cx="402" cy="96" r="3" /></g>
+  <g class="lab" text-anchor="middle">
+    <text x="90" y="74">R<tspan class="s" dy="4">s</tspan></text>
+    <text x="282" y="18">C<tspan class="s" dy="4">dl</tspan></text>
+    <text x="230" y="126">R<tspan class="s" dy="4">ct</tspan></text>
+    <text x="340" y="126">W</text>
+  </g>
+  <g class="end"><text x="10" y="124">{solution}</text><text x="470" y="124" text-anchor="end">{electrode}</text></g>
+</svg>

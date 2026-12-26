@@ -33,7 +33,7 @@ const board = await sharp(fileURLToPath(new URL(`public/frames/f-${hero}.webp`, 
 const font = (f) => `data:font/woff2;base64,${readFileSync(new URL(`public/fonts/${f}`, root)).toString('base64')}`;
 const page = `<!doctype html><html><head><meta charset="utf-8"><style>
 @font-face{font-family:'Fala Sans';src:url('${font('fala-sans.woff2')}') format('woff2');font-weight:400 700;font-stretch:100% 125%}
-@font-face{font-family:'Fala Sans';src:url('${font('fala-symbols.woff2')}') format('woff2');font-weight:400 700;font-stretch:100% 125%;unicode-range:U+0394,U+03A9,U+2016,U+2032-2033,U+2126,U+2197,U+2206,U+2225}
+@font-face{font-family:'Fala Sans';src:url('${font('fala-symbols.woff2')}') format('woff2');font-weight:400 700;font-stretch:100% 125%;unicode-range:U+0394,U+03A9,U+03B1,U+03C3,U+03C6,U+03C9,U+2016,U+2032-2033,U+2126,U+2197,U+2206,U+221A,U+2225}
 *{box-sizing:border-box}
 body{margin:0;width:1200px;height:630px;background:#f6f5f0;color:#131413;font-family:'Fala Sans',sans-serif;padding:0 56px;display:flex;flex-direction:column}
 .label{font-size:13px;font-weight:600;font-stretch:125%;letter-spacing:.06em;text-transform:uppercase;color:#5c5a53}

@@ -34,7 +34,7 @@ export interface Content {
   doc: { kind: string; rev: string; edition: string };
   nav: { label: string; items: { id: string; label: string }[]; app: string; openApp: string; switchLang: string; langLabel: string; menu: string; theme: string; themeNames: { auto: string; light: string; dark: string }; skip: string; status: string };
   hero: { h1: string; leadA: string; leadB: string; demo: string; stageAlt: string };
-  about: { kicker: string; h2: string; lead: string; fig: string; figNote: string; figAlt: string; axisX: string; axisY: string; readout: { f: string; re: string; im: string }; uses: { title: string; text: string }[] };
+  about: { kicker: string; h2: string; lead: string; fig: string; figCell: string; figNote: string; figAlt: string; axisX: string; axisY: string; readout: { f: string; re: string; im: string }; uses: { title: string; text: string }[] };
   build: { kicker: string; h2: string; lead: string; parts: Record<PartKey, { name: string; text: string }>; stageAlt: string };
   steps: { kicker: string; h2: string; items: { title: string; text: string }[]; shotAlt: [string, string]; shotNote: string };
   tech: { kicker: string; h2: string; lead: string; tabsLabel: string; note: string; items: Tech[]; axes: Record<TechCode, { exc: Axis; resp: Axis }>; handle: { label: string; help: string } };
@@ -51,8 +51,8 @@ export interface Content {
 
 /** Polska typografia: spójnik lub przyimek z jednej litery łączy się twardą spacją z następnym słowem. */
 const ORPHAN = /(^|[\s(])([aiouwzAIOUWZ]) /g;
-const nbsp = (v: string) => v.replace(ORPHAN, '$1$2\u00a0').replace(ORPHAN, '$1$2\u00a0');
-function fixOrphans<T>(o: T, skip: (path: string) => boolean, path = ''): T {
+export const nbsp = (v: string) => v.replace(ORPHAN, '$1$2\u00a0').replace(ORPHAN, '$1$2\u00a0');
+export function fixOrphans<T>(o: T, skip: (path: string) => boolean, path = ''): T {
   if (typeof o === 'string') return (skip(path) ? o : nbsp(o)) as T;
   if (Array.isArray(o)) return o.map((v, i) => fixOrphans(v, skip, `${path}.${i}`)) as T;
   if (o && typeof o === 'object') {
@@ -104,7 +104,8 @@ const RAW: Record<Lang, Content> = {
       h2: 'Potencjostat zadaje napięcie i mierzy prąd',
       lead: 'Z kształtu prądu odczytasz stężenie, korozję albo stan powłoki.',
       fig: 'Rys. 1',
-      figNote: 'Celka Randlesa z trybu demo, nie pomiar z płytki.',
+      figCell: 'Celka Randlesa',
+      figNote: 'z trybu demo, nie pomiar z płytki.',
       figAlt: `Wykres Nyquista: półokrąg od 100${N}Ω do 10,1${N}kΩ, największa wartość −Z″ ok. 5${N}kΩ przy 159${N}Hz`,
       axisX: `Z′ / kΩ`,
       axisY: `−Z″ / kΩ`,
@@ -371,7 +372,8 @@ const RAW: Record<Lang, Content> = {
       h2: 'A potentiostat sets voltage, measures current',
       lead: 'The current’s shape reveals concentration, corrosion or a coating’s state.',
       fig: 'Fig. 1',
-      figNote: 'Randles cell from the demo mode, not a board measurement.',
+      figCell: 'Randles cell',
+      figNote: 'from the demo mode, not a board measurement.',
       figAlt: `Nyquist plot: a semicircle from 100${N}Ω to 10.1${N}kΩ, largest −Z″ about 5${N}kΩ at 159${N}Hz`,
       axisX: `Z′ / kΩ`,
       axisY: `−Z″ / kΩ`,

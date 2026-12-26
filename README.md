@@ -235,6 +235,7 @@ Zdarzenia (`src/data/stats.ts`). W panelu mają tytuł z tekstem przycisku i ję
 | `demo-porownanie` | „Wypróbuj demo” pod osiami w Porównaniu |
 | `demo-cena` | „Wypróbuj demo” w Cenie |
 | `demo-pasek` | „Wypróbuj demo” w dolnym pasku na telefonie |
+| `demo-artykul` | „Otwórz demo” na końcu artykułu o EIS |
 | `lista-karta` | „Zapisz się na listę” w karcie produktu obok modelu |
 | `lista-cena` | „Zapisz się na listę” w Cenie |
 | `aplikacja` | „Aplikacja ↗” w nagłówku, w menu na telefonie i w stopce |
@@ -271,6 +272,9 @@ src/scripts/stats-loader.js  warunki ładowania statystyk (GoatCounter), wklejan
 src/data/stats.ts          zdarzenia statystyk przy przyciskach i linkach do aplikacji
 src/layouts/Base.astro     <head>: SEO, Open Graph, hreflang, skrypty
 src/data/randles.ts        model celki Randlesa (Rys. 1)
+src/i18n/eis.ts            artykuł „Co to jest EIS” PL i EN: treść, źródła, data
+src/data/plots.ts          geometria wykresów Nyquista i Bodego (budowanie strony i suwaki)
+src/scripts/lab.ts         suwaki w artykule: przeliczanie obu wykresów
 src/data/board.ts          płytka: wymiary, elementy (U1, J2…), adres modelu
 src/data/shots.ts          ujęcia kamery w sekcjach + przejścia między nimi
 src/data/techniques.ts     kształty przebiegów 7 technik (proste symulacje)
@@ -291,12 +295,13 @@ scripts/prepare-glb.mjs    przygotowanie modelu z KiCada: układ, węzły, mater
 scripts/fit-shots.mjs      dopasowanie kadrów kamery do obrysu płytki
 scripts/render-frames.mjs  klatki WebP z modelu (ta sama scena co na stronie)
 public/fonts/              Fala Sans / Fala Mono (Mona Sans i Monaspace Neon, OFL) + teksty licencji
-src/pages/                 /, /en/, 404, sitemap.xml
+src/pages/                 /, /en/, /co-to-jest-eis/, /en/what-is-eis/, 404, sitemap.xml
 public/                    CNAME, robots.txt, favicon, og.png
 public/js/count.js         skrypt GoatCountera (kopia z gc.zgo.at, ISC)
 scripts/make-og.mjs        generator obrazka podglądu linku
+scripts/make-og-eis.mjs    to samo dla artykułu o EIS (public/og-eis-*.png)
 scripts/subset-fonts.py    przycinanie fontów do potrzebnych znaków
-docs/screenshots/          zrzuty ekranu (v5-*: pierwszy ekran, wersje rozmyte, przegląd sekcji; v5-fix-*: poprawki przed scaleniem; v5-kicad-*: przed/po modelu z KiCada; v6-*: poziomy pasek i kolory płytki; v7-*: cena planowana, zestaw, FAQ, prywatność, og.png)
+docs/screenshots/          zrzuty ekranu (v5-*: pierwszy ekran, wersje rozmyte, przegląd sekcji; v5-fix-*: poprawki przed scaleniem; v5-kicad-*: przed/po modelu z KiCada; v6-*: poziomy pasek i kolory płytki; v7-*: cena planowana, zestaw, FAQ, prywatność, og.png; eis-*: artykuł o EIS)
 docs/preview/              nagrania przewijania (v5-*.mp4: komputer i telefon, oba motywy)
 docs/                      zasady UX, storyboard, test 5 sekund, zrzuty
 tests/                     testy (node --test; browser.test.mjs w Chromium)

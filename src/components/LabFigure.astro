@@ -1,0 +1,67 @@
+---
+// Wykres z suwakami: Nyquist i Bode tej samej celki. Suwaki to zwykłe <input type="range">,
+// więc dotyk i klawiatura (strzałki, PageUp/PageDown, Home/End) działają z przeglądarki.
+// Bez JS suwaki są ukryte, a wykres pokazuje sztuczną celkę.
+import Nyquist from './Nyquist.astro';
+import Bode from './Bode.astro';
+import Rich from './Rich.astro';
+import { CONTENT, type Lang } from '../i18n/content';
+import { ARTICLE } from '../i18n/eis';
+import { DUMMY_CELL, cellImpedance, cellPeak } from '../data/randles';
+import { LAB_RANGES, PRESETS, labFormat, toSlider, type LabKey } from '../data/lab';
+import { labFreq, LAB_LAST, LAB_PEAK_POINT, polar } from '../data/plots';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = ARTICLE[lang].lab;
+const locale = CONTENT[lang].dateLocale;
+const F = labFormat(locale);
+const c = DUMMY_CELL;
+const f0 = labFreq(LAB_PEAK_POINT);
+const p0 = cellImpedance(c, f0), z0 = polar(p0);
+const fill = (s: string, v: Record<string, string>) => s.replace(/\{(\w+)\}/g, (_, k) => v[k]);
+const nyqAlt = fill(t.nyqAlt, { a: F.ohm(c.rs), b: F.ohm(c.rs + c.rct), f: F.hz(cellPeak(c)) });
+const zAt = (f: number) => F.ohm(polar(cellImpedance(c, f)).mag);
+const bodeAlt = fill(t.bodeAlt, { hi: zAt(1e5), lo: zAt(0.1) });
+const sliders: { k: LabKey; label: string }[] = [
+  { k: 'rs', label: t.rs }, { k: 'rct', label: t.rct }, { k: 'q', label: t.cdl }, { k: 'alpha', label: t.alpha }, { k: 'sigma', label: t.sigma },
+];
+const ro = [
+  ['f', t.ro.f, F.hz(f0)], ['re', t.ro.re, F.ohm(p0.re)], ['im', t.ro.im, F.ohm(p0.im)],
+  ['mag', t.ro.mag, F.ohm(z0.mag)], ['phase', t.ro.phase, F.deg(z0.phase)], ['peak', t.ro.peak, F.hz(cellPeak(c))],
+];
+---
+<figure class="lab" data-lab data-locale={locale} data-nyq-alt={t.nyqAlt} data-bode-alt={t.bodeAlt}>
+  <div class="lab-nyq">
+    <Nyquist variant="screen" axisX={t.axisX} axisY={t.axisY} alt={nyqAlt} lab={{ mark: F.hz(f0) }} />
+    <Nyquist variant="compact" axisX={t.axisX} axisY={t.axisY} alt={nyqAlt} lab={{ mark: F.hz(f0) }} />
+  </div>
+  <div class="lab-panel">
+    <div class="lab-presets" role="group" aria-label={t.presetsLabel}>
+      {PRESETS.map((p, i) => <button type="button" class="chip" aria-pressed={i === 0 ? 'true' : 'false'} data-preset={JSON.stringify(p)}>{t.presets[i]}</button>)}
+    </div>
+    <fieldset class="lab-sliders">
+      <legend class="sr-only">{t.group}</legend>
+      {sliders.map(({ k, label }) => (
+        <div class="lab-row">
+          <label for={`lab-${k}`}>
+            {k === 'q' ? <Fragment><span data-cap><Rich text={label} lang={lang} /></span><span data-cpe hidden>{t.q}</span></Fragment> : <Rich text={label} lang={lang} />}
+          </label>
+          <span class="lab-val" data-val={k} aria-hidden="true">{F.param(k, c)}</span>
+          <input type="range" id={`lab-${k}`} data-param={k} {...LAB_RANGES[k]} value={toSlider(k, c[k])} aria-valuetext={F.param(k, c)} autocomplete="off" />
+        </div>
+      ))}
+      <div class="lab-row lab-row-point">
+        <label for="lab-point">{t.point}</label>
+        <span class="lab-val" data-val="point" aria-hidden="true">{F.hz(f0)}</span>
+        <input type="range" id="lab-point" data-point min="0" max={LAB_LAST} step="1" value={LAB_PEAK_POINT} aria-valuetext={F.hz(f0)} autocomplete="off" />
+      </div>
+    </fieldset>
+  </div>
+  <div class="lab-bode"><Bode mag={t.bodeMag} phase={t.bodePhase} f={t.bodeF} alt={bodeAlt} locale={locale} /></div>
+  <dl class="readout lab-ro">
+    {ro.map(([k, label, v]) => <div><dt class="ro-k">{label}</dt><dd class="ro-v" data-ro={k}>{v}</dd></div>)}
+  </dl>
+  <noscript><p class="note lab-nojs"><Rich text={t.noJs} lang={lang} /></p></noscript>
+  <figcaption class="note">{t.caption}</figcaption>
+</figure>

@@ -15,19 +15,23 @@ interface Props {
   description: string;
   /** Ścieżka tej wersji językowej, np. "/" albo "/en/". Brak = strona bez wersji językowych (404). */
   path?: string;
+  /** Adresy obu wersji językowych tej strony (hreflang). Brak = strona główna. */
+  paths?: Record<Lang, string>;
+  /** Open Graph: typ i obrazek podglądu linku. Brak = strona produktu z og.png. */
+  og?: { type: string; image: string; alt: string };
   noindex?: boolean;
   jsonLd?: object;
 }
 
-const { lang, title, description, path, noindex = false, jsonLd } = Astro.props;
+const { lang, title, description, path, paths = { pl: '/', en: '/en/' }, og, noindex = false, jsonLd } = Astro.props;
 const t = CONTENT[lang];
 const canonical = path ? new URL(path, SITE_URL).href : undefined;
 const alternates = [
-  { hreflang: 'pl', href: new URL('/', SITE_URL).href },
-  { hreflang: 'en', href: new URL('/en/', SITE_URL).href },
-  { hreflang: 'x-default', href: new URL('/', SITE_URL).href },
+  { hreflang: 'pl', href: new URL(paths.pl, SITE_URL).href },
+  { hreflang: 'en', href: new URL(paths.en, SITE_URL).href },
+  { hreflang: 'x-default', href: new URL(paths.pl, SITE_URL).href },
 ];
-const ogImage = new URL('/og.png', SITE_URL).href;
+const ogImage = new URL(og?.image ?? '/og.png', SITE_URL).href;
 const otherLocale = lang === 'pl' ? CONTENT.en.ogLocale : CONTENT.pl.ogLocale;
 
 // Komentarze z pliku są dla ludzi czytających repo; do strony idzie sam kod.
@@ -66,14 +70,14 @@ const themeScript = `document.documentElement.classList.add('js');(function(){va
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     {canonical && (
       <Fragment>
-        <meta property="og:type" content="product" />
+        <meta property="og:type" content={og?.type ?? 'product'} />
         <meta property="og:title" content={title} />
         <meta property="og:description" content={description} />
         <meta property="og:url" content={canonical} />
         <meta property="og:image" content={ogImage} />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
-        <meta property="og:image:alt" content={t.meta.ogImageAlt} />
+        <meta property="og:image:alt" content={og?.alt ?? t.meta.ogImageAlt} />
         <meta property="og:locale" content={t.ogLocale} />
         <meta property="og:locale:alternate" content={otherLocale} />
         <meta name="twitter:card" content="summary_large_image" />

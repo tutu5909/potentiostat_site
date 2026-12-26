@@ -6,39 +6,39 @@
 // Dwa warianty: "screen" (ekran przyrządu w hero: komputer i tablet) i "compact"
 // (telefon: większe opisy, linia wymiarowa R_ct pod osią).
 
-import { RANDLES, impedance, F_PEAK } from '../data/randles';
+//
+// `lab` to wykres z suwakami w artykule o EIS (LabFigure.astro): osie do 20 kΩ, zakres 100 kHz – 0,1 Hz
+// i jeden znacznik z podpisem częstotliwości zamiast trzech stałych. Kształt przelicza src/scripts/lab.ts.
 
-interface Props { variant: 'screen' | 'compact'; axisX: string; axisY: string; alt: string }
-const { variant, axisX, axisY, alt } = Astro.props;
+import { RANDLES, DUMMY_CELL, impedance, F_PEAK } from '../data/randles';
+import { nyquistGeometry, NYQ_LAB, labFreq, labCurve, LAB_LAST, LAB_PEAK_POINT } from '../data/plots';
+
+interface Props { variant: 'screen' | 'compact'; axisX: string; axisY: string; alt: string; lab?: { mark: string } }
+const { variant, axisX, axisY, alt, lab } = Astro.props;
 
 // wykres w kΩ
 const RS = RANDLES.rs / 1000, RCT = RANDLES.rct / 1000;
 const z = (f: number) => { const p = impedance(f); return { re: p.re / 1000, im: p.im / 1000 }; };
 
 const screen = variant === 'screen';
-const W = screen ? 480 : 360;
-const ML = screen ? 42 : 40, MR = screen ? 16 : 12, MT = screen ? 18 : 14;
-const XMAX = 11, YMAX = 5.5; // kΩ
-const S = (W - ML - MR) / XMAX; // px na kΩ (ta sama skala na obu osiach)
-const PH = YMAX * S;
-const MB = screen ? 40 : 74;
-const H = Math.round(MT + PH + MB);
-const X = (re: number) => ML + re * S;
-const Y = (im: number) => MT + PH - im * S;
+const { W, ML, MT, PH, H, XMAX, YMAX, X, Y } = lab ? nyquistGeometry(variant, NYQ_LAB) : nyquistGeometry(variant);
+const step = lab ? NYQ_LAB.step : 1; // kΩ między podziałkami głównymi
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
 // linia modelu: 40 punktów na dekadę, 100 kHz → 1 Hz
-const line = Array.from({ length: 201 }, (_, i) => z(10 ** (5 - i / 40)))
-  .map((p) => `${r1(X(p.re))},${r1(Y(p.im))}`).join(' ');
+const line = lab ? labCurve(DUMMY_CELL).map((p) => `${r1(X(p.re / 1000))},${r1(Y(p.im / 1000))}`).join(' ')
+  : Array.from({ length: 201 }, (_, i) => z(10 ** (5 - i / 40)))
+    .map((p) => `${r1(X(p.re))},${r1(Y(p.im))}`).join(' ');
 // „punkty pomiarowe”: 10 na dekadę, jak domyślne ustawienie aplikacji
-const pts = Array.from({ length: 51 }, (_, i) => z(10 ** (5 - i / 10)));
+const pts = Array.from({ length: lab ? LAB_LAST + 1 : 51 }, (_, i) => z(lab ? labFreq(i) : 10 ** (5 - i / 10)));
+const mark = pts[LAB_PEAK_POINT];
 
 // podziałki
-const xMajor = Array.from({ length: XMAX + 1 }, (_, i) => i);
-const xMinor = Array.from({ length: XMAX * 2 + 1 }, (_, i) => i / 2).filter((v) => v % 1 !== 0);
-const yMajor = Array.from({ length: Math.floor(YMAX) + 1 }, (_, i) => i);
-const yMinor = Array.from({ length: YMAX * 2 + 1 }, (_, i) => i / 2).filter((v) => v % 1 !== 0);
-const xLabelEvery = screen ? 1 : 2;
+const xMajor = Array.from({ length: XMAX / step + 1 }, (_, i) => i * step);
+const xMinor = Array.from({ length: (XMAX * 2) / step + 1 }, (_, i) => (i * step) / 2).filter((v) => v % step !== 0);
+const yMajor = Array.from({ length: Math.floor(YMAX / step) + 1 }, (_, i) => i * step);
+const yMinor = Array.from({ length: (YMAX * 2) / step + 1 }, (_, i) => (i * step) / 2).filter((v) => v % step !== 0);
+const xLabelEvery = (screen ? 1 : 2) * step;
 
 // opisane częstotliwości: etykieta odsunięta od środka półokręgu wzdłuż promienia
 const fPeak = F_PEAK;
@@ -84,10 +84,10 @@ const fs = screen ? 12 : 10.5;
   <g class="nyq-num" aria-hidden="true">
     {xMajor.filter((v) => v % xLabelEvery === 0).map((v) => <text x={r1(X(v))} y={r1(axisY0 + 20)} text-anchor="middle">{v}</text>)}
     {yMajor.map((v) => <text x={ML - 10} y={r1(Y(v) + 4)} text-anchor="end">{v}</text>)}
-    <text x={r1(X(XMAX))} y={r1(screen ? axisY0 + 36 : dimY + 22)} text-anchor="end" class="nyq-unit">{axisX}</text>
+    <text x={r1(X(XMAX))} y={r1(screen || lab ? axisY0 + 36 : dimY + 22)} text-anchor="end" class="nyq-unit">{axisX}</text>
     <text x={ML} y={MT - 4} dx="6" dy="10" class="nyq-unit">{axisY}</text>
   </g>
-  {!screen && <g class="nyq-dim" aria-hidden="true">
+  {!screen && !lab && <g class="nyq-dim" aria-hidden="true">
     <line x1={r1(d1)} y1={r1(axisY0 + 8)} x2={r1(d1)} y2={r1(dimY + 6)} />
     <line x1={r1(d2)} y1={r1(axisY0 + 8)} x2={r1(d2)} y2={r1(dimY + 6)} />
     <line x1={r1(d1)} y1={r1(dimY)} x2={r1(d2)} y2={r1(dimY)} />
@@ -101,7 +101,11 @@ const fs = screen ? 12 : 10.5;
       {pts.map((p) => <circle cx={r1(X(p.re))} cy={r1(Y(p.im))} r={screen ? 2.4 : 2} />)}
     </g>
   </g>
-  <g class="nyq-ann" aria-hidden="true">
+  {lab && <g class="lab-mark" aria-hidden="true" data-mark>
+    <circle class="nyq-mark nyq-peak" cx={r1(X(mark.re))} cy={r1(Y(mark.im))} r="5" />
+    <text x={r1(X(mark.re))} y={r1(Y(mark.im) - 12)} text-anchor="middle">{lab.mark}</text>
+  </g>}
+  {!lab && <g class="nyq-ann" aria-hidden="true">
     {labelled.map((m) => (
       <g>
         <line x1={m.px} y1={m.py} x2={m.lx} y2={m.ly} />
@@ -109,5 +113,5 @@ const fs = screen ? 12 : 10.5;
         <text x={m.tx} y={m.ty} text-anchor={m.anchor}>{m.label}</text>
       </g>
     ))}
-  </g>
+  </g>}
 </svg>

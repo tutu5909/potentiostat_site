@@ -45,6 +45,9 @@ const realScrollbars = async () => (real ??= await chromium.launch({
 const DESKTOP = { viewport: { width: 1440, height: 900 } };
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 };
 const PAGES = { pl: '/', en: '/en/' };
+// artykuł o EIS: te same reguły strony co na głównej (bez budżetu słów i bez sceny z modelem)
+const ARTICLES = { 'artykuł pl': '/co-to-jest-eis/', 'artykuł en': '/en/what-is-eis/' };
+const ALL = { ...PAGES, ...ARTICLES };
 
 async function open(ctxOpts, path, extra = {}) {
   const ctx = await browser.newContext({ ...ctxOpts, ...extra });
@@ -84,7 +87,7 @@ async function scrollThrough(page, step = 0.5, wait = 60) {
 }
 
 // ── struktura nagłówków ──
-for (const [lang, path] of Object.entries(PAGES)) {
+for (const [lang, path] of Object.entries(ALL)) {
   test(`${lang}: jeden H1, każda sekcja ma H2, bez przeskoków poziomów`, async () => {
     const { ctx, page } = await open(DESKTOP, path);
     const r = await page.evaluate(() => {
@@ -101,7 +104,10 @@ for (const [lang, path] of Object.entries(PAGES)) {
     }
   });
 
-  // ── budżet słów ──
+}
+
+// ── budżet słów ──
+for (const [lang, path] of Object.entries(PAGES)) {
   test(`${lang}: najwyżej 450 widocznych słów (bez FAQ, tabel, listy źródeł, stopki i zwiniętych bloków)`, async () => {
     const { ctx, page } = await open(DESKTOP, path);
     const n = await page.evaluate(() => {
@@ -155,7 +161,7 @@ for (const [name, extra] of [['bez JS', { javaScriptEnabled: false }], ['ogranic
 // ── dostępność: axe-core w obu motywach ──
 const axeSrc = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 for (const scheme of ['light', 'dark']) {
-  for (const [lang, path] of Object.entries(PAGES)) {
+  for (const [lang, path] of Object.entries(ALL)) {
     test(`${lang}, motyw ${scheme}: axe-core bez błędów`, async () => {
       const { ctx, page } = await open(DESKTOP, path, { colorScheme: scheme, reducedMotion: 'reduce' });
       await page.addScriptTag({ content: axeSrc });
@@ -672,7 +678,7 @@ test('telefon: dolny pasek 56–64 px, pojawia się po zjechaniu z hero, chowa s
 });
 
 // ── typografia: dwa kroje, Monaspace tylko w odczycie i w kodzie ──
-for (const [lang, path] of Object.entries(PAGES)) {
+for (const [lang, path] of Object.entries(ALL)) {
   test(`${lang}: Fala Mono (Monaspace) tylko w odczytach przy wykresach i w kodzie; cyfry Mona Sans zwykłe; jednostki nie wpadają w wersaliki`, async () => {
     const { ctx, page, errors } = await open(DESKTOP, path);
     const r = await page.evaluate(() => {
@@ -771,7 +777,7 @@ test('Specyfikacja: efekt „odczytu” nie przesuwa znaków ani pola (cyfry zwy
 });
 
 // ── strona nie jest szersza od ekranu (inaczej telefon pomniejsza cały widok) ──
-for (const [lang, path] of Object.entries(PAGES)) {
+for (const [lang, path] of Object.entries(ALL)) {
   test(`${lang}: telefon 360 i 390 px, tablet 820 px – bez przewijania w poziomie, żaden tekst nie wychodzi za okno`, async () => {
     for (const width of [360, 390, 820]) {
       const { ctx, page, errors } = await open({ ...PHONE, viewport: { width, height: 844 } }, path);
@@ -819,7 +825,7 @@ for (const [lang, path] of Object.entries(PAGES)) {
 // Mierzy scrollWidth: liczy wszystko, co wystaje, także pod zabezpieczeniem overflow-x: clip na html (tokens.css).
 // Szerokości z każdego układu (do 860, do 1080, do 1200 px, szeroki) i typowe ekrany. Przewija całą stronę, bo
 // Techniki i scena przesuwają elementy przy przewijaniu. Przy błędzie podaje element, z którego coś wystaje.
-for (const [name, path] of [...Object.entries(PAGES), ['404', '/404.html']]) {
+for (const [name, path] of [...Object.entries(ALL), ['404', '/404.html']]) {
   test(`${name}: prawdziwy pasek przewijania, 800–2560 px – strona nie wystaje w bok`, async () => {
     const br = await realScrollbars();
     const bad = [];
@@ -1136,4 +1142,125 @@ test('JS bez three.js ≤ 120 KB gzip, model GLB ≤ 2 MB, klatki ≤ 1 MB', () 
   assert.ok(glb <= 2 * 1024 * 1024, `GLB ${(glb / 1024).toFixed(0)} KB`);
   const frames = readdirSync(join(DIST, 'frames')).reduce((s, f) => s + statSync(join(DIST, 'frames', f)).size, 0);
   assert.ok(frames <= 1024 * 1024, `klatki ${(frames / 1024).toFixed(0)} KB`);
+});
+
+// ── artykuł o EIS: wykres z suwakami ──
+const labState = (page) => page.evaluate(() => {
+  const svg = [...document.querySelectorAll('.lab-nyq svg')].find((e) => e.checkVisibility());
+  const pts = svg.querySelector('.nyq-trace').getAttribute('points').split(' ').map((p) => p.split(',').map(Number));
+  const [axX, axY] = [svg.querySelectorAll('.nyq-axis line')[1], svg.querySelectorAll('.nyq-axis line')[0]].map((l) => ['x1', 'y1', 'x2', 'y2'].map((a) => Number(l.getAttribute(a))));
+  const k = (axX[2] - axX[0]) / 20; // px na kΩ
+  const bode = document.querySelector('[data-bode]');
+  return {
+    re: pts.map((p) => (p[0] - axX[0]) / k), im: pts.map((p) => (axX[1] - p[1]) / k),
+    top: (axX[1] - axY[1]) / k,
+    mag: bode.querySelector('[data-mag]').getAttribute('points').split(' ').map((p) => Number(p.split(',')[1])),
+    text: Object.fromEntries([...document.querySelectorAll('[data-ro], [data-val]')].map((e) => [e.dataset.ro ?? `val-${e.dataset.val}`, e.textContent.replace(/\u202f/g, ' ')])),
+    alt: svg.getAttribute('aria-label').replace(/\u202f/g, ' '),
+  };
+});
+const setLab = (page, v) => page.evaluate(async (v) => {
+  for (const [k, x] of Object.entries(v)) {
+    const el = document.getElementById(`lab-${k}`);
+    el.value = x;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+}, v);
+const near = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, `${msg}: ${a} zamiast ${b}`);
+
+for (const [name, vp] of [['komputer', DESKTOP], ['telefon', PHONE]]) {
+  test(`artykuł, ${name}: suwaki zmieniają półokrąg i ogon tak, jak mówi tekst`, async () => {
+    const { ctx, page, errors } = await open(vp, ARTICLES['artykuł pl']);
+    const top = (s) => Math.max(...s.im);
+    const a = await labState(page);
+    near(a.re[0], 0.1, 0.05, 'początek półokręgu'); near(a.re.at(-1), 10.1, 0.05, 'koniec półokręgu'); near(top(a), 5, 0.05, 'szczyt');
+    assert.equal(a.text.peak, '159 Hz');
+    await setLab(page, { rs: 2000 });
+    const rs = await labState(page);
+    near(rs.re.at(-1), 12, 0.05, 'R_s przesuwa w prawo'); near(top(rs), 5, 0.05, 'R_s nie zmienia kształtu');
+    await setLab(page, { rs: 100, rct: 5000 });
+    const rct = await labState(page);
+    near(top(rct), 2.5, 0.05, 'średnica = R_ct'); assert.equal(rct.text.peak, '318 Hz');
+    await setLab(page, { rct: 10000, q: -6 });
+    const c = await labState(page);
+    near(top(c), 5, 0.05, 'C_dl nie zmienia półokręgu'); assert.equal(c.text['val-q'], '1,00 µF'); assert.notDeepEqual(c.mag, a.mag);
+    await setLab(page, { q: -7, alpha: 0.8 });
+    const cpe = await labState(page);
+    // łuk CPE: wysokość = (R_ct/2)·tan(α·π/4)
+    near(top(cpe), 5 * Math.tan((0.8 * Math.PI) / 4), 0.05, 'spłaszczenie'); assert.equal(cpe.text['val-q'], '100 nS·s^α');
+    await setLab(page, { alpha: 1, rct: 5000, sigma: 3000 });
+    const w = await labState(page);
+    const n = w.re.length - 1;
+    near((w.im[n] - w.im[n - 8]) / (w.re[n] - w.re[n - 8]), 1, 0.05, 'ogon pod 45°');
+    assert.match(w.alt, /^Wykres Nyquista\. Półokrąg od 100 Ω do 5,10 kΩ/);
+    await ctx.close();
+    assert.deepEqual(errors, []);
+  });
+}
+
+test('artykuł: krzywe mieszczą się na wykresach przy każdym skrajnym ustawieniu suwaków', async () => {
+  const { ctx, page, errors } = await open(DESKTOP, ARTICLES['artykuł pl']);
+  const bad = [];
+  for (let m = 0; m < 32; m++) {
+    const v = await page.evaluate((m) => Object.fromEntries(['rs', 'rct', 'q', 'alpha', 'sigma'].map((k, i) => { const e = document.getElementById(`lab-${k}`); return [k, m & (1 << i) ? e.max : e.min]; })), m);
+    await setLab(page, v);
+    const s = await labState(page);
+    if (Math.max(...s.re) > 20 || Math.max(...s.im) > s.top || Math.min(...s.im) < -0.01 || Math.min(...s.mag) < 18 || Math.max(...s.mag) > 144.1) bad.push(JSON.stringify(v));
+  }
+  await ctx.close();
+  assert.deepEqual(errors, []);
+  assert.deepEqual(bad, []);
+});
+
+test('artykuł: suwaki z klawiatury i dotykiem, przyciski gotowych ustawień', async () => {
+  const pc = await open(DESKTOP, ARTICLES['artykuł en']);
+  await pc.page.focus('#lab-rct');
+  await pc.page.keyboard.press('Home');
+  await pc.page.waitForFunction(() => document.querySelector('[data-val="rct"]').textContent === '1.00\u202fkΩ');
+  assert.equal(await pc.page.getAttribute('#lab-rct', 'aria-valuetext'), '1.00\u202fkΩ');
+  await pc.page.keyboard.press('ArrowRight');
+  await pc.page.waitForFunction(() => document.querySelector('[data-val="rct"]').textContent === '1.20\u202fkΩ');
+  await pc.ctx.close();
+  assert.deepEqual(pc.errors, []);
+
+  const tel = await open(PHONE, ARTICLES['artykuł pl']);
+  await tel.page.locator('#lab-sigma').scrollIntoViewIfNeeded();
+  const box = await tel.page.locator('#lab-sigma').boundingBox();
+  assert.ok(box.height >= 40, `suwak ma ${box.height} px wysokości`);
+  await tel.page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+  await tel.page.waitForFunction(() => Math.abs(document.getElementById('lab-sigma').valueAsNumber - 1750) <= 200);
+  await tel.page.locator('[data-preset]').first().tap();
+  await tel.page.waitForFunction(() => document.getElementById('lab-sigma').value === '0' && document.querySelector('[data-preset]').getAttribute('aria-pressed') === 'true');
+  // telefon: wykres i wszystkie suwaki mieszczą się razem na ekranie
+  const h = await tel.page.evaluate(() => document.querySelector('.lab-sliders').getBoundingClientRect().bottom - document.querySelector('.lab-nyq').getBoundingClientRect().top);
+  assert.ok(h <= 844 - 56, `wykres z suwakami: ${Math.round(h)} px`);
+  await tel.ctx.close();
+  assert.deepEqual(tel.errors, []);
+});
+
+test('artykuł bez JS: statyczne wykresy i cała treść widoczne, suwaki ukryte', async () => {
+  const { ctx, page } = await open(PHONE, ARTICLES['artykuł pl'], { javaScriptEnabled: false });
+  const vis = (sel) => page.locator(sel).first().isVisible();
+  assert.ok(await vis('.lab .nyq-compact .nyq-trace'));
+  assert.ok(await vis('[data-bode]'));
+  assert.ok(await vis('.lab-nojs'));
+  assert.ok(await vis('#demo .btn'));
+  assert.equal(await vis('.lab-panel'), false);
+  assert.equal(await vis('.needs-js'), false);
+  await ctx.close();
+});
+
+test('artykuł: bez three.js i modelu, CLS < 0,02, jeden przycisk w kolorze akcentu', async () => {
+  const ctx = await browser.newContext(PHONE);
+  const page = await ctx.newPage();
+  const reqs = [];
+  page.on('request', (r) => reqs.push(new URL(r.url()).pathname));
+  await page.goto(base + ARTICLES['artykuł pl'], { waitUntil: 'networkidle' });
+  const cls = await page.evaluate(() => new Promise((r) => { let s = 0; new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) s += e.value; }).observe({ type: 'layout-shift', buffered: true }); setTimeout(() => r(s), 300); }));
+  const buttons = await page.locator('.btn-primary').count();
+  await ctx.close();
+  assert.deepEqual(reqs.filter((p) => /stage|\.glb|\/frames\//.test(p)), []);
+  assert.ok(cls < 0.02, `CLS ${cls}`);
+  assert.equal(buttons, 1);
 });

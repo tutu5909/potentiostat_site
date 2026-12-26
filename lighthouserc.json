@@ -2,7 +2,7 @@
   "ci": {
     "collect": {
       "staticDistDir": "./dist",
-      "url": ["http://localhost/index.html", "http://localhost/en/index.html"],
+      "url": ["http://localhost/index.html", "http://localhost/en/index.html", "http://localhost/co-to-jest-eis/index.html", "http://localhost/en/what-is-eis/index.html"],
       "numberOfRuns": 3,
       "settings": { "chromeFlags": "--no-sandbox --headless=new" }
     },

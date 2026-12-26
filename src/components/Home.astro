@@ -18,6 +18,7 @@ import { track } from '../data/stats';
 import { OURS, COMPETITORS, ROWS } from '../data/comparison';
 import { productJsonLd } from '../seo';
 import { EDITION } from '../edition';
+import { ARTICLE_PATHS } from '../i18n/eis';
 import { impedance, F_PEAK } from '../data/randles';
 import APP_SHOTS from '../data/app-shots.json';
 
@@ -69,7 +70,7 @@ const shots = [
       </div>
       <Stage shot="hero" slot="hero" label={t.hero.stageAlt} eager class="hero-model" />
       <figure class="fig screen" data-live data-signal-to>
-        <figcaption class="screen-head"><span class="fig-no">{t.about.fig}</span> {t.about.figNote}</figcaption>
+        <figcaption class="screen-head"><span class="fig-no">{t.about.fig}</span> <a href={`${ARTICLE_PATHS[lang]}#randles`}>{t.about.figCell}</a> {t.about.figNote}</figcaption>
         <div class="screen-body">
           <div class="fig-plot" tabindex="0" aria-describedby="readout">
             <Nyquist variant="screen" axisX={t.about.axisX} axisY={t.about.axisY} alt={t.about.figAlt} />
