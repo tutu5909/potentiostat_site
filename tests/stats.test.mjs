@@ -81,10 +81,19 @@ test('teksty o prywatności: bez „niczego nie zapisuje”, z sekcją Prywatno�
     assert.match(m[1], /href="https:\/\/www\.goatcounter\.com\/help\/privacy"/);
     assert.match(m[1], /href="mailto:potentiostat@wavecross\.eu"/);
     assert.match(m[1], lang === 'pl' ? /ciasteczek/ : /cookies/);
-    // lista zainteresowanych: zdanie stoi poza warunkiem GOATCOUNTER_CODE (Footer.astro), więc zostaje też bez statystyk
-    assert.match(m[1].replace(/\u00a0/g, ' '), lang === 'pl'
-      ? /<dd>Adresów z listy zainteresowanych używamy tylko do informacji o produkcie i usuwamy je na prośbę\.<\/dd>/
-      : /<dd>We use addresses from the interest list only for news about the product and delete them on request\.<\/dd>/);
+    // lista zainteresowanych (RODO art. 13): akapit stoi poza warunkiem GOATCOUNTER_CODE (Footer.astro), więc zostaje też bez statystyk
+    const list = m[1].replace(/\u00a0/g, ' ').match(/<dd>((?:Administratorem|The data controller)[^<]*)<\/dd>/)?.[1];
+    assert.ok(list, `${lang}: brak akapitu RODO o liście zainteresowanych`);
+    const must = lang === 'pl'
+      ? [/^Administratorem danych z listy zainteresowanych jest Miłosz Krzyżewski, potentiostat@wavecross\.eu\./, /art\. 6 ust\. 1 lit\. a RODO/,
+         /dobrowolne/, /najdłużej 2 lata od zapisu/, /dostawca poczty \(Hostido\)/, /cofnąć zgodę \(nie wpływa to na to, co zrobiliśmy wcześniej\)/,
+         /dostęp do danych, ich poprawienie, usunięcie, ograniczenie przetwarzania lub przeniesienie/, /skargę do Prezesa UODO/, /Nie podejmujemy automatycznych decyzji i nie profilujemy\.$/]
+      : [/^The data controller for the interest list is Miłosz Krzyżewski, potentiostat@wavecross\.eu\./, /Art\. 6\(1\)\(a\) GDPR/,
+         /voluntary/, /no longer than 2 years from sign-up/, /e-mail provider \(Hostido\)/, /withdraw your consent at any time \(this does not affect anything we did before\)/,
+         /access to your data, its rectification, erasure, restriction of processing or portability/, /President of the Personal Data Protection Office \(UODO\), Poland/, /We do not make automated decisions and do not profile\.$/];
+    for (const re of must) assert.match(list, re, `${lang}: ${re}`);
+    // stara, krótka wersja zniknęła
+    assert.doesNotMatch(m[1], /usuwamy je na prośbę|delete them on request/);
   }
 });
 

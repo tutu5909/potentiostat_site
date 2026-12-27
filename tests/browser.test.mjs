@@ -108,11 +108,12 @@ for (const [lang, path] of Object.entries(ALL)) {
 
 // ── budżet słów ──
 for (const [lang, path] of Object.entries(PAGES)) {
-  test(`${lang}: najwyżej 450 widocznych słów (bez FAQ, tabel, listy źródeł, stopki i zwiniętych bloków)`, async () => {
+  test(`${lang}: najwyżej 450 widocznych słów (bez FAQ, tabel, listy źródeł, zgody RODO, stopki i zwiniętych bloków)`, async () => {
     const { ctx, page } = await open(DESKTOP, path);
     const n = await page.evaluate(() => {
-      // lista źródeł razem z jej dopiskiem (data sprawdzenia, kurs walut) to drobny druk, nie treść do czytania
-      const skip = '#faq, table, .sources, .sources-meta, footer, svg, [aria-hidden="true"], .sr-only, script, details:not([open]) > :not(summary)';
+      // lista źródeł razem z jej dopiskiem (data sprawdzenia, kurs walut) to drobny druk, nie treść do czytania;
+      // zgoda RODO przy przyciskach listy (.consent) to tekst prawny, jak stopka
+      const skip = '#faq, table, .sources, .sources-meta, .consent, footer, svg, [aria-hidden="true"], .sr-only, script, details:not([open]) > :not(summary)';
       const walker = document.createTreeWalker(document.querySelector('main'), NodeFilter.SHOW_TEXT);
       let words = 0;
       for (let t = walker.nextNode(); t; t = walker.nextNode()) {
