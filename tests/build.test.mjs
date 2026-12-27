@@ -155,6 +155,22 @@ for (const [lang, html] of Object.entries(pages)) {
     assert.match(html, /galvanoplot\.com\/store\/product\/gx112/);
   });
 
+  test(`${lang}: przy każdym przycisku listy zainteresowanych zgoda RODO z linkiem do #privacy`, () => {
+    const consent = lang === 'pl'
+      ? 'Pisząc, zgadzasz się na maile o potencjostacie. Administrator: Miłosz Krzyżewski. Zgodę możesz cofnąć w każdej chwili.'
+      : 'By writing, you agree to receive e-mails about the potentiostat. Data controller: Miłosz Krzyżewski. You can withdraw your consent at any time.';
+    const link = lang === 'pl' ? 'Szczegóły' : 'Details';
+    const h = html.replace(/\u00a0/g, ' ');
+    // przyciski listy: Cena (lista-cena) i karta obok modelu (lista-karta)
+    for (const [btn, block] of [['lista-cena', /<section id="price"[\s\S]*?<\/section>/], ['lista-karta', /<div class="scene-buy">[\s\S]*?<\/div>\s*<\/div>/]]) {
+      const b = h.match(block)?.[0];
+      assert.ok(b && b.includes(btn), `${btn}: brak bloku z przyciskiem`);
+      assert.ok(b.includes(`${consent} <a href="#privacy">${link}</a>`), `${btn}: brak zgody RODO przy przycisku`);
+    }
+    assert.equal(h.split(consent).length - 1, 2, 'zgoda ma stać dokładnie przy dwóch przyciskach');
+    assert.match(html, /id="privacy"/);
+  });
+
   test(`${lang}: bez „netto” / „net” przy cenie i z dopiskiem o zwolnieniu z VAT`, () => {
     const text = html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, ' ');
     assert.doesNotMatch(text, /netto/i);

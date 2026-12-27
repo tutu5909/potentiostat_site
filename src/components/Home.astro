@@ -238,6 +238,7 @@ const shots = [
           <Button href={mailto} variant="secondary" size="lg" icon="none" {...track('lista-cena', t.price.list, lang)}>{t.price.list}</Button>
         </p>
         <p class="fine">{t.price.listNote}</p>
+        <p class="fine consent">{t.price.consent} <a href="#privacy">{t.price.consentLink}</a></p>
         <p class="fine">{t.price.author}: {AUTHOR}, <a href={`mailto:${INTEREST_EMAIL}`}>{INTEREST_EMAIL}</a></p>
       </div>
       <figure class="price-fig desktop-only">

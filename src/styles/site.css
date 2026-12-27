@@ -70,7 +70,8 @@ html:not(.stage-live) .stage-canvas { opacity: 0 !important; }
   :root {
     --scene-top: calc(var(--head-min) + 16px);
     --scene-gap: 16px;
-    --card-h: 252px;
+    /* karta: nazwa, cena z przyciskiem, notka o VAT, zgoda RODO (do 3 linii przy 1200 px po angielsku), etap */
+    --card-h: 304px;
     /* wysokość miejsca na model w scenie (nad kartą); ten sam prostokąt zajmuje ekran oscyloskopu */
     --model-h: calc(100vh - var(--scene-top) - 2 * var(--scene-gap) - var(--card-h));
   }
@@ -127,7 +128,7 @@ html:not(.stage-live) .stage-canvas { opacity: 0 !important; }
   .scene-line.is-on { opacity: 1; visibility: visible; transition: opacity var(--dur-2) linear var(--dur-1), visibility 0s; }
   .scene-buy {
     flex: 1; padding: 16px 20px 18px;
-    display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto 1fr auto; column-gap: 16px; align-items: center;
+    display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto auto 1fr auto; column-gap: 16px; align-items: center;
   }
   .scene-name { grid-column: 1 / -1; font-size: 14px; font-weight: 600; font-stretch: 108%; letter-spacing: -0.005em; }
   .scene-price { grid-column: 1; font-size: 34px; font-weight: 650; line-height: 1.15; letter-spacing: -0.03em; }
@@ -135,6 +136,8 @@ html:not(.stage-live) .stage-canvas { opacity: 0 !important; }
   .scene-list { grid-column: 2; grid-row: 2; }
   .scene-note { grid-column: 1 / -1; align-self: start; margin-top: 2px; font-size: var(--fs-note); line-height: 1.45; color: var(--muted); }
   .scene-buy .status-tag { grid-column: 1 / -1; margin: 0; }
+  /* zgoda RODO przy przycisku listy: drobno, ale czytelnie (kontrast jak notka o VAT) */
+  .scene-consent { grid-column: 1 / -1; align-self: start; margin: 6px 0 0; font-size: var(--fs-fine); line-height: 1.45; color: var(--muted); }
   /* nad ciemną sekcją Techniki karta bierze ciemne tokeny (przejście kolorów, nic się nie przesuwa) */
   .scene.is-dark .scene-card {
     color-scheme: dark;

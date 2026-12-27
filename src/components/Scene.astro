@@ -54,6 +54,7 @@ const lines: { key: string; text: string; link?: { href: string; text: string } 
       <p class="scene-price">{PRICE.label[lang]}{PRICE.planned[lang] && <Fragment> <span class="price-plan">{PRICE.planned[lang]}</span></Fragment>}</p>
       <Button href={mailto} variant="secondary" icon="none" class="scene-list" {...track('lista-karta', t.price.list, lang)}>{t.price.list}</Button>
       <p class="scene-note">{PRICE.note[lang]}</p>
+      <p class="scene-consent consent">{t.price.consent} <a href="#privacy">{t.price.consentLink}</a></p>
       <p class="status-tag"><span class="status-dot" aria-hidden="true"></span>{t.nav.status}</p>
     </div>
   </div>

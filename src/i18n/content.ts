@@ -14,7 +14,7 @@ const CABLE = {
   en: 'You need a USB-C data cable, not a charge-only one.',
 };
 
-import { priceText } from '../config';
+import { AUTHOR, INTEREST_EMAIL, priceText } from '../config';
 import type { PartKey } from '../data/board';
 import type { TechCode } from '../data/techniques';
 
@@ -43,7 +43,7 @@ export interface Content {
   compare: { kicker: string; h2: string; lead: string; axes: { price: string; eis: string; potential: string; current: string }; noEis: string; oursName: string; sourcesLine: string; checked: string; rateNote: string; showTable: string; caption: string; scrollHint: string; sourcesTitle: string; pricesNote: string; picks: { strong: string; text: string }[] };
   /** Karta produktu w scenie bocznej: linia zmienia się z sekcją (wartości z config.ts i comparison.ts). */
   scene: { label: string; eisTo: string; browser: string; steps: string; techWord: string; withEis: string; source: string };
-  price: { kicker: string; h2: string; note2: string; kitTitle: string; cable: string; noElectrodes: string; electrodesQ: string; list: string; listSubject: string; listNote: string; author: string; renderNote: string };
+  price: { kicker: string; h2: string; note2: string; kitTitle: string; cable: string; noElectrodes: string; electrodesQ: string; list: string; listSubject: string; listNote: string; consent: string; consentLink: string; author: string; renderNote: string };
   faq: { label: string; h2: string; items: Faq[] };
   colophon: { title: string; author: string; contact: string; app: string; guide: string; licences: string; licencesText: string; fontLicences: [string, string]; edition: string; editionText: string; privacy: string; privacyText: string; privacyList: string; privacyQuestions: string; privacyPolicy: string };
   notFound: { title: string; h1: string; text: string; home: string };
@@ -282,6 +282,9 @@ const RAW: Record<Lang, Content> = {
       list: 'Zapisz się na listę',
       listSubject: 'Potencjostat AD5941: lista zainteresowanych',
       listNote: 'Otwiera program pocztowy.',
+      // RODO: zgoda przy każdym przycisku zapisu (Cena i karta obok modelu); pełna informacja w stopce (#privacy)
+      consent: `Pisząc, zgadzasz się na maile o potencjostacie. Administrator: ${AUTHOR}. Zgodę możesz cofnąć w każdej chwili.`,
+      consentLink: 'Szczegóły',
       author: 'Projekt i kontakt',
       renderNote: 'Render płytki bez obudowy.',
     },
@@ -323,7 +326,8 @@ const RAW: Record<Lang, Content> = {
       // zbierania danych. Gdy w panelu GoatCountera włączysz coś więcej, popraw ten tekst (README).
       privacy: 'Prywatność',
       privacyText: 'Liczymy wejścia na stronę i kliknięcia przycisków, żeby wiedzieć, ile osób ją odwiedza i co klika. Robi to GoatCounter (serwery w UE): zapisuje tylko zbiorcze liczby – strona, źródło wejścia, przeglądarka, system, szerokość ekranu, kraj lub region. Nie zapisuje adresów IP, nie używa ciasteczek i nikomu nie udostępnia danych.',
-      privacyList: 'Adresów z listy zainteresowanych używamy tylko do informacji o produkcie i usuwamy je na prośbę.',
+      // RODO art. 13: informacja dla osób z listy zainteresowanych (administrator i adres z config.ts)
+      privacyList: `Administratorem danych z listy zainteresowanych jest ${AUTHOR}, ${INTEREST_EMAIL}. Twój adres e-mail i treść wiadomości przetwarzamy na podstawie Twojej zgody (art. 6 ust. 1 lit. a RODO), tylko po to, żeby informować Cię o potencjostacie i odpowiadać na pytania. Wysłanie wiadomości jest dobrowolne, ale bez adresu nie damy Ci znać o sprzedaży. Dane trzymamy do cofnięcia zgody, najdłużej 2 lata od zapisu. Ma do nich dostęp tylko dostawca poczty (Hostido). Możesz w każdej chwili cofnąć zgodę (nie wpływa to na to, co zrobiliśmy wcześniej), poprosić o dostęp do danych, ich poprawienie, usunięcie, ograniczenie przetwarzania lub przeniesienie oraz złożyć skargę do Prezesa UODO. Nie podejmujemy automatycznych decyzji i nie profilujemy.`,
       privacyQuestions: 'Pytania:',
       privacyPolicy: 'Polityka prywatności GoatCountera',
     },
@@ -550,6 +554,8 @@ const RAW: Record<Lang, Content> = {
       list: 'Join the list',
       listSubject: 'AD5941 potentiostat: interest list',
       listNote: 'Opens your e-mail program.',
+      consent: `By writing, you agree to receive e-mails about the potentiostat. Data controller: ${AUTHOR}. You can withdraw your consent at any time.`,
+      consentLink: 'Details',
       author: 'Design and contact',
       renderNote: 'Board render without the enclosure.',
     },
@@ -589,7 +595,7 @@ const RAW: Record<Lang, Content> = {
       editionText: 'data from firmware 0.1.0',
       privacy: 'Privacy',
       privacyText: 'We count page visits and button clicks to know how many people visit and what they click. GoatCounter does this (servers in the EU): it stores only aggregate counts – page, referring site, browser, system, screen width, country or region. It stores no IP addresses, uses no cookies and shares no data.',
-      privacyList: 'We use addresses from the interest list only for news about the product and delete them on request.',
+      privacyList: `The data controller for the interest list is ${AUTHOR}, ${INTEREST_EMAIL}. We process your e-mail address and the content of your message on the basis of your consent (Art. 6(1)(a) GDPR), only to keep you informed about the potentiostat and to answer your questions. Sending a message is voluntary, but without your address we cannot let you know when sales open. We keep the data until you withdraw your consent, for no longer than 2 years from sign-up. Only our e-mail provider (Hostido) has access to it. You can withdraw your consent at any time (this does not affect anything we did before), and ask for access to your data, its rectification, erasure, restriction of processing or portability, and lodge a complaint with the President of the Personal Data Protection Office (UODO), Poland. We do not make automated decisions and do not profile.`,
       privacyQuestions: 'Questions:',
       privacyPolicy: 'GoatCounter privacy policy',
     },
